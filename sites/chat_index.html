@@ -16,6 +16,8 @@
   <!-- Multi-Format Document Export Engines (DOCX via JSZip OOXML + PDF via html2pdf) -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Native Live Diagram Engine (Mermaid.js v11) -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <style>
     :root {
       --bg: #07090f;
@@ -51,10 +53,15 @@
     .sx-sidebar { background: var(--sidebar); border-right: 1px solid var(--line); color: var(--ink); }
     .sx-topbar { background: var(--topbar); border-bottom: 1px solid var(--line); color: var(--ink); }
     .sx-paper { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
-    .sx-composer { background: rgba(15, 21, 35, 0.96); border: 1px solid var(--composer-border); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); }
-    .sx-composer:focus-within { border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22), 0 18px 44px rgba(0, 0, 0, 0.55); }
-    .sx-card { background: var(--card-bg); border: 1px solid var(--line); transition: background 0.15s, border-color 0.15s, transform 0.15s; }
-    .sx-card:hover { background: #141e36; border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+    .sx-composer { background: linear-gradient(180deg, rgba(16, 24, 42, 0.96), rgba(10, 15, 28, 0.98)); border: 1px solid rgba(56, 189, 248, 0.34); box-shadow: 0 12px 38px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+    .sx-composer:focus-within { border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.24), 0 18px 46px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(56, 189, 248, 0.16); }
+    .sx-card { background: linear-gradient(180deg, rgba(16, 24, 43, 0.92), rgba(10, 16, 30, 0.92)); border: 1px solid rgba(148, 163, 184, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); transition: background 0.16s, border-color 0.16s, transform 0.16s, box-shadow 0.16s; }
+    .sx-card:hover { background: linear-gradient(180deg, rgba(20, 32, 58, 0.96), rgba(13, 22, 40, 0.96)); border-color: rgba(56, 189, 248, 0.55); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(6, 182, 212, 0.14), inset 0 1px 0 rgba(56, 189, 248, 0.2); }
+    .sx-titanium-pill { background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 48%, #94a3b8 100%); color: #050810; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 4px 18px rgba(148, 163, 184, 0.22), inset 0 1px 0 rgba(255,255,255,0.8); }
+    .sx-titanium-pill:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .sx-mermaid-wrap { background: rgba(7, 11, 20, 0.95); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 0.85rem; padding: 1rem; overflow-x: auto; }
+    .sx-mermaid-wrap svg { max-width: 100%; height: auto; margin: 0 auto; display: block; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
     .sx-btn-outline { background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.22); color: #e2e8f0; }
     .sx-btn-outline:hover { border-color: #38bdf8; color: #ffffff; background: #172036; }
     .sx-muted { color: var(--muted); }
@@ -149,9 +156,14 @@
         </select>
       </div>
 
+      <button type="button" onclick="openSkillHubModal()" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/15 to-violet-500/15 hover:from-cyan-500/25 hover:to-violet-500/25 border border-cyan-500/35 text-xs font-bold text-cyan-200 flex items-center justify-between transition">
+        <span class="flex items-center gap-1.5"><span>⚡</span><span>32 SYNAX Yetkinlik</span></span>
+        <kbd class="text-[10px] font-mono bg-slate-900/80 px-1.5 py-0.5 rounded text-cyan-300">⌘/</kbd>
+      </button>
+
       <details class="group">
         <summary class="cursor-pointer list-none flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#0d1322] hover:bg-slate-800/70 border border-slate-800 text-xs font-semibold text-emerald-300">
-          <span>🎓 21 Q1 Akademik Beceri</span>
+          <span>🎓 Hızlı Beceri Listesi</span>
           <span class="text-[10px] text-slate-400 group-open:rotate-180 transition">▼</span>
         </summary>
         <div id="skillsAccordionList" class="mt-1.5 max-h-40 overflow-y-auto space-y-1 pr-1"></div>
@@ -208,10 +220,18 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2.5 text-xs shrink-0 flex-nowrap">
+        <span id="visitorCountPill" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 whitespace-nowrap shrink-0" title="Anlık aktif ziyaretçi sayısı (son 5 dk)">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="visitorCountText">1 çevrimiçi</span>
+        </span>
+        <button type="button" onclick="openSkillHubModal()" class="hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold text-cyan-200 border-cyan-500/35 hover:border-cyan-400 items-center gap-1 whitespace-nowrap shrink-0 transition" title="32 Yerleşik SYNAX Yetkinliği (⌘/)">
+          <span>⚡</span><span>Yetkinlikler</span>
+        </button>
         <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Günlük Kullanım Kotası">
           <span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
-          <span>Hazır · 15/15</span>
+          <span>Hazır · 25/25</span>
         </span>
+        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 text-[11px] font-bold transition whitespace-nowrap shrink-0" title="Günlük 1 kez ücretsiz kota sıfırlama hakkı">🔄 Kotayı Sıfırla (+25)</button>
 
         <!-- Ecosystem Apps Dropdown -->
         <div class="relative inline-block shrink-0">
@@ -271,34 +291,55 @@
             </p>
           </div>
 
-          <!-- 3 Clean SYNAX Dark Cards -->
+          <!-- 6 Titanium Glass Capability Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
-            <button onclick="sendStarterPrompt('Güncel PRISMA standartlarına göre sistematik derleme planlamak istiyorum. Araştırma sorumu PICO çerçevesinde oluşturmama ve güncel PubMed/CrossRef stratejisi kurmama yardım et.')" class="sx-card p-4 sm:p-5 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center text-base shrink-0 sm:mb-3.5">🩺</div>
+            <button onclick="sendStarterPrompt('/prisma Güncel PRISMA 2020 standartlarına göre PICO araştırma sorusu, dahil etme kriterleri ve PubMed/CrossRef arama stratejisi kurmama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🩺</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-1">Literatürü araştır</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Güncel PRISMA &amp; PubMed kaynaklı araştırma planı.</div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Literatür &amp; PRISMA</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">PubMed, CrossRef ve sistematik derleme planı.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('Python ile klinik veya bilimsel veri analizi için temiz, test edilebilir bir araç geliştirmek istiyorum. Önce gereksinimleri netleştirip çalışan kodu yazalım.')" class="sx-card p-4 sm:p-5 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-base shrink-0 sm:mb-3.5">🔩</div>
+            <button onclick="sendStarterPrompt('/kod Python veya TypeScript ile temiz, modüler, test edilebilir bir araç geliştirmek istiyorum. Gereksinimleri netleştirip üretim kalitesinde kodu yazalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🔩</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-1">Birlikte kod yaz</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Fikrini çalışan, 0-ULP doğrulanmış koda dönüştür.</div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Kod, TDD &amp; Mimari</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Üretim kodu, hata ayıklama, güvenlik ve inceleme.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('Klinik veya deneysel veri setimi analiz etmek istiyorum. Uygun biyoistatistiksel yöntemi seçmeme, görselleştirmeme ve bulguları yorumlamama yardım et.')" class="sx-card p-4 sm:p-5 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-base shrink-0 sm:mb-3.5">📊</div>
+            <button onclick="sendStarterPrompt('/diyagram Modern bir çoklu-ajan yapay zeka uygulamasının uçtan uca sistem mimarisini Mermaid diyagramı ile çiz ve kritik bileşenlerini açıkla.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center text-base shrink-0 sm:mb-3">📐</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-1">Veriyi anlamlandır</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Biyoistatistik analizi, tablo ve bulgu yorumlama.</div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Canlı Diyagram &amp; UI</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Anlık Mermaid şemaları ve canlı HTML arayüz önizleme.</div>
+              </div>
+            </button>
+            <button onclick="sendStarterPrompt('/hakem Makale taslağımı 5 ayrı hakem bakış açısından (metodoloji, istatistik, alan uzmanı, editör, eleştirel hakem) değerlendir.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-base shrink-0 sm:mb-3">⚖️</div>
+              <div>
+                <div class="text-[13px] font-bold text-white mb-0.5">5-Hakem Simülasyonu</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Gönderim öncesi sert hakem ve rebuttal hazırlığı.</div>
+              </div>
+            </button>
+            <button onclick="sendStarterPrompt('/derin Seçtiğim konuda canlı web ve akademik kaynakları çapraz doğrulayarak yönetici özetli derin araştırma raporu hazırla.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🔎</div>
+              <div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Derin Araştırma</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">10-motorlu canlı web, DOI ve karar matrisi sentezi.</div>
+              </div>
+            </button>
+            <button onclick="openSkillHubModal()" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0 border-cyan-500/35">
+              <div class="w-9 h-9 rounded-xl sx-titanium-pill flex items-center justify-center text-base shrink-0 sm:mb-3 font-black">⚡</div>
+              <div>
+                <div class="text-[13px] font-bold text-cyan-200 mb-0.5">32 Yetkinliği Keşfet →</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">SEO, Güvenlik, WCAG 2.2, Meta-Analiz, .SX ve fazlası.</div>
               </div>
             </button>
           </div>
         </div>
 
         <!-- Messages Stream -->
-        <div id="messagesList" class="space-y-6 pb-6"></div>
+        <div id="messagesList" class="space-y-6 pb-6" aria-live="polite" aria-label="Sohbet mesajları"></div>
 
       </div>
     </main>
@@ -306,6 +347,18 @@
     <!-- Bottom Centered Editorial Composer -->
     <div class="px-3 sm:px-6 pb-3 pt-2 shrink-0">
       <div class="max-w-[780px] mx-auto">
+        <!-- 1-Time Guest Quota Reset Banner (Shown when guest hits 0/25 and has 1 free reset) -->
+        <div id="guestQuotaResetBanner" class="hidden mb-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs items-center justify-between gap-2 flex-wrap">
+          <span class="text-emerald-200 font-semibold">⏳ Günlük misafir kotanız doldu. Ücretsiz <strong>1 kez kota sıfırlama</strong> hakkınızı hemen kullanabilirsiniz.</span>
+          <button onclick="resetGuestQuotaOnce()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs hover:brightness-110 transition whitespace-nowrap">🔄 Kotamı 1 Kez Sıfırla (+25 Mesaj)</button>
+        </div>
+
+        <!-- Active SYNAX Skills Chips Bar (Multi-skill chaining) -->
+        <div id="activeSkillsBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-[11px] items-center justify-between gap-2 flex-wrap">
+          <div id="activeSkillsChips" class="flex items-center gap-1.5 flex-wrap"></div>
+          <button type="button" onclick="clearActiveSkills()" class="text-[10px] font-mono text-slate-400 hover:text-rose-400 transition shrink-0">Temizle</button>
+        </div>
+
         <!-- Attached File Preview Pill -->
         <div id="attachedFilePill" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-xs font-mono sx-accent items-center justify-between">
           <span id="attachedFileName">📎 dosya.txt</span>
@@ -359,7 +412,7 @@
           </div>
         </div>
         <div class="flex items-center justify-between text-[10px] sx-muted mt-2 px-1">
-          <span>Enter ile gönder · Shift + Enter ile yeni satır</span>
+          <span id="composerCharBadge">Enter ↵ · / 32 komut · ⌘/ Yetkinlik Merkezi</span>
           <span class="hidden sm:inline">Synax yanılabilir. Önemli bilgileri ve kaynakları doğrulayın.</span>
         </div>
       </div>
@@ -790,6 +843,36 @@
     </div>
   </div>
 
+  <!-- SYNAX NATIVE SKILL HUB MODAL (32 BUILT-IN CAPABILITIES ACROSS 5 DOMAINS) -->
+  <div id="skillHubModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-[58] items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="skillHubTitle">
+    <div class="bg-[#080d18] border border-cyan-500/35 rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3 shrink-0">
+        <div>
+          <h2 id="skillHubTitle" class="font-display text-base sm:text-lg font-black text-white flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg sx-titanium-pill text-xs font-black">⚡ 32</span>
+            <span>SYNAX Yerleşik Yetkinlik &amp; Beceri Merkezi</span>
+          </h2>
+          <p class="text-[11.5px] text-slate-400 mt-0.5">En fazla 3 yetkinliği aynı anda aktif edip birleştirebilir veya tek tıkla doğrudan çalıştırabilirsiniz.</p>
+        </div>
+        <button type="button" onclick="closeSkillHubModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-bold shrink-0">✕ Kapat</button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+        <input type="text" id="skillHubSearch" oninput="renderSkillHubCards()" placeholder="🔍 Yetkinlik ara (örn: /hakem, güvenlik, mermaid, tdd, prisma, seo, ui)..." class="flex-1 bg-[#0c1324] border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        <div id="skillHubCatTabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] font-semibold">
+          <button type="button" onclick="setSkillHubCategory('all')" data-cat="all" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold whitespace-nowrap">Tümü (32)</button>
+          <button type="button" onclick="setSkillHubCategory('akademik')" data-cat="akademik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎓 Akademik</button>
+          <button type="button" onclick="setSkillHubCategory('muhendislik')" data-cat="muhendislik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">⚙️ Mühendislik</button>
+          <button type="button" onclick="setSkillHubCategory('tasarim')" data-cat="tasarim" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎨 Tasarım &amp; UX</button>
+          <button type="button" onclick="setSkillHubCategory('arastirma')" data-cat="arastirma" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🔎 Araştırma</button>
+          <button type="button" onclick="setSkillHubCategory('silicon')" data-cat="silicon" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🔩 Silicon &amp; Biyo</button>
+        </div>
+      </div>
+
+      <div id="skillHubGrid" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pr-1"></div>
+    </div>
+  </div>
+
   <!-- FOUNDER LOGIN (Zero-Trust) -->
   <div id="founderLoginModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] items-center justify-center p-4">
     <div class="bg-[#0b101d] border border-amber-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
@@ -825,7 +908,7 @@
         qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Kurucu · Sınırsız</span>';
         qp.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[11px] font-mono text-amber-300 whitespace-nowrap shrink-0';
       } else if (qp && !on) {
-        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Hazır · 15/15</span>';
+        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Hazır · 25/25</span>';
         qp.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 whitespace-nowrap shrink-0';
       }
     }
@@ -1703,10 +1786,12 @@
         prevEl.classList.remove('hidden');
         bPrev.className = 'px-2 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold';
         bCode.className = 'px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-bold';
-        if (currentArtifactContent.trim().startsWith('<')) {
+        if (/^\s*<(?:!doctype|html|div|section|main|svg|style|body)/i.test(currentArtifactContent)) {
           prevEl.innerHTML = `<iframe sandbox="allow-scripts" srcdoc="${currentArtifactContent.replace(/"/g, '&quot;')}" class="w-full h-[460px] rounded-xl border border-slate-800 bg-white"></iframe>`;
         } else {
           prevEl.innerHTML = formatRichMarkdown(currentArtifactContent);
+          renderMathInContainer(prevEl);
+          renderMermaidInContainer(prevEl);
         }
       } else {
         prevEl.classList.add('hidden');
@@ -1910,14 +1995,38 @@
     }
 
     const SLASH_COMMANDS = [
-      { cmd: '/prisma', desc: 'Güncel PRISMA + EQUATOR standardıyla başlangıçtan bugüne tam PubMed/EuropePMC/DOI sistematik derleme', tpl: '[Güncel PRISMA Sistematik Derleme · Başlangıçtan Bugüne Tüm Kanıtlar] ' },
-      { cmd: '/q1', desc: 'Bugüne kadar tüm güncel kaynaklarla Q1 SCIE dergi standardında (IMRaD) makale taslağı', tpl: '[Q1 SCIE Makale · Güncel EQUATOR & Bugüne Kadar Tüm Literatür] ' },
-      { cmd: '/meta', desc: 'Başlangıçtan bugüne tüm çalışmalarla DerSimonian-Laird + HKSJ meta-analiz & Forest Plot', tpl: '[DerSimonian-Laird & HKSJ Meta-Analiz · Tam Tarihçe + En Güncel Çalışmalar] ' },
-      { cmd: '/humanize', desc: 'Akademik metni AMA 11th Ed. / Nature Medicine stiline humanize et', tpl: '[De-AI Academic Humanizer] Aşağıdaki metni yapay zeka klişelerinden arındır:\n' },
-      { cmd: '/klinik', desc: 'Bugünün en güncel kılavuzlarıyla acil tıp / yoğun bakım algoritmik protokolü', tpl: '[Güncel Klinik Protokol · En Güncel Kılavuzlar] ' },
-      { cmd: '/kod', desc: 'Üretim kalitesinde, 0-ULP doğrulanmış Python / C11 / NEON kodu yaz', tpl: '[0-ULP Kod Sentezi] ' },
-      { cmd: '/web', desc: '10-motorlu gerçek zamanlı bugüne kadar tüm internet, haber ve literatür araştırması', tpl: '[Canlı Güncel Web & Literatür Araştırması] ' },
-      { cmd: '/tablo', desc: 'Temel çalışmalardan bugüne tüm kanıtlarla karşılaştırmalı bilimsel/teknik tablo', tpl: '[Karşılaştırmalı Güncel Kanıt Tablosu] ' }
+      { cmd: '/prisma', cat: 'akademik', icon: '🩺', desc: 'PRISMA 2020 + EQUATOR sistematik derleme & PICO protokolü' },
+      { cmd: '/q1', cat: 'akademik', icon: '📝', desc: 'Q1 SCIE dergi standardında (IMRaD) makale taslağı' },
+      { cmd: '/meta', cat: 'akademik', icon: '📊', desc: 'DerSimonian-Laird + HKSJ meta-analiz & heterojenlik' },
+      { cmd: '/humanize', cat: 'akademik', icon: '✍️', desc: 'De-AI Akademik Humanizer (AMA 11th Ed., sıfır klişe)' },
+      { cmd: '/klinik', cat: 'akademik', icon: '🏥', desc: 'Kanıta dayalı acil tıp / yoğun bakım klinik protokolü' },
+      { cmd: '/hakem', cat: 'akademik', icon: '⚖️', desc: '5 ayrı hakem perspektifinden gönderim öncesi simülasyon' },
+      { cmd: '/rebuttal', cat: 'akademik', icon: '📨', desc: 'Hakemlere madde madde yanıt matrisi (Rebuttal Matrix)' },
+      { cmd: '/kaynak', cat: 'akademik', icon: '🔍', desc: 'DOI/PMID & iddia-kaynak tutarlılık denetimi' },
+      { cmd: '/cevir', cat: 'akademik', icon: '🌍', desc: 'MeSH ve terminoloji korumalı akademik TR ↔ EN çeviri' },
+      { cmd: '/slayt', cat: 'akademik', icon: '📽️', desc: '10 slaytlık kongre veya teknik sunum blueprinti' },
+      { cmd: '/tablo', cat: 'akademik', icon: '📋', desc: 'Karşılaştırmalı bilimsel/teknik kanıt tablosu' },
+      { cmd: '/kod', cat: 'muhendislik', icon: '💻', desc: 'Üretim kalitesinde, temiz & modüler kod sentezi' },
+      { cmd: '/hata', cat: 'muhendislik', icon: '🐛', desc: 'Sistematik kök-neden hata ayıklama (Systematic Debugging)' },
+      { cmd: '/tdd', cat: 'muhendislik', icon: '🧪', desc: 'Test güdümlü geliştirme (RED → GREEN → REFACTOR)' },
+      { cmd: '/mimari', cat: 'muhendislik', icon: '🏗️', desc: 'Sistem mimarisi, deep-module & ADR tasarım belgesi' },
+      { cmd: '/review', cat: 'muhendislik', icon: '🔎', desc: 'Kıdemli kod inceleme (CRITICAL/HIGH/MEDIUM bulgular)' },
+      { cmd: '/guvenlik', cat: 'muhendislik', icon: '🛡️', desc: 'OWASP Top 10 & Zero-Trust güvenlik denetimi' },
+      { cmd: '/api', cat: 'muhendislik', icon: '🔌', desc: 'REST/GraphQL API tasarım standardı & şema' },
+      { cmd: '/perf', cat: 'muhendislik', icon: '⚡', desc: 'Performans, bellek, bundle & sorgu optimizasyonu' },
+      { cmd: '/refactor', cat: 'muhendislik', icon: '♻️', desc: 'Davranış koruyucu temiz kod & karmaşıklık azaltma' },
+      { cmd: '/ui', cat: 'tasarim', icon: '🎨', desc: 'Anti-Slop premium UI/UX tasarımı & çalışan HTML/Tailwind' },
+      { cmd: '/a11y', cat: 'tasarim', icon: '♿', desc: 'WCAG 2.2 AA/AAA erişilebilirlik denetimi & çözümü' },
+      { cmd: '/diyagram', cat: 'tasarim', icon: '📐', desc: 'Canlı render edilen Mermaid.js akış/mimari/PRISMA şeması' },
+      { cmd: '/sunum', cat: 'tasarim', icon: '🚀', desc: 'Ürün tanıtımı, landing page & hikaye kurgusu' },
+      { cmd: '/web', cat: 'arastirma', icon: '🌐', desc: '10-motorlu canlı internet, haber & literatür araştırması' },
+      { cmd: '/derin', cat: 'arastirma', icon: '🧭', desc: 'Çok kaynaklı derin araştırma & çapraz doğrulamalı rapor' },
+      { cmd: '/plan', cat: 'arastirma', icon: '🗺️', desc: 'Aşamalı uygulama planı, riskler & kabul kriterleri' },
+      { cmd: '/beyin', cat: 'arastirma', icon: '🧠', desc: '4-Görüşlü Kurul (Council) & ağırlıklı karar matrisi' },
+      { cmd: '/seo', cat: 'arastirma', icon: '📈', desc: 'Teknik SEO, AI-SEO (AEO/GEO) & rakip analizi' },
+      { cmd: '/sx', cat: 'silicon', icon: '🔩', desc: 'SYNAX (.sx) kernel tasarımı, C11 / ARM64 NEON / AVX2' },
+      { cmd: '/egraph', cat: 'silicon', icon: '🧮', desc: 'E-Graph eşitlik doygunluğu & aralık soyut yorumlama' },
+      { cmd: '/biyo', cat: 'silicon', icon: '💓', desc: 'Biyomedikal sinyal (EKG/ABP/PPG) Kalman & kalibrasyon' }
     ];
     let slashMatches = [];
     let slashSelectedIndex = 0;
@@ -1995,13 +2104,135 @@
       }
     }
 
+    let activeSkillIds = new Set();
+    let skillHubCategory = 'all';
+
     function renderSkillsAccordion() {
       const box = document.getElementById('skillsAccordionList');
-      box.innerHTML = SKILLS_21.map(s => `
-        <button onclick="runSkillPrompt('${s.id}', '${s.name}')" class="w-full text-left px-2 py-1.5 rounded-lg bg-[#090d18] hover:bg-[#131c31] text-[11px] text-slate-300 hover:text-emerald-300 transition truncate">
-          <b class="text-emerald-400 font-mono">#${s.num}</b> ${s.name}
+      if (!box) return;
+      box.innerHTML = SLASH_COMMANDS.map(s => `
+        <button onclick="runSlashFromHub('${s.cmd}')" class="w-full text-left px-2 py-1.5 rounded-lg bg-[#090d18] hover:bg-[#131c31] text-[11px] text-slate-300 hover:text-cyan-300 transition truncate flex items-center gap-1.5">
+          <span>${s.icon || '⚡'}</span>
+          <b class="text-cyan-400 font-mono">${s.cmd}</b>
+          <span class="truncate text-slate-400">${escapeHtml(s.desc)}</span>
         </button>
       `).join('');
+    }
+
+    function openSkillHubModal() {
+      const m = document.getElementById('skillHubModal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      renderSkillHubCards();
+      const s = document.getElementById('skillHubSearch');
+      if (s) setTimeout(() => s.focus(), 40);
+    }
+
+    function closeSkillHubModal() {
+      const m = document.getElementById('skillHubModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function setSkillHubCategory(cat) {
+      skillHubCategory = cat;
+      document.querySelectorAll('.skill-cat-btn').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === cat;
+        btn.className = active
+          ? 'skill-cat-btn px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold whitespace-nowrap'
+          : 'skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap';
+      });
+      renderSkillHubCards();
+    }
+
+    function toggleActiveSkill(cmd) {
+      const id = cmd.replace(/^\//, '');
+      if (activeSkillIds.has(id)) {
+        activeSkillIds.delete(id);
+      } else {
+        if (activeSkillIds.size >= 3) {
+          showToast('⚠️ Aynı anda en fazla 3 yetkinlik birleştirilebilir');
+          return;
+        }
+        activeSkillIds.add(id);
+      }
+      renderActiveSkillsBar();
+      renderSkillHubCards();
+    }
+
+    function clearActiveSkills() {
+      activeSkillIds.clear();
+      renderActiveSkillsBar();
+      renderSkillHubCards();
+    }
+
+    function renderActiveSkillsBar() {
+      const bar = document.getElementById('activeSkillsBar');
+      const chips = document.getElementById('activeSkillsChips');
+      if (!bar || !chips) return;
+      if (activeSkillIds.size === 0) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        chips.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      chips.innerHTML = `<span class="text-[10px] font-mono text-cyan-300 font-bold mr-1">⚡ Aktif:</span>` +
+        Array.from(activeSkillIds).map(id => {
+          const item = SLASH_COMMANDS.find(x => x.cmd === '/' + id);
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 font-mono text-[10.5px] font-bold">
+            <span>${item ? item.icon : '⚡'} /${escapeHtml(id)}</span>
+            <button type="button" onclick="toggleActiveSkill('/${escapeHtml(id)}')" class="hover:text-rose-300 ml-0.5" aria-label="Kaldır">×</button>
+          </span>`;
+        }).join('');
+    }
+
+    function runSlashFromHub(cmd) {
+      closeSkillHubModal();
+      const inp = document.getElementById('chatInputBox');
+      if (!inp) return;
+      const existing = inp.value.trim();
+      inp.value = existing ? `${cmd} ${existing}` : `${cmd} `;
+      handleComposerInput(inp);
+      inp.focus();
+      showToast(`⚡ ${cmd} hazır — konuyu yazıp gönderin`);
+    }
+
+    function renderSkillHubCards() {
+      const grid = document.getElementById('skillHubGrid');
+      if (!grid) return;
+      const q = (document.getElementById('skillHubSearch')?.value || '').trim().toLowerCase();
+      const items = SLASH_COMMANDS.filter(s => {
+        if (skillHubCategory !== 'all' && s.cat !== skillHubCategory) return false;
+        if (q && !(s.cmd.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || (s.cat || '').includes(q))) return false;
+        return true;
+      });
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400">Eşleşen yetkinlik bulunamadı.</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(s => {
+        const id = s.cmd.replace(/^\//, '');
+        const isOn = activeSkillIds.has(id);
+        return `
+          <div class="p-3 rounded-xl bg-[#0c1324] border ${isOn ? 'border-cyan-400/70 bg-cyan-500/10' : 'border-slate-800 hover:border-cyan-500/40'} flex flex-col justify-between gap-2.5 transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-mono text-xs font-black text-cyan-300 flex items-center gap-1.5"><span>${s.icon || '⚡'}</span><span>${s.cmd}</span></span>
+                <span class="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">${escapeHtml(s.cat || 'genel')}</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(s.desc)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1 border-t border-slate-800/80">
+              <button type="button" onclick="toggleActiveSkill('${s.cmd}')" class="flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-bold transition ${isOn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80'}">${isOn ? '✓ Aktif' : '＋ Aktif Et'}</button>
+              <button type="button" onclick="runSlashFromHub('${s.cmd}')" class="py-1.5 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-[10.5px] font-bold transition">⚡ Kullan</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function runSkillPrompt(skillId, skillName) {
@@ -2124,6 +2355,20 @@
           const langStr = typeof codeObj === 'object' ? (codeObj.lang || '') : String(langArg || '');
           const cleanLang = (langStr || 'code').toUpperCase();
           const enc = encodeURIComponent(codeStr.trim());
+          if (cleanLang === 'MERMAID') {
+            return `
+              <div class="my-3.5 rounded-xl overflow-hidden border border-cyan-500/30 bg-[#050811] shadow-lg">
+                <div class="px-3.5 py-1.5 bg-[#0c1222] border-b border-slate-800/90 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <span class="font-bold text-cyan-300 tracking-wide">📐 CANLI MERMAID DİYAGRAMI</span>
+                  <div class="flex items-center gap-3">
+                    <button onclick="copyCodeBlock('${enc}')" class="hover:text-white transition">📋 Kopyala</button>
+                    <button onclick="openInCanvas('SYNAX_Diyagram.mmd', '${enc}')" class="text-amber-300 hover:text-amber-200 transition">✨ Canvas</button>
+                  </div>
+                </div>
+                <div class="sx-mermaid-wrap"><div class="mermaid">${escapeHtml(codeStr.trim())}</div></div>
+              </div>
+            `;
+          }
           let highlighted = escapeHtml(codeStr.trim());
           if (window.hljs) {
             try {
@@ -2151,6 +2396,33 @@
         return `<div class="prose-msg select-text">${html}</div>`;
       }
       return `<div class="prose-msg select-text"><p>${escapeHtml(raw).replace(/\n/g, '<br/>')}</p></div>`;
+    }
+
+    let mermaidInitialized = false;
+    function renderMermaidInContainer(container) {
+      if (!window.mermaid || !container) return;
+      try {
+        if (!mermaidInitialized) {
+          window.mermaid.initialize({
+            startOnLoad: false,
+            theme: 'dark',
+            securityLevel: 'strict',
+            themeVariables: {
+              primaryColor: '#0f172a',
+              primaryTextColor: '#f1f5f9',
+              primaryBorderColor: '#38bdf8',
+              lineColor: '#38bdf8',
+              secondaryColor: '#131d36',
+              tertiaryColor: '#07090f'
+            }
+          });
+          mermaidInitialized = true;
+        }
+        const nodes = container.querySelectorAll('.mermaid:not([data-processed])');
+        if (nodes.length > 0 && typeof window.mermaid.run === 'function') {
+          window.mermaid.run({ nodes }).catch(() => {});
+        }
+      } catch (e) {}
     }
 
     function renderMathInContainer(container) {
@@ -2224,6 +2496,16 @@
           }
           const encFull = encodeURIComponent(m.content || '');
           const cleanModelLabel = (m.model || 'Synax').replace(/\(openai\/.*?\)|\(qwen\/.*?\)|\(llama.*?\)/gi, '').trim();
+          let followUpsHtml = '';
+          if (Array.isArray(m.follow_ups) && m.follow_ups.length > 0) {
+            followUpsHtml = `
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                ${m.follow_ups.slice(0, 3).map(fu => `
+                  <button type="button" onclick="sendStarterPrompt(decodeURIComponent('${encodeURIComponent(fu)}'))" class="px-2.5 py-1 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition text-left">↳ ${escapeHtml(fu)}</button>
+                `).join('')}
+              </div>
+            `;
+          }
           return `
             <div class="py-1 msg-enter">
               <div class="flex items-center gap-1.5 text-xs font-bold sx-accent mb-2">
@@ -2233,6 +2515,7 @@
               ${thinkHtml}
               ${formatRichMarkdown(m.content)}
               ${sourcesHtml}
+              ${followUpsHtml}
               <div class="mt-3 pt-2 border-t border-[var(--line)] flex items-center gap-2 sm:gap-3 text-[11px] sx-muted font-mono flex-wrap">
                 <button onclick="copyCodeBlock('${encFull}')" class="hover:text-[var(--accent)] transition">📋 Kopyala</button>
                 <button onclick="speakTextAloud('${encFull}')" class="hover:text-[var(--accent)] transition">🔊 Dinle</button>
@@ -2251,6 +2534,7 @@
       }).join('');
 
       renderMathInContainer(list);
+      renderMermaidInContainer(list);
       const sc = document.getElementById('mainScrollArea');
       sc.scrollTop = sc.scrollHeight;
     }
@@ -2283,6 +2567,42 @@
       const lb = document.getElementById('liveTypingBubble');
       if (lb) lb.remove();
       showToast('⏹ Üretim durduruldu');
+    }
+
+    function getOrCreateGuestId() {
+      let gid = '';
+      try { gid = localStorage.getItem('synax_guest_id') || ''; } catch (_) {}
+      if (!gid || gid.length < 6) {
+        gid = 'gst_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        try { localStorage.setItem('synax_guest_id', gid); } catch (_) {}
+      }
+      return gid;
+    }
+
+    async function resetGuestQuotaOnce() {
+      try {
+        const resp = await fetch('api.php?action=guest_quota_reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'guest_quota_reset', guest_id: getOrCreateGuestId() })
+        });
+        const d = await resp.json();
+        const qp = document.getElementById('headerQuotaPill');
+        const rb = document.getElementById('guestQuotaResetBtn');
+        const banner = document.getElementById('guestQuotaResetBanner');
+        if (resp.ok && d.reset_granted) {
+          if (qp && d.quota) qp.textContent = `Hazır · ${d.quota.remaining}/${d.quota.limit}`;
+          if (rb) { rb.classList.add('hidden'); rb.classList.remove('inline-flex'); }
+          if (banner) { banner.classList.add('hidden'); banner.classList.remove('flex'); }
+          showToast('✅ ' + (d.message || 'Kotanız sıfırlandı! +25 yeni mesaj hakkı tanımlandı.'));
+        } else {
+          showToast('⚠️ ' + (d.message || 'Bugünkü sıfırlama hakkınızı zaten kullandınız.'));
+          if (rb) { rb.classList.add('hidden'); rb.classList.remove('inline-flex'); }
+          if (banner) { banner.classList.add('hidden'); banner.classList.remove('flex'); }
+        }
+      } catch (e) {
+        showToast('⚠️ Kota sıfırlama sırasında bağlantı hatası oluştu.');
+      }
     }
 
     async function sendChatRequest(payload, signal) {
@@ -2376,7 +2696,9 @@
           temperature: tempVal,
           response_style: styleVal,
           custom_system_prompt: customSysVal,
-          invite_code: activeDemoInviteCode
+          invite_code: activeDemoInviteCode,
+          guest_id: getOrCreateGuestId(),
+          active_skills: Array.from(activeSkillIds)
         }, requestController.signal);
       } catch (error) {
         requestError = error.name === 'AbortError'
@@ -2389,9 +2711,20 @@
       if (activeAbortController !== requestController) return;
       if (successData && successData.quota) {
         const qp = document.getElementById('headerQuotaPill');
+        const rb = document.getElementById('guestQuotaResetBtn');
+        const banner = document.getElementById('guestQuotaResetBanner');
         if (qp) qp.textContent = successData.quota.unlimited
           ? 'Kurucu · Sınırsız'
           : `Hazır · ${successData.quota.remaining}/${successData.quota.limit}`;
+        const canReset = !successData.quota.unlimited && !successData.quota.demo && Number(successData.quota.remaining) <= 0 && successData.quota.reset_available === true;
+        if (rb) {
+          rb.classList.toggle('hidden', !canReset);
+          rb.classList.toggle('inline-flex', canReset);
+        }
+        if (banner) {
+          banner.classList.toggle('hidden', !canReset);
+          banner.classList.toggle('flex', canReset);
+        }
       }
 
       isGenerating = false;
@@ -2468,9 +2801,30 @@
       rec.start();
     }
 
+    async function pollVisitorHeartbeat() {
+      try {
+        const r = await fetch('api.php?action=visitor_heartbeat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'visitor_heartbeat', visitor_id: getOrCreateGuestId() })
+        });
+        const d = await r.json();
+        const txt = document.getElementById('visitorCountText');
+        const pill = document.getElementById('visitorCountPill');
+        if (r.ok && d && typeof d.online_now === 'number') {
+          if (txt) txt.textContent = `${d.online_now} çevrimiçi`;
+          if (pill) pill.title = `Anlık çevrimiçi: ${d.online_now} · Bugün tekil: ${d.today_unique || d.online_now} · Günlük zirve: ${d.peak_today || d.online_now}`;
+        }
+      } catch (_) {}
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       renderSkillsAccordion();
       validateFounderSession();
+      pollVisitorHeartbeat();
+      setInterval(() => {
+        if (document.visibilityState === 'visible') pollVisitorHeartbeat();
+      }, 30000);
       if (threads.length === 0) {
         createNewChatThread();
       } else {
@@ -2501,13 +2855,20 @@
       }
       scheduleNextAutonomousFeed();
 
-      // Master-Degree Global Keyboard Shortcuts (⌘K / Ctrl+K -> New Chat, Esc -> Close Modals)
+      // Master-Degree Global Keyboard Shortcuts (⌘K -> New Chat, ⌘/ -> Skill Hub, ⌘. -> Canvas, Esc -> Close Modals)
       document.addEventListener('keydown', (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
           createNewChatThread();
           showToast('＋ Yeni sohbet açıldı (⌘K)');
+        } else if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+          e.preventDefault();
+          openSkillHubModal();
+        } else if ((e.metaKey || e.ctrlKey) && e.key === '.') {
+          e.preventDefault();
+          toggleCanvasDrawer();
         } else if (e.key === 'Escape') {
+          closeSkillHubModal();
           closeFounderLogin();
           closeCortexModal();
           closeTechInfoModal();

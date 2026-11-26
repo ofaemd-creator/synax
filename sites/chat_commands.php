@@ -1,5 +1,5 @@
 <?php
-/** Pure request normalization; no network, credentials or persistence. */
+/** Pure request normalization & native SYNAX 32-skill capability catalog; no network, credentials or persistence. */
 function synax_chat_timeout($started_at, $now, $provider_timeout) {
     return max(0, min((int)$provider_timeout, (int)floor($started_at + 34.0 - $now)));
 }
@@ -17,40 +17,270 @@ function synax_provider_payload($url, $model, $messages, $temperature, $enable_t
     return $payload;
 }
 
+/**
+ * Native SYNAX Capability & Skill Catalog (32 built-in protocols across 5 domains).
+ * Tuple: [0: description, 1: default_model, 2: web_search, 3: web_search_mode, 4: protocol_instruction, 5: category]
+ */
+function synax_skill_catalog(): array {
+    return [
+        // 1. Akademik & Bilimsel Yayın (11)
+        'prisma' => [
+            'Sistematik derleme planı ve kaynak araştırması',
+            'synax-med-scholar', true, 'academic',
+            'PRISMA 2020 + PICO/PECO protokolünü uygula: araştırma sorusu, dahil/hariç tutma kriterleri, PubMed/CrossRef/EuropePMC arama dizgesi, RoB-2 yanlılık değerlendirmesi ve veri çıkarım planını üret. Gerçekten yapılmamış eleme sayılarını tamamlandı diye uydurma.',
+            'akademik'
+        ],
+        'q1' => [
+            'Q1 SCIE akademik makale taslağı (IMRaD)',
+            'synax-med-scholar', true, 'academic',
+            'Q1 SCIE (Nature Medicine / Lancet / JAMA) standardında IMRaD akademik taslak hazırla: net boşluk tanımı, yöntem izlenebilirliği, kısıtlılıklar ve kaynak destekli tartışma. Eksik veriyi açıkça belirt; uydurma p-değeri, örneklem veya dergi kabulü yazma.',
+            'akademik'
+        ],
+        'meta' => [
+            'Veriye dayalı meta-analiz ve biyoistatistik desteği',
+            'synax-biostat-lyapunov', true, 'academic',
+            'DerSimonian-Laird / REML + Hartung-Knapp (HKSJ) rastgele etkiler modeli, heterojenlik (I², τ², Q testi), yayın yanlılığı (Egger/funnel) ve duyarlılık analizi çerçevesini kur. Çalıştırılmayan istatistik hesabını yapılmış gibi sunma; gerekirse çalıştırılabilir Python/R kodu ver.',
+            'akademik'
+        ],
+        'humanize' => [
+            'Metni anlamını ve atıflarını koruyarak doğal ve akıcı düzenle',
+            'synax-turbo-flash', false, 'all',
+            'De-AI Editör protokolü: yapay zeka klişelerini ("delve", "testament", "crucial tapestry", aşırı simetrik üçlemeler) temizle, cümle ritmini çeşitlendir, AMA 11th Ed. akıcılığına getir. Anlamı, sayıları ve tüm atıfları eksiksiz koru.',
+            'akademik'
+        ],
+        'klinik' => [
+            'Kanıta dayalı acil tıp / yoğun bakım klinik protokolü',
+            'synax-med-scholar', true, 'academic',
+            'Güncel uluslararası kılavuzlara dayanarak tanı kriterleri, risk sınıflaması, basamaklı tedavi/doz yaklaşımı, kırmızı bayraklar ve kanıt düzeylerini yapılandır. Kanıtın kapsamını ve klinik belirsizlikleri açıkça belirt.',
+            'akademik'
+        ],
+        'hakem' => [
+            '5 ayrı hakem perspektifinden gönderim öncesi eleştiri',
+            'synax-med-scholar', false, 'academic',
+            '5-Hakem Simülasyonu uygula: (1) Metodoloji & Yanlılık Hakemi, (2) Biyoistatistik Hakemi, (3) Alan Uzmanı/Klinik Hakem, (4) Dil & İç Tutarlılık Editörü, (5) Katkıya Karşı Saldırgan Hakem. Her biri için Major/Minor maddeler ve somut düzeltme önerileri sun.',
+            'akademik'
+        ],
+        'rebuttal' => [
+            'Hakem yorumlarına madde madde yanıt matrisi (Rebuttal)',
+            'synax-med-scholar', false, 'academic',
+            'Point-by-Point Response to Reviewers (Rebuttal Matrix) oluştur: her hakem yorumu için saygılı yanıt, yapılan tam metin değişikliği (eski → yeni), konum referansı ve bilimsel gerekçe tablosu hazırla.',
+            'akademik'
+        ],
+        'kaynak' => [
+            'DOI/PMID ve iddia-kaynak tutarlılık denetimi',
+            'synax-med-scholar', true, 'academic',
+            'Her iddiayı mevcut doğrulanabilir kaynaklarla eşleştir; doğrulanamayan DOI/PMID, zayıf kanıt veya aşırı genelleme varsa [DOĞRULANMADI] olarak işaretle. Asla uydurma DOI, PMID veya yazar adı üretme.',
+            'akademik'
+        ],
+        'cevir' => [
+            'MeSH ve terminoloji korumalı akademik TR ↔ EN çeviri',
+            'synax-med-scholar', false, 'academic',
+            'Akademik ve teknik terminolojiyi (MeSH/ICD/mühendislik terimleri) koruyarak doğal, yayın kalitesinde TR ↔ EN çeviri yap. Kritik terimler için parantez içi eşdeğer notu ekle.',
+            'akademik'
+        ],
+        'slayt' => [
+            '10 slaytlık kongre veya teknik sunum planı',
+            'synax-omni-ultra', false, 'all',
+            'Yüksek etkili 10 slaytlık sunum mimarisi üret: her slayt için başlık, en fazla 3-4 vurucu madde, önerilen görsel/grafik düzeni ve konuşmacı notu ekle.',
+            'akademik'
+        ],
+        'tablo' => [
+            'Karşılaştırmalı bilimsel veya teknik kanıt tablosu',
+            'synax-med-scholar', true, 'academic',
+            'İstenen karşılaştırmayı net sütunlar, ölçülebilir kriterler ve kaynak referanslarıyla Markdown tablosunda sun; eksik veya doğrulanmamış hücreleri açıkça belirt.',
+            'akademik'
+        ],
+
+        // 2. Yazılım Mühendisliği & Mimari (9)
+        'kod' => [
+            'Üretim kalitesinde temiz, modüler kod geliştirme',
+            'synax-silicon-code', false, 'tech_code',
+            'Temiz, modüler, değişmezliği (immutability) ve sınır doğrulamasını gözeten üretim kalitesinde kod yaz. Hata yönetimini eksiksiz kur. Gerçekte çalıştırılmamış test veya formal kanıt için başarılı iddiası kullanma.',
+            'muhendislik'
+        ],
+        'hata' => [
+            'Sistematik kök-neden hata ayıklama (Systematic Debugging)',
+            'synax-silicon-code', false, 'tech_code',
+            'Sistematik Hata Ayıklama protokolünü uygula: (1) Semptomu netleştir ve yeniden üretim adımlarını çıkar, (2) En olası kök neden hipotezlerini sırala, (3) İzolasyon/tanı testleri öner, (4) Yan etkisiz kalıcı düzeltme ve regresyon testi yaz.',
+            'muhendislik'
+        ],
+        'tdd' => [
+            'Test güdümlü geliştirme (RED → GREEN → REFACTOR)',
+            'synax-silicon-code', false, 'tech_code',
+            'TDD protokolünü uygula: önce başarısız olacak birim/entegrasyon testlerini (RED), ardından testleri geçiren en yalın gerçek uygulamayı (GREEN), son olarak sınır durumları ve %80+ kapsamı koruyan temiz refaktörü (REFACTOR) sun.',
+            'muhendislik'
+        ],
+        'mimari' => [
+            'Sistem mimarisi, modül sınırları ve ADR tasarımı',
+            'synax-silicon-code', false, 'tech_code',
+            'Kıdemli Sistem Mimarı gibi çalış: bileşen sınırları (deep modules), veri akışı, ölçeklenebilirlik, hata toleransı, alternatiflerin ödünleşimi (trade-offs), Mermaid mimari şeması ve Architecture Decision Record (ADR) üret.',
+            'muhendislik'
+        ],
+        'review' => [
+            'Kıdemli kod inceleme (CRITICAL / HIGH / MEDIUM)',
+            'synax-silicon-code', false, 'tech_code',
+            'Verilen kodu CRITICAL, HIGH, MEDIUM, LOW öncelikleriyle denetle: güvenlik açıkları, yarış koşulları, yutulan hatalar, mutasyon riskleri, karmaşıklık ve performans darboğazlarını satır/blok bazında gösterip düzeltilmiş kodu ver.',
+            'muhendislik'
+        ],
+        'guvenlik' => [
+            'OWASP Top 10 ve Zero-Trust güvenlik denetimi',
+            'synax-silicon-code', false, 'tech_code',
+            'Zero-Trust Güvenlik Denetimi yap: kimlik doğrulama/yetkilendirme, girdi doğrulama, SQLi/XSS/CSRF/SSRF, gizli anahtar sızıntısı, oran sınırlama ve hata mesajı sızıntılarını kontrol et; her bulgu için somut yama kodu sun.',
+            'muhendislik'
+        ],
+        'api' => [
+            'REST/GraphQL API tasarım standardı ve şeması',
+            'synax-silicon-code', false, 'tech_code',
+            'Üretim API tasarımı üret: kaynak adlandırma, HTTP durum kodları, standart yanıt/hata zarfı, sayfalama, sürümleme, oran sınırlama, idempotency ve örnek OpenAPI/JSON şemaları.',
+            'muhendislik'
+        ],
+        'perf' => [
+            'Performans, bellek ve sorgu optimizasyonu',
+            'synax-silicon-code', false, 'tech_code',
+            'Zaman/bellek karmaşıklığı, N+1 sorgular, indeksleme, önbellekleme, paket boyutu ve render darboğazlarını analiz et; ölçülebilir iyileştirme adımları ve optimize edilmiş kodu ver.',
+            'muhendislik'
+        ],
+        'refactor' => [
+            'Davranış koruyucu temiz kod ve sadeleştirme',
+            'synax-silicon-code', false, 'tech_code',
+            'Dış davranışı değiştirmeden derin iç içe blokları düzleştir, tekrarları kaldır, fonksiyonları küçük ve tek sorumluluklu hale getir, okunabilirliği ve test edilebilirliği artır.',
+            'muhendislik'
+        ],
+
+        // 3. Tasarım, UI/UX & Görsel İletişim (4)
+        'ui' => [
+            'Premium UI/UX tasarımı ve çalışan arayüz kodu',
+            'synax-omni-ultra', false, 'tech_code',
+            'Anti-UI-Slop & Premium Tasarım protokolü: net görsel hiyerarşi, bilinçli tipografi, tutarlı renk tokenları, tüm etkileşim durumları (hover/focus/loading/empty/error) ve mobil uyumlu çalışan HTML+Tailwind veya React bileşeni üret.',
+            'tasarim'
+        ],
+        'a11y' => [
+            'WCAG 2.2 AA/AAA erişilebilirlik denetimi ve çözümü',
+            'synax-omni-ultra', false, 'tech_code',
+            'WCAG 2.2 AA/AAA denetimi yap: renk kontrastı (≥4.5:1), klavye gezintisi ve odak halkası, semantik HTML, ARIA rolleri/live bölgeleri, ekran okuyucu akışı ve somut düzeltilmiş kod örnekleri sun.',
+            'tasarim'
+        ],
+        'diyagram' => [
+            'Canlı render edilen Mermaid.js akış/mimari/PRISMA şeması',
+            'synax-omni-ultra', false, 'all',
+            'İstenen süreci, mimariyi veya PRISMA akışını geçerli bir ```mermaid``` kod bloğu olarak üret (flowchart TD/LR, sequenceDiagram, stateDiagram-v2 veya erDiagram). Özel karakter içeren düğüm etiketlerini çift tırnak içine al; ardından kısa açıklama ekle.',
+            'tasarim'
+        ],
+        'sunum' => [
+            'Ürün tanıtımı, landing page veya hikaye kurgusu',
+            'synax-omni-ultra', false, 'all',
+            'Güçlü değer önerisi, net başlık hiyerarşisi, görsel bölüm kurgusu, sosyal kanıt ve eylem çağrısı (CTA) ile ikna edici ürün sayfası veya sunum metni oluştur.',
+            'tasarim'
+        ],
+
+        // 4. Araştırma, Strateji & Büyüme (5)
+        'web' => [
+            'Canlı web, haber ve literatür araştırması',
+            'synax-turbo-flash', true, 'web_news',
+            'İlgili canlı kaynaklara dayanarak doğrudan, tarihli ve kaynak numaralı (`[1]`, `[2]`) yanıt ver. Canlı kaynak dönmediyse güncel araştırma yapıldığını iddia etme.',
+            'arastirma'
+        ],
+        'derin' => [
+            'Çok kaynaklı derin araştırma ve çapraz doğrulamalı rapor',
+            'synax-omni-ultra', true, 'all',
+            'Derin Araştırma protokolü: konuyu alt sorulara böl, canlı kaynakları çapraz kontrol et, uzlaşı ve çelişkileri ayır, yönetici özeti + bulgu tablosu + kaynakça ile kapsamlı rapor üret.',
+            'arastirma'
+        ],
+        'plan' => [
+            'Aşamalı uygulama planı, riskler ve kabul kriterleri',
+            'synax-omni-ultra', false, 'all',
+            'Kapsamlı Uygulama Planı oluştur: hedefler, mimari kararlar, sıralı fazlar, dosya/modül bazlı adımlar, bağımlılıklar, risk azaltma ve her adım için ölçülebilir doğrulama kriterleri.',
+            'arastirma'
+        ],
+        'beyin' => [
+            '4-Görüşlü Kurul (Council) & yapılandırılmış karar matrisi',
+            'synax-omni-ultra', false, 'all',
+            '4 farklı uzman perspektifiyle (Mimar, Eleştirmen/Risk, Ürün/Kullanıcı, Pragmatist) konuyu tartış; ardından seçenekleri ağırlıklı karar matrisiyle karşılaştırıp net bir öneri sun.',
+            'arastirma'
+        ],
+        'seo' => [
+            'Teknik SEO, AI-SEO (AEO/GEO) ve rakip analizi',
+            'synax-omni-ultra', true, 'web_news',
+            'Teknik SEO, yapılandırılmış veri (Schema.org), Core Web Vitals, anahtar kelime kümeleme ve LLM/AI arama görünürlüğü (AEO/GEO) için önceliklendirilmiş aksiyon planı hazırla.',
+            'arastirma'
+        ],
+
+        // 5. SYNAX Silicon & Biyomedikal (3)
+        'sx' => [
+            'SYNAX (.sx) kernel tasarımı, C11 / ARM64 NEON / AVX2',
+            'synax-silicon-code', false, 'tech_code',
+            'SYNAX (.sx) çekirdek tasarımı ve donanım kod üretimi (C11, ARM64 NEON, x86 AVX2, Q16.16 MCU) için deterministik, dal-azaltılmış ve sayısal olarak kararlı kernel mimarisi üret.',
+            'silicon'
+        ],
+        'egraph' => [
+            'E-Graph eşitlik doygunluğu ve aralık analizi',
+            'synax-silicon-code', false, 'tech_code',
+            'Aritmetik ifadeler için E-Graph yeniden yazım kuralları, kayan nokta yuvarlama/taşma riskleri ve aralık soyut yorumlama (Interval Abstract Interpretation) sınırlarını adım adım analiz et.',
+            'silicon'
+        ],
+        'biyo' => [
+            'Biyomedikal sinyal (EKG/ABP/PPG) filtreleme ve kalibrasyon',
+            'synax-biostat-lyapunov', true, 'academic',
+            'Biyomedikal dalga formu işleme (EKG, invaziv ABP, PPG), Kalman/adaptif filtreleme, artefakt reddi, Lyapunov kararlılık sınırları ve klinik doğrulama protokolü oluştur.',
+            'silicon'
+        ],
+    ];
+}
+
 function synax_prepare_chat_request(array $data) {
-    unset($data['_command_instruction'], $data['_command']);
+    unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions']);
     $text = $data['prompt'] ?? $data['message'] ?? '';
     if (!is_string($text)) {
         return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => 'Mesaj metin olmalıdır.', 'error' => 'INVALID_PROMPT']];
     }
     $text = trim($text);
-    $catalog = [
-        'prisma' => ['Sistematik derleme planı ve kaynak araştırması', 'synax-med-scholar', true, 'academic', 'Araştırma sorusunu ve protokolü açıkla. PRISMA sayıları veya eleme işlemleri gerçekten yapılmadıysa tamamlandı diye yazma.'],
-        'q1' => ['Akademik makale taslağı', 'synax-med-scholar', true, 'academic', 'Kaynak destekli bir akademik taslak hazırla. Eksik veriyi belirt; sonuç veya dergi kabulü uydurma.'],
-        'meta' => ['Veriye dayalı meta-analiz desteği', 'synax-biostat-lyapunov', true, 'academic', 'Gerekli çalışma verilerini ve varsayımları denetle. Çalıştırılmayan istatistik hesabını yapılmış gibi sunma.'],
-        'humanize' => ['Metni anlamını ve atıflarını koruyarak düzenle', 'synax-turbo-flash', false, 'all', 'Verilen metni akıcı biçimde düzenle; anlamı, atıfları ve sayıları koru.'],
-        'klinik' => ['Kaynaklı klinik bilgi', 'synax-med-scholar', true, 'academic', 'İlgili güncel kaynakları kullan; kanıtın kapsamını ve belirsizliğini belirt.'],
-        'kod' => ['Kod geliştirme desteği', 'synax-silicon-code', false, 'tech_code', 'İstenen kodu ve gerekli açıklamayı üret. Gerçekte çalıştırılmamış test veya formal kanıt için başarılı iddiası kullanma.'],
-        'web' => ['Web ve haber araştırması', 'synax-turbo-flash', true, 'web_news', 'İlgili canlı kaynaklara dayanarak doğrudan yanıt ver. Kaynaklar yoksa güncel araştırma yapıldığını iddia etme.'],
-        'tablo' => ['Karşılaştırmalı tablo', 'synax-med-scholar', true, 'academic', 'İstenen karşılaştırmayı kaynak destekli bir tabloda sun; eksik veya doğrulanmamış değerleri belirt.'],
-    ];
+    $catalog = synax_skill_catalog();
+
+    // Support UI-selected active skills (multi-skill chaining without requiring a leading slash)
+    if (!empty($data['active_skills']) && is_array($data['active_skills'])) {
+        $skill_blocks = [];
+        foreach (array_slice($data['active_skills'], 0, 3) as $sid) {
+            $sk = strtolower(trim((string)$sid));
+            if (isset($catalog[$sk])) {
+                $skill_blocks[] = "[Aktif Yetkinlik /{$sk}]: " . $catalog[$sk][4];
+            }
+        }
+        if (!empty($skill_blocks)) {
+            $data['_active_skill_instructions'] = implode("\n", $skill_blocks);
+        }
+    }
+
     if (!preg_match('~^/([a-zA-Z][a-zA-Z0-9_-]*)(?:\s+([\s\S]*))?$~u', $text, $m) && $text !== '/') {
         return ['data' => $data, 'response' => null];
     }
     $name = strtolower($m[1] ?? 'help');
     $args = trim($m[2] ?? '');
-    $help = "Kullanılabilir komutlar:\n\n";
-    foreach ($catalog as $id => $spec) {
-        $help .= "- `/{$id} konu veya metin` — {$spec[0]}\n";
-    }
-    if (in_array($name, ['help', 'yardim', 'komutlar'], true)) {
-        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => $help, 'model_label' => 'SYNAX Komut Yardımı', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => false]]];
+
+    if (in_array($name, ['help', 'yardim', 'komutlar', 'beceriler'], true)) {
+        $groups = [
+            'akademik' => '🎓 Akademik & Bilimsel Yayın',
+            'muhendislik' => '⚙️ Yazılım Mühendisliği & Mimari',
+            'tasarim' => '🎨 Tasarım, UI/UX & Diyagram',
+            'arastirma' => '🔎 Araştırma, Strateji & SEO',
+            'silicon' => '🔩 SYNAX Silicon & Biyomedikal',
+        ];
+        $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi (" . count($catalog) . " Beceri)\n\n";
+        foreach ($groups as $gkey => $gtitle) {
+            $help .= "**{$gtitle}**\n";
+            foreach ($catalog as $id => $spec) {
+                if (($spec[5] ?? '') === $gkey) {
+                    $help .= "- `/{$id} konu veya metin` — {$spec[0]}\n";
+                }
+            }
+            $help .= "\n";
+        }
+        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => trim($help), 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => false]]];
     }
     if (!isset($catalog[$name])) {
-        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Liste için `/help` yazın.", 'error' => 'UNKNOWN_COMMAND']];
+        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm 32 yerleşik beceri için `/help` yazın.", 'error' => 'UNKNOWN_COMMAND']];
     }
     if ($args === '') {
-        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$catalog[$name][0]}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Komut Yardımı', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
+        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$catalog[$name][0]}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
     }
     $spec = $catalog[$name];
     $data['prompt'] = $args;

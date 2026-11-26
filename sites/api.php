@@ -1229,13 +1229,136 @@ if ($action === 'demo_invites_manage') {
 }
 
 // ============================================================================
+// 1B. REAL-TIME VISITOR PRESENCE COUNTER (`visitor_heartbeat` / `visitor_stats`)
+//     - Privacy-preserving hashed visitor IDs (never exposes raw IPs)
+//     - Tracks live online count (5-min rolling window), today's unique visitors & peak
+//     - Runs BEFORE daily message quota guard so heartbeats never consume quota
+// ============================================================================
+if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
+    $visitors_file = __DIR__ . '/.synax_visitors.php';
+    $now_ts = time();
+    $today_utc = gmdate('Y-m-d');
+    $ttl_sec = 300; // 5 minutes active window
+
+    $raw_vid = preg_replace('/[^a-zA-Z0-9_\-]/', '', trim((string)($data['visitor_id'] ?? ($data['guest_id'] ?? ''))));
+    $client_ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')));
+    $client_ip = trim(explode(',', $client_ip)[0]);
+    $v_identity = ($raw_vid !== '' && strlen($raw_vid) >= 6) ? ('vid:' . substr($raw_vid, 0, 48)) : ('ip:' . $client_ip);
+    $v_hash = substr(hash('sha256', $v_identity . '|synax_presence_v1'), 0, 20);
+
+    $v_store = synax_read_guarded($visitors_file);
+    $prev_active = is_array($v_store['active'] ?? null) ? $v_store['active'] : [];
+    $next_active = [];
+    foreach ($prev_active as $hk => $ts) {
+        if (($now_ts - intval($ts)) <= $ttl_sec) {
+            $next_active[$hk] = intval($ts);
+        }
+    }
+    $next_active[$v_hash] = $now_ts;
+
+    $prev_daily = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['daily_hashes'] ?? null))
+        ? $v_store['daily_hashes']
+        : [];
+    $next_daily = $prev_daily;
+    $next_daily[$v_hash] = true;
+    if (count($next_daily) > 5000) {
+        $next_daily = array_slice($next_daily, -5000, null, true);
+    }
+
+    $online_now = max(1, count($next_active));
+    $today_unique = max($online_now, count($next_daily));
+    $prev_peak = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['peak_today'] ?? 0) : 0;
+    $peak_today = max($prev_peak, $online_now);
+
+    $new_store = [
+        'date' => $today_utc,
+        'active' => $next_active,
+        'daily_hashes' => $next_daily,
+        'peak_today' => $peak_today,
+        'updated_utc' => gmdate('Y-m-d H:i:s') . ' UTC',
+    ];
+    synax_write_guarded($visitors_file, $new_store);
+
+    echo json_encode([
+        'status' => 'OK',
+        'online_now' => $online_now,
+        'today_unique' => $today_unique,
+        'peak_today' => $peak_today,
+        'window_sec' => $ttl_sec,
+        'updated_utc' => $new_store['updated_utc'],
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'skills_catalog') {
+    $cat = synax_skill_catalog();
+    $items = [];
+    foreach ($cat as $id => $spec) {
+        $items[] = [
+            'id' => $id,
+            'cmd' => '/' . $id,
+            'description' => $spec[0],
+            'default_model' => $spec[1],
+            'web_search' => (bool)$spec[2],
+            'category' => $spec[5] ?? 'genel',
+        ];
+    }
+    echo json_encode(['status' => 'OK', 'count' => count($items), 'skills' => $items], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// ============================================================================
 // 2. PUBLIC USER DAILY QUOTA GUARD (Protects Founder's API Limits!)
-//    Founder (authenticated), Demo Invite Holders & v1.php bypass IP limit.
+//    - Per-browser guest_id isolation (so users on shared Wi-Fi/hospital IPs never block each other)
+//    - 25 messages/day per guest + 1 self-service quota reset right per day (action=guest_quota_reset)
+//    - Founder (authenticated), Demo Invite Holders & v1.php bypass guest limit.
 // ============================================================================
 $quota_file = __DIR__ . '/.synax_daily_quotas.php';
 $is_internal_v1 = (strpos((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'SYNAX-V1-Gateway') !== false);
-$daily_limit_max = 15; // Normal public users: 15 messages per day (UTC)
-$quota_info = ['unlimited' => true, 'used' => 0, 'limit' => 'UNLIMITED', 'remaining' => 'UNLIMITED'];
+$daily_limit_max = 25; // Normal public users: 25 messages per day (UTC) + 1 free reset
+$quota_info = ['unlimited' => true, 'used' => 0, 'limit' => 'UNLIMITED', 'remaining' => 'UNLIMITED', 'reset_available' => false];
+
+function synax_compute_guest_bucket(array $data, string $today_utc): string {
+    $client_ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')));
+    $client_ip = trim(explode(',', $client_ip)[0]);
+    $raw_gid = preg_replace('/[^a-zA-Z0-9_\-]/', '', trim((string)($data['guest_id'] ?? '')));
+    $identity = ($raw_gid !== '' && strlen($raw_gid) >= 6) ? ('gid:' . substr($raw_gid, 0, 48)) : ('ip:' . $client_ip);
+    return substr(hash('sha256', $identity . '|synax_quota_v2|' . $today_utc), 0, 24);
+}
+
+// 1-TIME DAILY GUEST QUOTA RESET ENDPOINT
+if ($action === 'guest_quota_reset') {
+    $today_utc = gmdate('Y-m-d');
+    $bucket_key = synax_compute_guest_bucket($data, $today_utc);
+    $q_store = synax_read_guarded($quota_file);
+    if (($q_store['date'] ?? '') !== $today_utc) {
+        $q_store = ['date' => $today_utc, 'counts' => [], 'resets' => []];
+    }
+    if (!isset($q_store['resets']) || !is_array($q_store['resets'])) {
+        $q_store['resets'] = [];
+    }
+    $resets_used = intval($q_store['resets'][$bucket_key] ?? 0);
+    if ($resets_used >= 1) {
+        http_response_code(429);
+        echo json_encode([
+            'status' => 'LIMIT_REACHED',
+            'reset_granted' => false,
+            'quota' => ['unlimited' => false, 'used' => intval($q_store['counts'][$bucket_key] ?? $daily_limit_max), 'limit' => $daily_limit_max, 'remaining' => 0, 'reset_available' => false],
+            'message' => 'Bugünkü 1 kez kota sıfırlama hakkınızı zaten kullandınız. Kotanız gece yarısı (UTC 00:00) otomatik yenilenir.'
+        ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+        exit;
+    }
+    $q_store['counts'][$bucket_key] = 0;
+    $q_store['resets'][$bucket_key] = 1;
+    synax_write_guarded($quota_file, $q_store);
+    echo json_encode([
+        'status' => 'OK',
+        'reset_granted' => true,
+        'quota' => ['unlimited' => false, 'used' => 0, 'limit' => $daily_limit_max, 'remaining' => $daily_limit_max, 'reset_available' => false],
+        'message' => "Kotanız başarıyla sıfırlandı! +{$daily_limit_max} yeni mesaj hakkınız tanımlandı."
+    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    exit;
+}
 
 $client_invite_code = strtoupper(trim($data['invite_code'] ?? ($_GET['invite'] ?? '')));
 $demo_invite_verified = false;
@@ -1261,6 +1384,7 @@ if (!$is_sovereign_founder && !$is_internal_v1 && $client_invite_code !== '') {
                     'used' => $used + 1,
                     'limit' => ($lim === 0) ? 'UNLIMITED' : $lim,
                     'remaining' => ($lim === 0) ? 'UNLIMITED' : max(0, $lim - ($used + 1)),
+                    'reset_available' => false,
                 ];
             }
             break;
@@ -1270,31 +1394,39 @@ if (!$is_sovereign_founder && !$is_internal_v1 && $client_invite_code !== '') {
 
 if (!$is_sovereign_founder && !$is_internal_v1 && !$demo_invite_verified) {
     $today_utc = gmdate('Y-m-d');
-    $client_ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')));
-    $client_ip = trim(explode(',', $client_ip)[0]);
-    $ip_key = substr(hash('sha256', $client_ip . '|synax_quota|' . $today_utc), 0, 20);
+    $bucket_key = synax_compute_guest_bucket($data, $today_utc);
 
     $q_store = synax_read_guarded($quota_file);
     if (($q_store['date'] ?? '') !== $today_utc) {
-        $q_store = ['date' => $today_utc, 'counts' => []];
+        $q_store = ['date' => $today_utc, 'counts' => [], 'resets' => []];
     }
-    $used_today = intval($q_store['counts'][$ip_key] ?? 0);
+    if (!isset($q_store['resets']) || !is_array($q_store['resets'])) {
+        $q_store['resets'] = [];
+    }
+    $used_today = intval($q_store['counts'][$bucket_key] ?? 0);
+    $resets_used = intval($q_store['resets'][$bucket_key] ?? 0);
+    $reset_avail = ($resets_used < 1);
+
     if ($used_today >= $daily_limit_max) {
         http_response_code(429);
+        $reset_hint = $reset_avail
+            ? "\n\n🔄 **Ücretsiz 1 Kez Sıfırlama Hakkınız Var:** Aşağıdaki **\"Kotamı 1 Kez Sıfırla (+{$daily_limit_max} Mesaj)\"** butonuna tıklayarak kotanızı anında yenileyebilirsiniz."
+            : "\n\nKotanız gece yarısı (UTC 00:00) otomatik olarak yenilenir.";
         echo json_encode([
             'error' => 'DAILY_QUOTA_EXCEEDED',
-            'quota' => ['unlimited' => false, 'used' => $used_today, 'limit' => $daily_limit_max, 'remaining' => 0],
-            'reply' => "### ⏳ Günlük Ücretsiz Kullanım Kotanız Doldu ({$used_today}/{$daily_limit_max})\n\nSYNAX-OMNI 1.5 sunucu kaynaklarını korumak için misafir kullanıcılar günde **{$daily_limit_max} mesaj** ile sınırlandırılmıştır. Kotanız gece yarısı (UTC 00:00) otomatik yenilenir.\n\n* **Kurucu erişimi** için üst bardaki **🔐 Kurucu Girişi** ile sınırsız oturum açabilirsiniz.\n* **Kurumsal / sınırsız API erişimi** için `sk-synax-...` kredi paketi kullanabilirsiniz.",
+            'quota' => ['unlimited' => false, 'used' => $used_today, 'limit' => $daily_limit_max, 'remaining' => 0, 'reset_available' => $reset_avail],
+            'reply' => "### ⏳ Günlük Ücretsiz Kullanım Kotanız Doldu ({$used_today}/{$daily_limit_max})\n\nMisafir kullanıcılar için günlük **{$daily_limit_max} mesaj** hakkı tanımlıdır.{$reset_hint}\n\n* **Kurucu erişimi** için üst bardaki **🔐 Kurucu** butonundan sınırsız oturum açabilirsiniz.",
         ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit;
     }
-    $q_store['counts'][$ip_key] = $used_today + 1;
+    $q_store['counts'][$bucket_key] = $used_today + 1;
     synax_write_guarded($quota_file, $q_store);
     $quota_info = [
         'unlimited' => false,
         'used' => $used_today + 1,
         'limit' => $daily_limit_max,
         'remaining' => max(0, $daily_limit_max - ($used_today + 1)),
+        'reset_available' => $reset_avail,
     ];
 }
 
@@ -1910,6 +2042,9 @@ if ($is_sovereign_founder) {
 
 if (!empty($data['_command_instruction'])) {
     $system_prompt .= "\nKullanıcı komutu: /" . $data['_command'] . "\n" . $data['_command_instruction'];
+}
+if (!empty($data['_active_skill_instructions'])) {
+    $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $data['_active_skill_instructions'];
 }
 
 // Build multi-turn messages array for the LLM
