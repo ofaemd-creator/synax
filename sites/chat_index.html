@@ -2506,11 +2506,15 @@
               </div>
             `;
           }
+          const latencyTag = (typeof m.latency_ms === 'number' && m.latency_ms > 0)
+            ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-slate-400">⚡ ${(m.latency_ms / 1000).toFixed(1)}s</span>`
+            : '';
           return `
             <div class="py-1 msg-enter">
-              <div class="flex items-center gap-1.5 text-xs font-bold sx-accent mb-2">
+              <div class="flex items-center gap-2 text-xs font-bold sx-accent mb-2 flex-wrap">
                 <span>✳</span>
                 <span>${escapeHtml(cleanModelLabel)}</span>
+                ${latencyTag}
               </div>
               ${thinkHtml}
               ${formatRichMarkdown(m.content)}
@@ -2742,7 +2746,8 @@
           sources: successData.sources || [],
           engines: successData.search_engines_used || [],
           thinking: successData.thinking_steps || [],
-          follow_ups: successData.follow_ups || []
+          follow_ups: successData.follow_ups || [],
+          latency_ms: (successData.timing_ms && successData.timing_ms.total) ? successData.timing_ms.total : null
         });
         saveThreads();
         renderActiveThreadMessages();

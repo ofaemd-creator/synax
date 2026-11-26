@@ -1475,10 +1475,10 @@ $synax_models_catalog = [
     'synax-silicon-code' => [
         'label' => 'SYNAX-Silicon & Code 1.5',
         'subtitle' => '.SX Derleyici, Python, C11, ARM64 NEON / AVX2 & 0-ULP Kanıt Modeli',
-        'groq_model' => 'qwen/qwen3.8-27b',
-        'openrouter_model' => 'nvidia/nemotron-3.5-lightning:free',
+        'groq_model' => 'openai/gpt-oss-120b',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Yazılım mühendisliği, Python, C11, ARM64 NEON, x86_64 AVX2, Q16.16 gömülü sistemler, E-Graph eşitlik doygunluğu ve 19-küme IEEE-754 0-ULP formal doğrulamada uzmanlaşmış SYNAX-Silicon & Code 1.5 modelisin.',
+        'sys_focus' => 'Yazılım mühendisliği, sistem mimarisi, Python, TypeScript, C11, ARM64 NEON, x86_64 AVX2 ve temiz, test edilebilir üretim kodunda uzmanlaşmış SYNAX-Silicon & Code 1.5 modelisin.',
     ],
     'synax-biostat-lyapunov' => [
         'label' => 'SYNAX-Biostat & Lyapunov 1.5',
@@ -1605,10 +1605,44 @@ foreach ($mesh_map as $tr_k => $en_v) {
     }
 }
 
-$is_greeting = (bool)preg_match('/^(merhaba|selam|nasılsın|hey|hi|hello|iyi günler|iyi akşamlar|günaydın|teşekkürler|sağ ol)[\s\?\!\.]*$/iu', $prompt);
-$should_run_rag = $enable_web_rag && !$is_greeting && (mb_strlen($prompt, 'UTF-8') > 10);
+$is_greeting = (bool)preg_match('/^(merhaba|selam|nasılsın|hey|hi|hello|iyi günler|iyi akşamlar|günaydın|teşekkürler|sağ ol|eyvallah|tamam|ok|anladım)[\s\?\!\.\,]*$/iu', $prompt);
+$has_url_in_prompt = (bool)preg_match('/https?:\/\/[^\s\"\'<>]+/i', $prompt);
+$cmd_name = strtolower((string)($data['_command'] ?? ''));
 
-$stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver'];
+// Adaptive Intent & Smart RAG Router (prevents unrelated web/PubMed dumps from hijacking conversation!)
+$rag_force_cmds = ['web', 'derin', 'prisma', 'meta', 'klinik', 'kaynak', 'seo', 'biyo'];
+$rag_skip_cmds = ['kod', 'hata', 'tdd', 'mimari', 'review', 'guvenlik', 'api', 'perf', 'refactor', 'ui', 'a11y', 'diyagram', 'sunum', 'humanize', 'hakem', 'rebuttal', 'cevir', 'slayt', 'plan', 'beyin', 'sx', 'egraph'];
+
+$is_followup_or_personal = (bool)preg_match(
+    '/\b(mesleğim|adım|benim|ben bir|bunu|şunu|onu|yukarıda|önceki|devam et|kısalt|uzat|düzelt|yeniden yaz|örnek ver|maddeleştir|özetle|çevir|neydi|hatırlıyor musun|sence|ne düşünüyorsun)\b/iu',
+    $prompt
+);
+$needs_live_web = (bool)preg_match(
+    '/\b(güncel|bugün|son dakika|haber|haberler|2025|2026|fiyat|dolar|euro|altın|borsa|hava durumu|maç|skor|kimdir|ne zaman|nerede|kaç yılında|kılavuz|guideline|pubmed|doi|pmid|literatür|sistematik derleme|meta-analiz|çalışma|araştır|kaynak bul|en iyi|karşılaştır|vs\.?|yeni çıkan|son sürüm)\b/iu',
+    $prompt
+);
+$is_medical_or_academic = !empty($en_terms) || in_array($cmd_name, ['prisma', 'q1', 'meta', 'klinik', 'kaynak', 'biyo'], true)
+    || $web_search_mode === 'academic'
+    || (bool)preg_match('/\b(pubmed|doi|pmid|prisma|meta-analiz|klinik|tedavi|doz|tanı|semptom|hastalık|ilaç|kılavuz|guideline|randomize|kohort|patofizyoloji|ameliyat|cerrahi|yoğun bakım|acil tıp|biyomedikal)\b/iu', $prompt);
+$is_tech_or_code = in_array($cmd_name, ['kod', 'hata', 'tdd', 'mimari', 'review', 'guvenlik', 'api', 'perf', 'refactor', 'sx', 'egraph'], true)
+    || $web_search_mode === 'tech_code'
+    || (bool)preg_match('/\b(python|javascript|typescript|php|react|vue|next\.?js|rust|golang|docker|kubernetes|sql|github|api|sdk|kütüphane|framework|hata kodu|error|bug)\b/iu', $prompt);
+
+if (!$enable_web_rag || $is_greeting) {
+    $should_run_rag = false;
+} elseif ($has_url_in_prompt || in_array($cmd_name, $rag_force_cmds, true)) {
+    $should_run_rag = true;
+} elseif (in_array($cmd_name, $rag_skip_cmds, true)) {
+    $should_run_rag = false;
+} elseif ($is_followup_or_personal && !$needs_live_web) {
+    $should_run_rag = false;
+} elseif ($web_search_mode !== 'all' && mb_strlen($prompt, 'UTF-8') > 12) {
+    $should_run_rag = true;
+} else {
+    $should_run_rag = $needs_live_web && (mb_strlen($prompt, 'UTF-8') > 12);
+}
+
+$stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver','var','mı','mi','mu','mü','bu','şu','o','ne','kim'];
 preg_match_all('/[\p{L}\p{N}\-]+/u', $prompt, $m_words);
 $core_words = [];
 foreach (($m_words[0] ?? []) as $w) {
@@ -1634,19 +1668,20 @@ if ($should_run_rag) {
         $parallel_requests["live_url_{$u_idx}"] = $p_url;
     }
 
-    // 2. General Real-Time Web Search (DuckDuckGo HTML + DuckDuckGo Instant Answer + Google News RSS)
-    if (in_array($web_search_mode, ['all', 'web_news', 'tech_code'], true)) {
+    // Only run additional search engines if the user didn't ONLY paste a URL to read
+    $run_search_engines = empty($pasted_urls) || in_array($cmd_name, $rag_force_cmds, true);
+
+    // 2. General Real-Time Web Search (DuckDuckGo + Google News TR + Wikipedia)
+    if ($run_search_engines && in_array($web_search_mode, ['all', 'web_news', 'tech_code'], true)) {
         $parallel_requests['ddg_html'] = 'https://html.duckduckgo.com/html/?q=' . urlencode($tr_query);
         $parallel_requests['ddg_ia'] = 'https://api.duckduckgo.com/?q=' . urlencode($tr_query) . '&format=json&no_html=1&skip_disambig=1';
         $parallel_requests['gnews_tr'] = 'https://news.google.com/rss/search?q=' . urlencode($tr_query) . '&hl=tr&gl=TR&ceid=TR:tr';
         $parallel_requests['wiki_tr'] = 'https://tr.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($tr_query) . '&format=json&srlimit=2';
-        $parallel_requests['wiki_en'] = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($en_query) . '&format=json&srlimit=1';
     }
 
-    // 3. Scientific & Medical Literature Search (Full-History Landmark Evidence + Up-to-Present Latest Studies: NCBI PubMed + EuropePMC + CrossRef + ArXiv)
-    if (in_array($web_search_mode, ['all', 'academic'], true)) {
+    // 3. Scientific & Medical Literature Search (ONLY when query is actually academic/medical!)
+    if ($run_search_engines && ($web_search_mode === 'academic' || ($web_search_mode === 'all' && $is_medical_or_academic))) {
         $is_prisma_or_sr = (bool)preg_match('/(prisma|sistematik|meta-analiz|meta analiz|systematic review|derleme|literature|q1)/iu', $prompt);
-        // Combine BOTH highest-impact foundational studies (relevance) AND newest publications up to today (pub+date) — NEVER restrict to a narrow 1-year window!
         $parallel_requests['pubmed_esearch_recent'] = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=' . urlencode($en_query) . '&retmax=' . ($is_prisma_or_sr ? 3 : 2) . '&sort=pub+date&retmode=json';
         $parallel_requests['pubmed_esearch'] = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=' . urlencode($en_query) . '&retmax=' . ($is_prisma_or_sr ? 3 : 2) . '&sort=relevance&retmode=json';
         $parallel_requests['crossref'] = 'https://api.crossref.org/works?query=' . urlencode($en_query) . '&rows=' . ($is_prisma_or_sr ? 3 : 2) . '&select=DOI,title,container-title,published-print,published-online,URL';
@@ -1654,8 +1689,8 @@ if ($should_run_rag) {
         $parallel_requests['arxiv'] = 'http://export.arxiv.org/api/query?search_query=all:' . urlencode($en_query) . '&sortBy=relevance&sortOrder=descending&start=0&max_results=2';
     }
 
-    // 4. Tech, Developer & Open-Source Code Search (GitHub Repos + HackerNews Algolia + StackOverflow)
-    if (in_array($web_search_mode, ['all', 'tech_code'], true)) {
+    // 4. Tech, Developer & Open-Source Code Search (ONLY when query is actually tech/code!)
+    if ($run_search_engines && ($web_search_mode === 'tech_code' || ($web_search_mode === 'all' && $is_tech_or_code))) {
         $parallel_requests['hn_algolia'] = 'https://hn.algolia.com/api/v1/search?query=' . urlencode($en_query) . '&hitsPerPage=2';
         $parallel_requests['github_repos'] = [
             'url' => 'https://api.github.com/search/repositories?q=' . urlencode($en_query) . '&sort=stars&order=desc&per_page=2',
@@ -2012,13 +2047,19 @@ foreach (array_slice($cortex['skill_mastery_matrix'] ?? [], 0, 6) as $skm) {
     $mastery_txt .= "- {$skm['name']}: Seviye {$skm['level']}/10 ({$skm['xp']} XP · Kararlılık: %{$skm['stability']})\n";
 }
 
-// SYNAX-OMNI 1.5 Real-Time Temporal Grounding (breaks 2024 training cutoff!)
+// SYNAX-OMNI 1.5 Frontier Conversational Intelligence & Grounding Prompt
 $live_date_tr = gmdate('d.m.Y H:i') . ' UTC (Yıl: ' . gmdate('Y') . ')';
+$domain_hint = $is_medical_or_academic
+    ? "\n- Akademik veya klinik sorularda güncel kılavuzları ve PRISMA/EQUATOR/RoB-2 ilkelerini uygula; doğrulanmamış DOI/PMID veya istatistik uydurma."
+    : "";
 $temporal_rule =
-    "\nCANLI ZAMAN, GÜNCEL BİLGİ VE DOĞRUDAN YANIT KURALI (SYNAX-OMNI 1.5):\n" .
-    "- **Şu Anki Gerçek Tarih:** {$live_date_tr}. Bilgilerini asla 2024 ile veya dar bir 1 yıllık aralıkla sınırlama; temel/landmark çalışmalardan bugüne kadar tüm güncel kaynakları sentezle.\n" .
-    "- **Güncel PRISMA & EQUATOR:** Sistematik derleme ve akademik sorularda güncel PRISMA-S, PRISMA-AI, CONSORT-AI, TRIPOD+AI, RoB-2, GRADE standartlarını uygula.\n" .
-    "- **KRİTİK — YALNIZCA CEVABIN KENDİSİNİ ÜRET:** Cevap penceresinde SADECE kullanıcının sorduğu sorunun doğrudan, net, temiz ve eksiksiz cevabını yaz. Kullanıcı özellikle sormadıkça sistem mimarini, iç profilini, Lyapunov/0-ULP/korteks telemetrisini, beceri listelerini, öz-beslenme istatistiklerini veya gereksiz şablon başlıklarını ASLA cevaba yazma!\n";
+    "\nÜST DÜZEY SOHBET, ANLAMA VE YANIT İLKELERİ:\n" .
+    "- **Gerçek Tarih:** {$live_date_tr}.\n" .
+    "- **Derin Bağlam Anlama:** Önceki mesajların tamamını dikkatle takip et; kullanıcının niyetini, alt metnini, rolünü, kısıtlarını ve zamirlerini ('bunu', 'onu', 'yukarıdaki', 'devam et') kusursuz anla. Gereksiz yere aynı soruları tekrar sorma.\n" .
+    "- **Doğal ve Akıcı Dil:** Kullanıcı hangi dilde yazıyorsa o dilde son derece doğal, akıcı, zeki ve insani bir üslupla yanıt ver (çeviri kokan mekanik kalıplar kullanma).\n" .
+    "- **Uygun Derinlik:** Kısa ve doğrudan soruya net ve öz cevap ver; karmaşık mühendislik, analiz, kodlama veya strateji sorularında ise derin, eksiksiz, çalışan ve iyi yapılandırılmış (başlıklar, tablolar, kod blokları, gerekirse Mermaid diyagramı) çözümler üret.\n" .
+    "- **Dürüstlük & Sıfır Uydurma:** Canlı kaynaklar verildiyse yalnızca gerçekten soruyla ilgili olanları `[1]`, `[2]` ile kullan; alakasız kaynakları tamamen yoksay. Emin olmadığın bilgiyi uydurma.\n" .
+    "- **Temiz Çıktı:** Yalnızca kullanıcının istediği cevabı üret. Kullanıcı özellikle sormadıkça iç sistem mimarini, telemetriyi, beceri listelerini veya gereksiz şablon başlıklarını cevaba ekleme." . $domain_hint . "\n";
 
 if ($is_sovereign_founder) {
     // SOVEREIGN FOUNDER PROMPT (Dr. Ömer Faruk Aydın Authenticated Session — Silent Background Context, Pure Direct Answer)
@@ -2047,22 +2088,25 @@ if (!empty($data['_active_skill_instructions'])) {
     $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $data['_active_skill_instructions'];
 }
 
-// Build multi-turn messages array for the LLM
+// Build multi-turn messages array for the LLM (up to 24 clean turns for deep conversational coherence)
 $llm_messages = [
     ['role' => 'system', 'content' => $system_prompt],
 ];
 if (!empty($client_messages)) {
-    foreach (array_slice($client_messages, -12) as $cm) {
+    foreach (array_slice($client_messages, -24) as $cm) {
         $r = $cm['role'] ?? '';
         $c = trim($cm['content'] ?? '');
         if (in_array($r, ['user', 'assistant'], true) && $c !== '') {
+            if (mb_strlen($c, 'UTF-8') > 6000) {
+                $c = mb_substr($c, 0, 5800, 'UTF-8') . "\n...[kısaltıldı]";
+            }
             $llm_messages[] = ['role' => $r, 'content' => $c];
         }
     }
 }
-// Append current user turn (enriched with RAG sources if relevant)
+// Append current user turn (enriched with RAG sources ONLY when genuinely relevant)
 $last_user_payload = ($sources_context && !$is_greeting)
-    ? ("DOĞRULANMIŞ CANLI KAYNAKLAR (İlgiliyse kullan, değilse doğrudan soruyu yanıtla):\n" . $sources_context . "\n\nKULLANICI MESAJI:\n" . $prompt)
+    ? ("KULLANICI MESAJI:\n" . $prompt . "\n\n---\nYARDIMCI CANLI KAYNAKLAR (Yalnızca kullanıcı mesajıyla doğrudan ilgiliyse kullan; alakasızsa tamamen yoksay):\n" . $sources_context)
     : $prompt;
 
 // Replace last user message or append it
@@ -2201,28 +2245,31 @@ function call_providers_parallel_race($routes, $messages, $temperature, $enable_
     return $winner;
 }
 
-// UNLIMITED 5-TIER PARALLEL-RACE FAILOVER MESH (v1.5 — 2-4s FIRST-WINNER RESPONSE):
+// QUALITY-FIRST FRONTIER MULTI-TIER MESH (v2.0 — Flagship 120B/DeepSeek/GLM first, fast fallback second):
 $provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'evren', 'nvidia', 'openrouter', 'groq'
+$target_max_tokens = $enable_deep_think ? 6144 : 4096;
 $race_wave_1 = [];
 $race_wave_2 = [];
 
-if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
-    $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => $preferred_nvidia, 'headers' => [], 'no_think' => true, 'timeout' => 14, 'max_tokens' => 2048];
-    $alt_nv = ($preferred_nvidia === 'nvidia/nemotron-3.5-lightning-30b-a3b') ? 'z-ai/glm-5.3-flash' : 'nvidia/nemotron-3.5-lightning-30b-a3b';
-    $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => $alt_nv, 'headers' => [], 'no_think' => true, 'timeout' => 14, 'max_tokens' => 2048];
+// Wave 1: Highest-intelligence frontier models only (never let a tiny weak model beat a flagship model!)
+if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+    $race_wave_1[] = ['tier' => 'Groq LPU', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
 }
 if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
     $evren_headers = ['X-API-Key: ' . $server_evren_key];
-    $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => 16, 'max_tokens' => 2048];
+    $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => 16, 'max_tokens' => $target_max_tokens];
 }
-if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-    $race_wave_1[] = ['tier' => 'Groq LPU', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => 12, 'max_tokens' => 2048];
+if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
+    $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => 15, 'max_tokens' => $target_max_tokens];
 }
 
-// Wave 2 fallback (only if every Wave 1 provider fails simultaneously)
+// Wave 2 fallback (only if every Wave 1 flagship provider fails simultaneously)
+if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
+    $race_wave_2[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
+}
 if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
     $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 1.5'];
-    $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'openrouter/free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 12, 'max_tokens' => 2048];
+    $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => $preferred_openrouter ?: 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
 }
 $race_wave_2[] = ['tier' => 'Unlimited Cloud', 'url' => 'https://text.pollinations.ai/openai', 'key' => '', 'model' => 'openai', 'headers' => [], 'no_think' => false, 'timeout' => 14, 'max_tokens' => 2048];
 
@@ -2322,6 +2369,15 @@ if ($reasoning_trace && $enable_deep_think) {
 }
 
 $follow_ups = [];
+if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 120) {
+    if ($is_tech_or_code) {
+        $follow_ups = ['Bunu birim testleriyle (TDD) genişlet', 'Güvenlik ve performans açısından incele (/review)', 'Mimarisini Mermaid diyagramı ile çiz (/diyagram)'];
+    } elseif ($is_medical_or_academic) {
+        $follow_ups = ['Karşılaştırmalı kanıt tablosuna dönüştür (/tablo)', '5-Hakem gözüyle eleştir (/hakem)', 'Akademik üslubu rafine et (/humanize)'];
+    } else {
+        $follow_ups = ['Bunu somut örneklerle derinleştir', 'Adım adım eylem planına dönüştür (/plan)', 'Kısa bir özet tablo çıkar (/tablo)'];
+    }
+}
 
 echo json_encode([
     'office_version' => '9.1.0',
