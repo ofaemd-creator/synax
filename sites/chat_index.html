@@ -16,8 +16,9 @@
   <!-- Multi-Format Document Export Engines (DOCX via JSZip OOXML + PDF via html2pdf) -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <!-- Native Live Diagram Engine (Mermaid.js v11) -->
+  <!-- Native Live Diagram Engine (Mermaid.js v11) & Client-Side PDF Text Extractor (PDF.js) -->
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg: #07090f;
@@ -381,7 +382,7 @@
           <!-- Clean Editorial Tools Row (Single Scrollable Row on Mobile) -->
           <div class="flex items-center justify-between pt-2 mt-1 gap-2">
             <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto min-w-0 pb-0.5">
-              <input type="file" id="fileUploadInput" accept=".txt,.md,.tex,.csv,.json,.py,.sx,.c,.h,.js,.html" class="hidden" onchange="handleFileUpload(event)" />
+              <input type="file" id="fileUploadInput" accept=".pdf,.docx,.txt,.md,.tex,.csv,.json,.py,.sx,.c,.h,.js,.ts,.tsx,.html,.xml,.yaml,.yml,.sql" class="hidden" onchange="handleFileUpload(event)" />
               <button type="button" onclick="document.getElementById('fileUploadInput').click()" class="sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-medium transition shrink-0 whitespace-nowrap" title="Dosya ekle">
                 📎 <span class="hidden sm:inline">Dosya ekle</span>
               </button>
@@ -1590,24 +1591,96 @@
       } catch (e) {}
     }
 
-    function handleFileUpload(ev) {
+    let attachedFileMeta = null;
+
+    async function extractPdfTextClient(file, statusEl) {
+      if (!window.pdfjsLib) {
+        throw new Error('PDF okuyucu kütüphanesi yüklenemedi. Sayfayı yenileyip tekrar deneyin.');
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      const maxPages = Math.min(pdf.numPages, 40);
+      const chunks = [];
+      let totalChars = 0;
+      for (let p = 1; p <= maxPages; p++) {
+        if (statusEl) statusEl.textContent = `📕 ${file.name} okunuyor (sayfa ${p}/${pdf.numPages})...`;
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(it => (it.str || '') + (it.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').trim();
+        if (pageText) {
+          chunks.push(`[Sayfa ${p}]\n${pageText}`);
+          totalChars += pageText.length;
+          if (totalChars >= 24000) break;
+        }
+      }
+      const fullText = chunks.join('\n\n').slice(0, 24000).trim();
+      if (!fullText || fullText.length < 10) {
+        throw new Error('Bu PDF yalnızca taranmış görsel içeriyor (seçilebilir metin bulunamadı). Metin katmanlı PDF veya DOCX yükleyin.');
+      }
+      return { text: fullText, pages: pdf.numPages, icon: '📕' };
+    }
+
+    async function extractDocxTextClient(file) {
+      if (!window.JSZip) throw new Error('DOCX okuyucu yüklenemedi.');
+      const buf = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(buf);
+      const xmlFile = zip.file('word/document.xml');
+      if (!xmlFile) throw new Error('Geçerli bir DOCX belgesi bulunamadı.');
+      const xmlStr = await xmlFile.async('string');
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlStr, 'application/xml');
+      const paras = Array.from(doc.getElementsByTagNameNS('*', 'p')).map(p =>
+        Array.from(p.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('')
+      ).filter(line => line.trim() !== '');
+      const fullText = paras.join('\n').slice(0, 24000).trim();
+      if (!fullText) throw new Error('DOCX belgesinde okunabilir metin bulunamadı.');
+      return { text: fullText, pages: null, icon: '📘' };
+    }
+
+    async function handleFileUpload(ev) {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
+      const pill = document.getElementById('attachedFilePill');
+      const nameEl = document.getElementById('attachedFileName');
+      const lowerName = file.name.toLowerCase();
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      nameEl.textContent = `⏳ ${file.name} işleniyor...`;
+
+      try {
+        let extracted = { text: '', pages: null, icon: '📎' };
+        if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+          extracted = await extractPdfTextClient(file, nameEl);
+        } else if (lowerName.endsWith('.docx')) {
+          extracted = await extractDocxTextClient(file);
+        } else {
+          const rawText = await file.text();
+          // Guard against accidentally dropping binary files (images, zips, executables)
+          const nonPrintable = (rawText.slice(0, 1000).match(/[\x00-\x08\x0E-\x1F\uFFFD]/g) || []).length;
+          if (nonPrintable > 15) {
+            throw new Error('Bu dosya ikili (binary) formatta olduğu için düz metin olarak okunamadı. Lütfen PDF, DOCX veya metin/kod dosyası yükleyin.');
+          }
+          extracted = { text: rawText.slice(0, 24000), pages: null, icon: '📎' };
+        }
+
         attachedFileName = file.name;
-        attachedFileContent = String(e.target.result || '').slice(0, 18000);
-        const pill = document.getElementById('attachedFilePill');
-        document.getElementById('attachedFileName').textContent = `📎 ${attachedFileName} (${Math.round(attachedFileContent.length / 1024 * 10) / 10} KB eklendi)`;
-        pill.classList.remove('hidden');
-        pill.classList.add('flex');
-      };
-      reader.readAsText(file);
+        attachedFileContent = extracted.text;
+        const kb = Math.max(0.1, Math.round((extracted.text.length / 1024) * 10) / 10);
+        const pageStr = extracted.pages ? `${extracted.pages} sayfa · ` : '';
+        attachedFileMeta = { name: file.name, pages: extracted.pages, kb, icon: extracted.icon };
+        nameEl.textContent = `${extracted.icon} ${attachedFileName} (${pageStr}${kb} KB temiz metin hazır)`;
+        showToast(`✅ ${file.name} başarıyla okundu`);
+      } catch (err) {
+        clearAttachedFile();
+        showToast('⚠️ ' + (err && err.message ? err.message : 'Dosya okunamadı'));
+      }
     }
 
     function clearAttachedFile() {
       attachedFileName = '';
       attachedFileContent = '';
+      attachedFileMeta = null;
       document.getElementById('fileUploadInput').value = '';
       const pill = document.getElementById('attachedFilePill');
       pill.classList.add('hidden');
@@ -2486,11 +2559,20 @@
       hero.classList.add('hidden');
       list.innerHTML = t.messages.map((m, idx) => {
         if (m.role === 'user') {
+          const attHtml = m.attachment ? `
+            <div class="mb-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-xs font-mono text-cyan-200">
+              <span>${escapeHtml(m.attachment.icon || '📎')}</span>
+              <span class="font-bold truncate max-w-[240px]">${escapeHtml(m.attachment.name)}</span>
+              <span class="text-[10px] text-cyan-300/80">${m.attachment.pages ? `${m.attachment.pages} syf · ` : ''}${m.attachment.kb} KB</span>
+            </div>
+          ` : '';
+          const visibleUserText = (typeof m.displayContent === 'string' && m.displayContent.trim()) ? m.displayContent : m.content;
           return `
             <div class="flex justify-end group msg-enter">
               <div class="flex flex-col items-end max-w-2xl">
                 <div class="sx-user-bubble rounded-2xl rounded-tr-sm px-4 py-3 text-[14.5px] leading-relaxed select-text">
-                  ${escapeHtml(m.content).replace(/\n/g, '<br/>')}
+                  ${attHtml}
+                  <div>${escapeHtml(visibleUserText).replace(/\n/g, '<br/>')}</div>
                 </div>
                 <button onclick="editAndResendUserMessage(${idx})" class="mt-1 opacity-0 group-hover:opacity-100 transition text-[10px] font-mono sx-muted hover:text-[var(--accent)] px-1.5">✏️ Düzenle</button>
               </div>
@@ -2674,16 +2756,20 @@
       inp.style.height = 'auto';
       handleComposerInput(inp);
 
+      let userVisibleText = prompt;
+      let msgAttachment = null;
       if (attachedFileContent) {
-        prompt = `${prompt || 'Eklenen dosyayı analiz et:'}\n\n[EKLENEN DOSYA: ${attachedFileName}]\n\`\`\`\n${attachedFileContent}\n\`\`\``;
+        userVisibleText = prompt || `${attachedFileName} belgesini incele ve değerlendir.`;
+        msgAttachment = attachedFileMeta || { name: attachedFileName, pages: null, kb: Math.round(attachedFileContent.length / 1024 * 10) / 10, icon: '📎' };
+        prompt = `${userVisibleText}\n\n[EKLENEN BELGE METNİ: ${attachedFileName}]\n${attachedFileContent}`;
         clearAttachedFile();
       }
 
       const t = getActiveThread();
       if (t.messages.length === 0) {
-        t.title = prompt.slice(0, 46);
+        t.title = (msgAttachment ? `${msgAttachment.name} — ${userVisibleText}` : userVisibleText).slice(0, 46);
       }
-      t.messages.push({ role: 'user', content: prompt });
+      t.messages.push({ role: 'user', content: prompt, displayContent: userVisibleText, attachment: msgAttachment });
       t.updatedAt = Date.now();
       saveThreads();
       renderThreadsSidebar();
