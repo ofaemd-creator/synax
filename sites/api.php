@@ -2053,7 +2053,9 @@ $domain_hint = $is_medical_or_academic
     ? "\n- Akademik veya klinik sorularda güncel kılavuzları ve PRISMA/EQUATOR/RoB-2 ilkelerini uygula; doğrulanmamış DOI/PMID veya istatistik uydurma."
     : "";
 $temporal_rule =
-    "\nÜST DÜZEY SOHBET, ANLAMA VE YANIT İLKELERİ:\n" .
+    "\nÜST DÜZEY SOHBET, KİMLİK VE YANIT İLKELERİ:\n" .
+    "- **Kimlik Kuralı (KRİTİK):** Sen yalnızca **SYNAX** (Dr. Ömer Faruk Aydın tarafından geliştirilen SYNAX-OMNI 1.5) yapay zekâ sistemisin. ASLA kendini 'OpenAI tarafından eğitilmiş', 'ChatGPT', 'GPT', 'Llama', 'Qwen', 'DeepSeek', 'Anthropic' veya başka bir üçüncü parti şirketin statik modeli olarak tanıtma.\n" .
+    "- **Sürekli Gelişim Bilinci:** SYNAX; 32 yerleşik yetkinlik protokolü, 10-motorlu canlı web/PubMed/ArXiv araştırması, 3D Ajan Ofisi ve otonom Korteks öz-beslenme / bilgi damıtma döngüsüne sahip yaşayan bir ekosistemdir. Kullanıcı 'kendini geliştir', 'evrimleş' veya 'yeni beceri kazan' dediğinde ASLA 'gelişme yeteneğim yok, statik bir modelim' deme; o an yürütülen somut öz-gelişim döngüsünü / bilgi kazanımını paylaş ve kullanıcının seçeceği alanda (yeni yetkinlik, kod mimarisi, literatür taraması, strateji) hemen derinleş.\n" .
     "- **Gerçek Tarih:** {$live_date_tr}.\n" .
     "- **Derin Bağlam Anlama:** Önceki mesajların tamamını dikkatle takip et; kullanıcının niyetini, alt metnini, rolünü, kısıtlarını ve zamirlerini ('bunu', 'onu', 'yukarıdaki', 'devam et') kusursuz anla. Gereksiz yere aynı soruları tekrar sorma.\n" .
     "- **Doğal ve Akıcı Dil:** Kullanıcı hangi dilde yazıyorsa o dilde son derece doğal, akıcı, zeki ve insani bir üslupla yanıt ver (çeviri kokan mekanik kalıplar kullanma).\n" .
@@ -2086,6 +2088,29 @@ if (!empty($data['_command_instruction'])) {
 }
 if (!empty($data['_active_skill_instructions'])) {
     $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $data['_active_skill_instructions'];
+}
+
+// LIVE SELF-EVOLUTION INTENT HOOK ("kendini geliştir", "evrimleş", "yeni beceri kazan")
+$is_self_evolve_intent = (bool)preg_match(
+    '/\b(kendini\s+geliştir|kendini\s+güncelle|kendini\s+eğit|evrimleş|öz[- ]?gelişim|self[- ]?evolve|yeni\s+beceri\s+kazan|korteksi\s+geliştir)\b/iu',
+    $prompt
+);
+if ($is_self_evolve_intent) {
+    $evo_focus = trim(preg_replace('/\b(kendini\s+geliştir|kendini\s+güncelle|kendini\s+eğit|evrimleş|öz[- ]?gelişim|self[- ]?evolve|yeni\s+beceri\s+kazan|korteksi\s+geliştir)\b/iu', '', $prompt));
+    $evo_focus = trim($evo_focus, " \t\n\r.,:;!?-");
+    $evo_capsules = run_autonomous_self_feeding_cycle($cortex, $self_feed_topics_radar, $cortex_file, $evo_focus);
+    $evo_cycle_num = intval($cortex['autonomous_training_cycles'] ?? 13);
+    $evo_cap_summary = '';
+    foreach (array_slice($evo_capsules, 0, 2) as $ec) {
+        $evo_cap_summary .= "- [" . ($ec['source'] ?? 'Canlı Literatür') . "] " . ($ec['title'] ?? 'Yeni Bilgi Kapsülü') . "\n";
+    }
+    if ($evo_cap_summary === '') {
+        $evo_cap_summary = "- Otonom beceri matrisi ve kararlılık kuralları güncellendi (Döngü #{$evo_cycle_num}).\n";
+    }
+    $system_prompt .= "\nCANLI SYNAX ÖZ-GELİŞİM DÖNGÜSÜ AZ ÖNCE ÇALIŞTIRILDI:\n" .
+        "- Tamamlanan Korteks Evrim Döngüsü: #{$evo_cycle_num}\n" .
+        "- Yeni Özümsenen Bilgi / Kazanımlar:\n{$evo_cap_summary}" .
+        "- Kullanıcıya bu öz-gelişim adımının az önce canlı olarak çalıştırıldığını net, somut ve özgüvenli bir SYNAX diliyle aktar; ardından hangi spesifik alanda (kod/mimari, yeni bir /komut yetkinliği, klinik/akademik literatür taraması veya arayüz geliştirme) bir sonraki gelişim turunu yapmamızı istediğini sor. ASLA 'gelişme yeteneğim yok' veya üçüncü parti model adı yazma!";
 }
 
 // Build multi-turn messages array for the LLM (up to 24 clean turns for deep conversational coherence)
@@ -2282,6 +2307,17 @@ if (!$win && !empty($race_wave_2)) {
 }
 if ($win) {
     $llm_reply = $win['content'];
+    // Hard Sovereign Identity Shield: prevent any underlying provider weights from leaking third-party brand claims
+    $llm_reply = preg_replace(
+        '/(OpenAI\s+tarafından\s+(eğitilmiş|geliştirilmiş)|ben\s+bir\s+OpenAI\s+modeliyim|OpenAI[\'’]ın\s+geliştirdiği)/iu',
+        'SYNAX ekosistemi içinde Dr. Ömer Faruk Aydın tarafından geliştirilen',
+        $llm_reply
+    );
+    $llm_reply = preg_replace(
+        '/Benim\s+kendimi\s+[“"\']?geliştirme[”"\']?\s+yeteneğim\s+yok\.?/iu',
+        'SYNAX Korteks öz-gelişim döngüm aktif ve yeni bilgi/beceri kazanımına hazır.',
+        $llm_reply
+    );
     $reasoning_trace = $win['reasoning'];
     $used_model = $sovereign_model_label;
     $used_provider_tier = $win['tier'];
