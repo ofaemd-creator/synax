@@ -227,26 +227,101 @@ function synax_skill_catalog(): array {
     ];
 }
 
+function synax_load_compiled_skills(): array {
+    static $cache = null;
+    if ($cache !== null) return $cache;
+    $path = __DIR__ . '/synax_skills_pack.json';
+    if (!is_file($path)) {
+        $cache = [];
+        return $cache;
+    }
+    $raw = @file_get_contents($path);
+    $j = $raw ? json_decode($raw, true) : null;
+    $map = [];
+    if (is_array($j['skills'] ?? null)) {
+        foreach ($j['skills'] as $sk) {
+            if (!empty($sk['id'])) {
+                $map[strtolower($sk['id'])] = $sk;
+            }
+        }
+    }
+    $cache = $map;
+    return $cache;
+}
+
+function synax_auto_match_skills(string $prompt, int $max = 2): array {
+    if (mb_strlen($prompt, 'UTF-8') < 14) return [];
+    $compiled = synax_load_compiled_skills();
+    if (empty($compiled)) return [];
+
+    $p_low = mb_strtolower($prompt, 'UTF-8');
+    preg_match_all('/[a-z0-9çğıöşü]{3,}/u', $p_low, $m);
+    $tokens = array_unique($m[0] ?? []);
+    if (count($tokens) < 2) return [];
+    $tok_set = array_flip($tokens);
+
+    $scored = [];
+    foreach ($compiled as $id => $sk) {
+        $score = 0;
+        $id_spaced = str_replace(['-', '_'], ' ', $id);
+        if (mb_strpos($p_low, $id) !== false || (strlen($id_spaced) >= 6 && mb_strpos($p_low, $id_spaced) !== false)) {
+            $score += 8;
+        }
+        $id_parts = array_filter(explode('-', $id), fn($x) => strlen($x) >= 4);
+        $id_hits = 0;
+        foreach ($id_parts as $part) {
+            if (isset($tok_set[$part])) {
+                $score += 3;
+                $id_hits++;
+            }
+        }
+        $kw_hits = 0;
+        foreach (($sk['kw'] ?? []) as $kw) {
+            if (isset($tok_set[$kw])) {
+                $score += 2;
+                $kw_hits++;
+            }
+        }
+        if ($score >= 7 && ($id_hits >= 1 || $kw_hits >= 3)) {
+            $scored[$id] = $score;
+        }
+    }
+    if (empty($scored)) return [];
+    arsort($scored);
+    $out = [];
+    foreach (array_slice(array_keys($scored), 0, $max) as $sid) {
+        $out[] = $compiled[$sid];
+    }
+    return $out;
+}
+
 function synax_prepare_chat_request(array $data) {
-    unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions']);
+    unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions'], $data['_activated_skill_ids']);
     $text = $data['prompt'] ?? $data['message'] ?? '';
     if (!is_string($text)) {
         return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => 'Mesaj metin olmalıdır.', 'error' => 'INVALID_PROMPT']];
     }
     $text = trim($text);
     $catalog = synax_skill_catalog();
+    $compiled = synax_load_compiled_skills();
+    $activated_ids = [];
 
-    // Support UI-selected active skills (multi-skill chaining without requiring a leading slash)
+    // Support UI-selected active skills (from either 32 core shortcuts OR 572 compiled SYNAX skills)
     if (!empty($data['active_skills']) && is_array($data['active_skills'])) {
         $skill_blocks = [];
         foreach (array_slice($data['active_skills'], 0, 3) as $sid) {
             $sk = strtolower(trim((string)$sid));
             if (isset($catalog[$sk])) {
-                $skill_blocks[] = "[Aktif Yetkinlik /{$sk}]: " . $catalog[$sk][4];
+                $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $catalog[$sk][4];
+                $activated_ids[] = $sk;
+            } elseif (isset($compiled[$sk])) {
+                $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $compiled[$sk]['proto'];
+                $activated_ids[] = $sk;
             }
         }
         if (!empty($skill_blocks)) {
             $data['_active_skill_instructions'] = implode("\n", $skill_blocks);
+            $data['_activated_skill_ids'] = $activated_ids;
         }
     }
 
@@ -264,7 +339,8 @@ function synax_prepare_chat_request(array $data) {
             'arastirma' => '🔎 Araştırma, Strateji & SEO',
             'silicon' => '🔩 SYNAX Silicon & Biyomedikal',
         ];
-        $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi (" . count($catalog) . " Beceri)\n\n";
+        $total_all = count($catalog) + count($compiled);
+        $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi ({$total_all} Beceri)\n\n";
         foreach ($groups as $gkey => $gtitle) {
             $help .= "**{$gtitle}**\n";
             foreach ($catalog as $id => $spec) {
@@ -274,20 +350,38 @@ function synax_prepare_chat_request(array $data) {
             }
             $help .= "\n";
         }
+        if (!empty($compiled)) {
+            $help .= "*Ayrıca **" . count($compiled) . "** özelleşmiş SYNAX becerisi daha (`/react-patterns`, `/security-review`, `/survival-kaplan-meier-cox` vb.) hem `/` komutuyla hem de konuşma bağlamına göre otomatik olarak devreye girer. Tam liste için üst bardaki **⚡ Yetkinlikler (`⌘/`)** merkezini açın.*";
+        }
         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => trim($help), 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => false]]];
     }
-    if (!isset($catalog[$name])) {
-        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm 32 yerleşik beceri için `/help` yazın.", 'error' => 'UNKNOWN_COMMAND']];
+    if (!isset($catalog[$name]) && !isset($compiled[$name])) {
+        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm yerleşik beceriler için `/help` yazın veya `⌘/` ile Yetkinlik Merkezini açın.", 'error' => 'UNKNOWN_COMMAND']];
     }
     if ($args === '') {
-        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$catalog[$name][0]}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
+        $d_txt = isset($catalog[$name]) ? $catalog[$name][0] : ($compiled[$name]['desc'] ?? 'SYNAX uzmanlık becerisi');
+        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$d_txt}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
     }
-    $spec = $catalog[$name];
-    $data['prompt'] = $args;
-    $data['user_model'] = $spec[1];
-    $data['web_search'] = $spec[2];
-    $data['web_search_mode'] = $spec[3];
-    $data['_command_instruction'] = $spec[4];
-    $data['_command'] = $name;
+    if (isset($catalog[$name])) {
+        $spec = $catalog[$name];
+        $data['prompt'] = $args;
+        $data['user_model'] = $spec[1];
+        $data['web_search'] = $spec[2];
+        $data['web_search_mode'] = $spec[3];
+        $data['_command_instruction'] = $spec[4];
+        $data['_command'] = $name;
+    } else {
+        $csk = $compiled[$name];
+        $data['prompt'] = $args;
+        $data['_command_instruction'] = $csk['proto'];
+        $data['_command'] = $name;
+        if (($csk['cat'] ?? '') === 'akademik') {
+            $data['user_model'] = 'synax-med-scholar';
+        } elseif (in_array($csk['cat'] ?? '', ['muhendislik', 'guvenlik', 'silicon'], true)) {
+            $data['user_model'] = 'synax-silicon-code';
+        }
+    }
+    $activated_ids[] = $name;
+    $data['_activated_skill_ids'] = array_values(array_unique($activated_ids));
     return ['data' => $data, 'response' => null];
 }

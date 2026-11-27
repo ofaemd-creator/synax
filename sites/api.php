@@ -1292,15 +1292,25 @@ if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
 
 if ($action === 'skills_catalog') {
     $cat = synax_skill_catalog();
+    $compiled = synax_load_compiled_skills();
     $items = [];
     foreach ($cat as $id => $spec) {
         $items[] = [
             'id' => $id,
             'cmd' => '/' . $id,
             'description' => $spec[0],
-            'default_model' => $spec[1],
-            'web_search' => (bool)$spec[2],
             'category' => $spec[5] ?? 'genel',
+            'core' => true,
+        ];
+    }
+    foreach ($compiled as $id => $csk) {
+        if (isset($cat[$id])) continue;
+        $items[] = [
+            'id' => $id,
+            'cmd' => '/' . $id,
+            'description' => $csk['desc'] ?? '',
+            'category' => $csk['cat'] ?? 'muhendislik',
+            'core' => false,
         ];
     }
     echo json_encode(['status' => 'OK', 'count' => count($items), 'skills' => $items], JSON_UNESCAPED_UNICODE);
@@ -2090,6 +2100,24 @@ if (!empty($data['_active_skill_instructions'])) {
     $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $data['_active_skill_instructions'];
 }
 
+// AUTOMATIC CONTEXT-AWARE SKILL ACTIVATION across all 572+ compiled SYNAX native skills
+$activated_skill_ids = is_array($data['_activated_skill_ids'] ?? null) ? $data['_activated_skill_ids'] : [];
+if (!$is_greeting && empty($data['_command'])) {
+    $auto_matched = synax_auto_match_skills($prompt, 2);
+    if (!empty($auto_matched)) {
+        $auto_blocks = [];
+        foreach ($auto_matched as $am) {
+            if (!in_array($am['id'], $activated_skill_ids, true)) {
+                $activated_skill_ids[] = $am['id'];
+                $auto_blocks[] = "[Otomatik SYNAX Uzmanlık Protokolü — {$am['id']}]: " . $am['proto'];
+            }
+        }
+        if (!empty($auto_blocks)) {
+            $system_prompt .= "\nBAĞLAMA GÖRE OTOMATİK DEVREYE ALINAN SYNAX UZMANLIK YETKİNLİKLERİ (Bu ilkeleri doğrudan uygula, dış araç adı anma):\n" . implode("\n", $auto_blocks);
+        }
+    }
+}
+
 // LIVE SELF-EVOLUTION INTENT HOOK ("kendini geliştir", "evrimleş", "yeni beceri kazan")
 $is_self_evolve_intent = (bool)preg_match(
     '/\b(kendini\s+geliştir|kendini\s+güncelle|kendini\s+eğit|evrimleş|öz[- ]?gelişim|self[- ]?evolve|yeni\s+beceri\s+kazan|korteksi\s+geliştir)\b/iu',
@@ -2438,6 +2466,7 @@ echo json_encode([
     'web_search_mode' => $web_search_mode,
     'thinking_steps' => $thinking_steps,
     'follow_ups' => $follow_ups,
+    'activated_skills' => array_values(array_unique($activated_skill_ids)),
     'cortex_summary' => $is_sovereign_founder ? [
         'autonomous_training_cycles' => $cortex['autonomous_training_cycles'] ?? 12,
         'total_self_fed_capsules' => $cortex['total_self_fed_capsules'] ?? 6,

@@ -157,7 +157,7 @@
       </div>
 
       <button type="button" onclick="openSkillHubModal()" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/15 to-violet-500/15 hover:from-cyan-500/25 hover:to-violet-500/25 border border-cyan-500/35 text-xs font-bold text-cyan-200 flex items-center justify-between transition">
-        <span class="flex items-center gap-1.5"><span>⚡</span><span>32 SYNAX Yetkinlik</span></span>
+        <span class="flex items-center gap-1.5"><span>⚡</span><span id="sidebarSkillCountLabel">600+ SYNAX Yetkinlik</span></span>
         <kbd class="text-[10px] font-mono bg-slate-900/80 px-1.5 py-0.5 rounded text-cyan-300">⌘/</kbd>
       </button>
 
@@ -849,21 +849,22 @@
       <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3 shrink-0">
         <div>
           <h2 id="skillHubTitle" class="font-display text-base sm:text-lg font-black text-white flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-lg sx-titanium-pill text-xs font-black">⚡ 32</span>
+            <span id="skillHubTotalBadge" class="px-2 py-0.5 rounded-lg sx-titanium-pill text-xs font-black">⚡ 600+</span>
             <span>SYNAX Yerleşik Yetkinlik &amp; Beceri Merkezi</span>
           </h2>
-          <p class="text-[11.5px] text-slate-400 mt-0.5">En fazla 3 yetkinliği aynı anda aktif edip birleştirebilir veya tek tıkla doğrudan çalıştırabilirsiniz.</p>
+          <p class="text-[11.5px] text-slate-400 mt-0.5">SYNAX bu becerileri bağlama göre otomatik uygular; isterseniz 3 yetkinliği manuel birleştirip doğrudan da çalıştırabilirsiniz.</p>
         </div>
         <button type="button" onclick="closeSkillHubModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-bold shrink-0">✕ Kapat</button>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2 shrink-0">
-        <input type="text" id="skillHubSearch" oninput="renderSkillHubCards()" placeholder="🔍 Yetkinlik ara (örn: /hakem, güvenlik, mermaid, tdd, prisma, seo, ui)..." class="flex-1 bg-[#0c1324] border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+        <input type="text" id="skillHubSearch" oninput="renderSkillHubCards()" placeholder="🔍 600+ yetkinlikte ara (örn: prisma, kaplan, react, threejs, owasp, tdd, seo, rust)..." class="flex-1 bg-[#0c1324] border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
         <div id="skillHubCatTabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] font-semibold">
-          <button type="button" onclick="setSkillHubCategory('all')" data-cat="all" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold whitespace-nowrap">Tümü (32)</button>
+          <button type="button" onclick="setSkillHubCategory('all')" data-cat="all" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold whitespace-nowrap">Tümü</button>
           <button type="button" onclick="setSkillHubCategory('akademik')" data-cat="akademik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎓 Akademik</button>
           <button type="button" onclick="setSkillHubCategory('muhendislik')" data-cat="muhendislik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">⚙️ Mühendislik</button>
-          <button type="button" onclick="setSkillHubCategory('tasarim')" data-cat="tasarim" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎨 Tasarım &amp; UX</button>
+          <button type="button" onclick="setSkillHubCategory('tasarim')" data-cat="tasarim" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎨 Tasarım &amp; 3D</button>
+          <button type="button" onclick="setSkillHubCategory('guvenlik')" data-cat="guvenlik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🛡️ Güvenlik &amp; Test</button>
           <button type="button" onclick="setSkillHubCategory('arastirma')" data-cat="arastirma" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🔎 Araştırma</button>
           <button type="button" onclick="setSkillHubCategory('silicon')" data-cat="silicon" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🔩 Silicon &amp; Biyo</button>
         </div>
@@ -2119,11 +2120,38 @@
       `).join('');
     }
 
+    let dynamicSkillCatalog = [];
+    let dynamicSkillCatalogLoaded = false;
+
+    async function loadDynamicSkillCatalog() {
+      if (dynamicSkillCatalogLoaded) return;
+      try {
+        const r = await fetch('api.php?action=skills_catalog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"skills_catalog"}' });
+        const d = await r.json();
+        if (r.ok && Array.isArray(d.skills) && d.skills.length > 0) {
+          const catIcons = { akademik: '🎓', muhendislik: '⚙️', tasarim: '🎨', guvenlik: '🛡️', arastirma: '🔎', silicon: '🔩' };
+          dynamicSkillCatalog = d.skills.map(s => ({
+            cmd: s.cmd || ('/' + s.id),
+            cat: s.category || 'muhendislik',
+            icon: catIcons[s.category] || '⚡',
+            desc: s.description || ''
+          }));
+          dynamicSkillCatalogLoaded = true;
+          const b = document.getElementById('skillHubTotalBadge');
+          if (b) b.textContent = `⚡ ${dynamicSkillCatalog.length}`;
+          const sl = document.getElementById('sidebarSkillCountLabel');
+          if (sl) sl.textContent = `${dynamicSkillCatalog.length} SYNAX Yetkinlik`;
+          renderSkillHubCards();
+        }
+      } catch (_) {}
+    }
+
     function openSkillHubModal() {
       const m = document.getElementById('skillHubModal');
       if (!m) return;
       m.classList.remove('hidden');
       m.classList.add('flex');
+      loadDynamicSkillCatalog();
       renderSkillHubCards();
       const s = document.getElementById('skillHubSearch');
       if (s) setTimeout(() => s.focus(), 40);
@@ -2204,16 +2232,21 @@
     function renderSkillHubCards() {
       const grid = document.getElementById('skillHubGrid');
       if (!grid) return;
+      const sourceList = dynamicSkillCatalog.length > 0 ? dynamicSkillCatalog : SLASH_COMMANDS;
       const q = (document.getElementById('skillHubSearch')?.value || '').trim().toLowerCase();
-      const items = SLASH_COMMANDS.filter(s => {
+      const allMatches = sourceList.filter(s => {
         if (skillHubCategory !== 'all' && s.cat !== skillHubCategory) return false;
         if (q && !(s.cmd.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || (s.cat || '').includes(q))) return false;
         return true;
       });
+      const items = allMatches.slice(0, 60);
       if (items.length === 0) {
         grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400">Eşleşen yetkinlik bulunamadı.</div>`;
         return;
       }
+      const moreNote = allMatches.length > 60
+        ? `<div class="col-span-full text-center text-[11px] font-mono text-slate-400 py-2">Toplam ${allMatches.length} yetkinlikten ilk 60 tanesi gösteriliyor — arama kutusuyla daraltabilirsiniz.</div>`
+        : '';
       grid.innerHTML = items.map(s => {
         const id = s.cmd.replace(/^\//, '');
         const isOn = activeSkillIds.has(id);
@@ -2221,10 +2254,10 @@
           <div class="p-3 rounded-xl bg-[#0c1324] border ${isOn ? 'border-cyan-400/70 bg-cyan-500/10' : 'border-slate-800 hover:border-cyan-500/40'} flex flex-col justify-between gap-2.5 transition">
             <div>
               <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="font-mono text-xs font-black text-cyan-300 flex items-center gap-1.5"><span>${s.icon || '⚡'}</span><span>${s.cmd}</span></span>
-                <span class="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">${escapeHtml(s.cat || 'genel')}</span>
+                <span class="font-mono text-xs font-black text-cyan-300 flex items-center gap-1.5 truncate"><span>${s.icon || '⚡'}</span><span class="truncate">${s.cmd}</span></span>
+                <span class="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 shrink-0">${escapeHtml(s.cat || 'genel')}</span>
               </div>
-              <p class="text-[11px] text-slate-300 leading-relaxed">${escapeHtml(s.desc)}</p>
+              <p class="text-[11px] text-slate-300 leading-relaxed line-clamp-2">${escapeHtml(s.desc)}</p>
             </div>
             <div class="flex items-center gap-1.5 pt-1 border-t border-slate-800/80">
               <button type="button" onclick="toggleActiveSkill('${s.cmd}')" class="flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-bold transition ${isOn ? 'bg-cyan-500 text-slate-950' : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80'}">${isOn ? '✓ Aktif' : '＋ Aktif Et'}</button>
@@ -2232,7 +2265,7 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + moreNote;
     }
 
     function runSkillPrompt(skillId, skillName) {
@@ -2509,12 +2542,16 @@
           const latencyTag = (typeof m.latency_ms === 'number' && m.latency_ms > 0)
             ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-slate-400">⚡ ${(m.latency_ms / 1000).toFixed(1)}s</span>`
             : '';
+          const skillsTag = (Array.isArray(m.activated_skills) && m.activated_skills.length > 0)
+            ? m.activated_skills.map(sk => `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">✦ ${escapeHtml(sk)}</span>`).join('')
+            : '';
           return `
             <div class="py-1 msg-enter">
               <div class="flex items-center gap-2 text-xs font-bold sx-accent mb-2 flex-wrap">
                 <span>✳</span>
                 <span>${escapeHtml(cleanModelLabel)}</span>
                 ${latencyTag}
+                ${skillsTag}
               </div>
               ${thinkHtml}
               ${formatRichMarkdown(m.content)}
@@ -2747,6 +2784,7 @@
           engines: successData.search_engines_used || [],
           thinking: successData.thinking_steps || [],
           follow_ups: successData.follow_ups || [],
+          activated_skills: successData.activated_skills || [],
           latency_ms: (successData.timing_ms && successData.timing_ms.total) ? successData.timing_ms.total : null
         });
         saveThreads();
