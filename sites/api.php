@@ -25,6 +25,9 @@ $server_groq_key = getenv('GROQ_API_KEY') ?: '';
 $server_openrouter_key = getenv('OPENROUTER_API_KEY') ?: '';
 $server_nvidia_key = getenv('NVIDIA_API_KEY') ?: '';
 $server_evren_key = getenv('EVREN_API_KEY') ?: '';
+$server_self_hosted_url = getenv('SYNAX_SELF_HOSTED_LLM_URL') ?: '';
+$server_self_hosted_model = getenv('SYNAX_SELF_HOSTED_LLM_MODEL') ?: 'synax-7.0-core';
+$server_self_hosted_key = getenv('SYNAX_SELF_HOSTED_LLM_KEY') ?: '';
 foreach ([__DIR__, dirname(__DIR__)] as $__env_dir) {
     if (@is_readable($__env_dir . '/.synax_env.php')) {
         include $__env_dir . '/.synax_env.php';
@@ -48,6 +51,15 @@ if (!$server_nvidia_key && !empty($providers_vault['nvidia_api_key'])) {
 }
 if (!$server_groq_key && !empty($providers_vault['groq_api_key'])) {
     $server_groq_key = trim($providers_vault['groq_api_key']);
+}
+if (!$server_self_hosted_url && !empty($providers_vault['self_hosted_llm_url'])) {
+    $server_self_hosted_url = trim($providers_vault['self_hosted_llm_url']);
+}
+if (!empty($providers_vault['self_hosted_llm_model'])) {
+    $server_self_hosted_model = trim($providers_vault['self_hosted_llm_model']);
+}
+if (!$server_self_hosted_key && !empty($providers_vault['self_hosted_llm_key'])) {
+    $server_self_hosted_key = trim($providers_vault['self_hosted_llm_key']);
 }
 $sovereign_pass_salt = '';
 $sovereign_pass_hash = '';
@@ -2326,9 +2338,30 @@ if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], t
 }
 $race_wave_2[] = ['tier' => 'Unlimited Cloud', 'url' => 'https://text.pollinations.ai/openai', 'key' => '', 'model' => 'openai', 'headers' => [], 'no_think' => false, 'timeout' => 14, 'max_tokens' => 2048];
 
+// TIER-0: SOVEREIGN SELF-HOSTED SYNAX LLM SERVER (Zero External API Keys — Ollama / vLLM / llama.cpp / SynaxTransformer GPU)
+$win = null;
 $provider_started_at = microtime(true);
-$provider_attempt_count = count($race_wave_1);
-$win = call_providers_parallel_race($race_wave_1, $llm_messages, $temperature, $enable_deep_think, 16);
+$provider_attempt_count = 0;
+if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_hosted'], true)) {
+    $provider_attempt_count = 1;
+    $self_route = [[
+        'tier' => 'SYNAX Sovereign Server',
+        'url' => rtrim($server_self_hosted_url, '/'),
+        'key' => $server_self_hosted_key,
+        'model' => $server_self_hosted_model,
+        'headers' => [],
+        'no_think' => false,
+        'timeout' => 24,
+        'max_tokens' => $target_max_tokens,
+    ]];
+    $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
+}
+
+// Fallback Waves (only when self-hosted GPU node is not configured or unreachable)
+if (!$win) {
+    $provider_attempt_count += count($race_wave_1);
+    $win = call_providers_parallel_race($race_wave_1, $llm_messages, $temperature, $enable_deep_think, 16);
+}
 if (!$win && !empty($race_wave_2)) {
     $provider_attempt_count += count($race_wave_2);
     $win = call_providers_parallel_race($race_wave_2, $llm_messages, $temperature, $enable_deep_think, 14);

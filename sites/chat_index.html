@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNAX Chat (chat.synaxcode.com) — SYNAX-OMNI 1.5 Ultra</title>
+  <title>SYNAX 7.0 — Düşünceyi koda, veriyi keşfe dönüştür.</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Master-Degree Markdown, Math (KaTeX) & Code Syntax Highlighting -->
@@ -62,6 +62,7 @@
     .sx-titanium-pill:hover { filter: brightness(1.06); transform: translateY(-1px); }
     .sx-mermaid-wrap { background: rgba(7, 11, 20, 0.95); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 0.85rem; padding: 1rem; overflow-x: auto; }
     .sx-mermaid-wrap svg { max-width: 100%; height: auto; margin: 0 auto; display: block; }
+    body.sx-mode-simple .sx-adv-only { display: none !important; }
     button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
     .sx-btn-outline { background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.22); color: #e2e8f0; }
     .sx-btn-outline:hover { border-color: #38bdf8; color: #ffffff; background: #172036; }
@@ -117,7 +118,7 @@
           </div>
           <div class="flex items-baseline gap-1.5">
             <span class="font-display font-black text-base tracking-tight text-white">SYNAX</span>
-            <span class="text-cyan-400 font-mono text-xs font-bold">OMNI 1.5</span>
+            <span class="text-cyan-400 font-mono text-xs font-bold">7.0</span>
           </div>
         </a>
         <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white text-sm" title="Menüyü Gizle">✕</button>
@@ -143,12 +144,12 @@
     </div>
     <div id="threadsListBox" class="flex-1 overflow-y-auto px-3 space-y-1 text-xs"></div>
 
-    <!-- Specialist Agents (6) & 21 Academic Skills -->
+    <!-- Specialist Agents (6) & 602 Native Skills (Advanced Mode) -->
     <div class="border-t border-slate-800/80 px-3.5 py-3 space-y-2.5 bg-[#05070c]">
-      <div>
+      <div class="sx-adv-only">
         <label class="block text-[10px] font-mono uppercase text-slate-400 font-bold mb-1">🎭 Uzman Ajan Masası</label>
         <select id="agentPersonaSelect" class="w-full bg-[#0d1322] border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
-          <option value="synax-llm">🌟 Masa 1: SYNAX-OMNI Baş Mimar</option>
+          <option value="synax-llm">🌟 Masa 1: SYNAX 7.0 Baş Mimar</option>
           <option value="agent-scholar">📚 Masa 2: Dr. Scholar (PubMed &amp; PRISMA)</option>
           <option value="agent-biostat">📊 Masa 3: Dr. Biostat (Meta-Analiz)</option>
           <option value="biomed-autocal">🩺 Masa 4: Dr. Lyapunov (Biyomedikal)</option>
@@ -157,12 +158,12 @@
         </select>
       </div>
 
-      <button type="button" onclick="openSkillHubModal()" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/15 to-violet-500/15 hover:from-cyan-500/25 hover:to-violet-500/25 border border-cyan-500/35 text-xs font-bold text-cyan-200 flex items-center justify-between transition">
+      <button type="button" onclick="openSkillHubModal()" class="sx-adv-only w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/15 to-violet-500/15 hover:from-cyan-500/25 hover:to-violet-500/25 border border-cyan-500/35 text-xs font-bold text-cyan-200 flex items-center justify-between transition">
         <span class="flex items-center gap-1.5"><span>⚡</span><span id="sidebarSkillCountLabel">600+ SYNAX Yetkinlik</span></span>
         <kbd class="text-[10px] font-mono bg-slate-900/80 px-1.5 py-0.5 rounded text-cyan-300">⌘/</kbd>
       </button>
 
-      <details class="group">
+      <details class="sx-adv-only group">
         <summary class="cursor-pointer list-none flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#0d1322] hover:bg-slate-800/70 border border-slate-800 text-xs font-semibold text-emerald-300">
           <span>🎓 Hızlı Beceri Listesi</span>
           <span class="text-[10px] text-slate-400 group-open:rotate-180 transition">▼</span>
@@ -221,11 +222,16 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2.5 text-xs shrink-0 flex-nowrap">
-        <span id="visitorCountPill" class="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 whitespace-nowrap shrink-0" title="Anlık aktif ziyaretçi sayısı (son 5 dk)">
+        <!-- Simple / Advanced Mode Segmented Switch -->
+        <div class="inline-flex items-center p-0.5 rounded-xl bg-[#0c1324] border border-slate-700/80 text-[11px] font-bold shrink-0" role="group" aria-label="Arayüz Modu">
+          <button type="button" id="btnModeSimple" onclick="setChatUiMode('simple')" class="px-2.5 py-1 rounded-[9px] bg-cyan-500 text-slate-950 transition">Basit</button>
+          <button type="button" id="btnModeAdvanced" onclick="setChatUiMode('advanced')" class="px-2.5 py-1 rounded-[9px] text-slate-400 hover:text-white transition">Gelişmiş</button>
+        </div>
+        <span id="visitorCountPill" class="sx-adv-only inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 whitespace-nowrap shrink-0" title="Anlık aktif ziyaretçi sayısı (son 5 dk)">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="visitorCountText">1 çevrimiçi</span>
         </span>
-        <button type="button" onclick="openSkillHubModal()" class="hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold text-cyan-200 border-cyan-500/35 hover:border-cyan-400 items-center gap-1 whitespace-nowrap shrink-0 transition" title="32 Yerleşik SYNAX Yetkinliği (⌘/)">
+        <button type="button" onclick="openSkillHubModal()" class="sx-adv-only hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold text-cyan-200 border-cyan-500/35 hover:border-cyan-400 items-center gap-1 whitespace-nowrap shrink-0 transition" title="602 Yerleşik SYNAX Yetkinliği (⌘/)">
           <span>⚡</span><span>Yetkinlikler</span>
         </button>
         <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Günlük Kullanım Kotası">
@@ -272,28 +278,50 @@
     <main id="mainScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-8">
       <div class="max-w-[780px] mx-auto">
 
-        <!-- SYNAX Dark Welcome Hero (Clean Structure + SYNAX Brand Colors & Symbols) -->
-        <div id="emptyHeroState" class="py-6 sm:py-12 space-y-6 msg-enter">
-          <div class="space-y-3">
-            <div class="inline-flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-emerald-400 to-cyan-500 p-[1.5px] shadow-lg shadow-cyan-500/20">
-                <div class="w-full h-full bg-[#07090f] rounded-[10px] flex items-center justify-center font-black text-base text-transparent bg-clip-text bg-gradient-to-br from-amber-300 via-emerald-300 to-cyan-300">SX</div>
+        <!-- SYNAX 7.0 Flagship Welcome Hero -->
+        <div id="emptyHeroState" class="py-5 sm:py-10 space-y-6 msg-enter">
+          <div class="relative rounded-3xl p-5 sm:p-7 border border-cyan-500/25 bg-gradient-to-b from-[#0d1629]/95 via-[#080e1c]/95 to-[#060a14]/95 shadow-2xl overflow-hidden">
+            <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[420px] h-[200px] rounded-full bg-cyan-500/15 blur-3xl"></div>
+            <div class="relative space-y-4">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="inline-flex items-center gap-2.5">
+                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-emerald-400 to-cyan-400 p-[1.5px] shadow-lg shadow-cyan-500/25">
+                    <div class="w-full h-full bg-[#060a14] rounded-[14px] flex items-center justify-center font-black text-base text-transparent bg-clip-text bg-gradient-to-br from-amber-200 via-emerald-200 to-cyan-200">SX</div>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-display font-black text-sm tracking-tight text-white">SYNAX 7.0</span>
+                      <span class="px-2 py-0.5 rounded-full sx-titanium-pill text-[10px] font-black tracking-wide">NEXT-GEN</span>
+                    </div>
+                    <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-300 mt-0.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span id="heroActiveModelPill">SYNAX 7.0 Çekirdek · 602 Yerleşik Yetkinlik</span>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" onclick="openSkillHubModal()" class="px-3 py-1.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[11px] font-mono font-bold text-cyan-200 transition">
+                  ⚡ 602 Yetkinlik (⌘/)
+                </button>
               </div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0d1424] border border-cyan-500/30 text-[11px] font-mono text-emerald-300">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span id="heroActiveModelPill">SYNAX-OMNI 1.5 Ultra · Canlı Web &amp; PubMed</span>
+
+              <h1 class="font-display text-[28px] sm:text-[44px] font-black tracking-tight leading-[1.08] break-words text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-cyan-200">
+                Düşünceyi koda,<br class="hidden sm:inline" /> veriyi keşfe dönüştür.
+              </h1>
+              <p class="text-sm sm:text-[15.5px] text-slate-300/90 leading-relaxed max-w-2xl">
+                Bir soru sorun, PDF veya DOCX belgenizi bırakın ya da fikrinizi sıfırdan çalışan sisteme dönüştürün. Bilimsel analiz, mimari tasarım, canlı diyagramlar ve yayın kalitesinde çıktılar tek ekranda.
+              </p>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-slate-300">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">📕 PDF &amp; DOCX Okuma</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">📐 Canlı Mermaid &amp; UI Önizleme</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">⚖️ 5-Hakem Simülasyonu</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">⬇️ PDF · DOCX · MD Çıktı</span>
               </div>
             </div>
-            <h1 class="font-display text-[26px] sm:text-[42px] font-black tracking-tight leading-[1.2] break-words text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-100 to-emerald-200">
-              Bugün ne üzerinde çalışalım?
-            </h1>
-            <p class="text-sm sm:text-[15px] text-slate-400 leading-relaxed max-w-xl">
-              Bir soru sorun, bir dosya ekleyin ya da fikrinizi birlikte geliştirelim. Canlı internet, güncel PubMed ve tek tıkla <code class="text-emerald-300">.pdf / .docx / .md</code> çıktıları hazır.
-            </p>
           </div>
 
           <!-- 6 Titanium Glass Capability Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
             <button onclick="sendStarterPrompt('/prisma Güncel PRISMA 2020 standartlarına göre PICO araştırma sorusu, dahil etme kriterleri ve PubMed/CrossRef arama stratejisi kurmama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
               <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🩺</div>
               <div>
@@ -319,20 +347,20 @@
               <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-base shrink-0 sm:mb-3">⚖️</div>
               <div>
                 <div class="text-[13px] font-bold text-white mb-0.5">5-Hakem Simülasyonu</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Gönderim öncesi sert hakem ve rebuttal hazırlığı.</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">PDF/DOCX makaleni gönderim öncesi 5 hakemle denetle.</div>
               </div>
             </button>
             <button onclick="sendStarterPrompt('/derin Seçtiğim konuda canlı web ve akademik kaynakları çapraz doğrulayarak yönetici özetli derin araştırma raporu hazırla.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
               <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🔎</div>
               <div>
                 <div class="text-[13px] font-bold text-white mb-0.5">Derin Araştırma</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">10-motorlu canlı web, DOI ve karar matrisi sentezi.</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Kaynak doğrulamalı rapor ve ağırlıklı karar matrisi.</div>
               </div>
             </button>
             <button onclick="openSkillHubModal()" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0 border-cyan-500/35">
               <div class="w-9 h-9 rounded-xl sx-titanium-pill flex items-center justify-center text-base shrink-0 sm:mb-3 font-black">⚡</div>
               <div>
-                <div class="text-[13px] font-bold text-cyan-200 mb-0.5">32 Yetkinliği Keşfet →</div>
+                <div class="text-[13px] font-bold text-cyan-200 mb-0.5">602 Yetkinliği Keşfet →</div>
                 <div class="text-[11.5px] text-slate-400 leading-relaxed">SEO, Güvenlik, WCAG 2.2, Meta-Analiz, .SX ve fazlası.</div>
               </div>
             </button>
@@ -2794,7 +2822,7 @@
         </div>
         <div class="bg-[#0f1524] border border-cyan-500/25 rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs text-slate-300 shadow-lg">
           <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
-          <span class="font-mono text-cyan-200">${escapeHtml(selectedModelName)} ${webRagEnabled ? 'canlı ağları tarayıp ' : ''}sentezliyor...</span>
+          <span class="font-medium text-slate-300">${deepThinkEnabled ? 'Derin muhakeme yürütülüyor…' : 'SYNAX 7.0 düşünüyor…'}</span>
         </div>
       `;
       list.appendChild(loadingDiv);
@@ -2947,7 +2975,27 @@
       } catch (_) {}
     }
 
+    function setChatUiMode(mode, notify = true) {
+      const m = (mode === 'advanced') ? 'advanced' : 'simple';
+      document.body.classList.toggle('sx-mode-simple', m === 'simple');
+      try { localStorage.setItem('synax_ui_mode', m); } catch (_) {}
+      const bS = document.getElementById('btnModeSimple');
+      const bA = document.getElementById('btnModeAdvanced');
+      if (bS && bA) {
+        if (m === 'simple') {
+          bS.className = 'px-2.5 py-1 rounded-[9px] bg-cyan-500 text-slate-950 transition';
+          bA.className = 'px-2.5 py-1 rounded-[9px] text-slate-400 hover:text-white transition';
+        } else {
+          bA.className = 'px-2.5 py-1 rounded-[9px] bg-cyan-500 text-slate-950 transition';
+          bS.className = 'px-2.5 py-1 rounded-[9px] text-slate-400 hover:text-white transition';
+        }
+      }
+      if (notify) showToast(m === 'simple' ? '✨ Basit Mod — Sade sohbet görünümü' : '⚡ Gelişmiş Mod — 602 yetkinlik ve profesyonel araçlar açık');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      const savedMode = (() => { try { return localStorage.getItem('synax_ui_mode') || 'simple'; } catch (_) { return 'simple'; } })();
+      setChatUiMode(savedMode, false);
       renderSkillsAccordion();
       validateFounderSession();
       pollVisitorHeartbeat();
