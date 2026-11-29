@@ -234,11 +234,11 @@
         <button type="button" onclick="openSkillHubModal()" class="sx-adv-only hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold text-cyan-200 border-cyan-500/35 hover:border-cyan-400 items-center gap-1 whitespace-nowrap shrink-0 transition" title="602 Yerleşik SYNAX Yetkinliği (⌘/)">
           <span>⚡</span><span>Yetkinlikler</span>
         </button>
-        <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Günlük Kullanım Kotası">
+        <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Günlük 50 Hediye Kredi">
           <span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
-          <span>Hazır · 25/25</span>
+          <span>🎁 50/50 Kredi</span>
         </span>
-        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 text-[11px] font-bold transition whitespace-nowrap shrink-0" title="Günlük 1 kez ücretsiz kota sıfırlama hakkı">🔄 Kotayı Sıfırla (+25)</button>
+        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 text-[11px] font-bold transition whitespace-nowrap shrink-0" title="Günlük 1 kez ücretsiz +50 kredi yenileme hakkı">🔄 +50 Kredi Yenile</button>
 
         <!-- Ecosystem Apps Dropdown -->
         <div class="relative inline-block shrink-0">
@@ -376,10 +376,10 @@
     <!-- Bottom Centered Editorial Composer -->
     <div class="px-3 sm:px-6 pb-3 pt-2 shrink-0">
       <div class="max-w-[780px] mx-auto">
-        <!-- 1-Time Guest Quota Reset Banner (Shown when guest hits 0/25 and has 1 free reset) -->
+        <!-- 1-Time Guest Quota Reset Banner (Shown when guest hits 0/50 and has 1 free reset) -->
         <div id="guestQuotaResetBanner" class="hidden mb-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs items-center justify-between gap-2 flex-wrap">
-          <span class="text-emerald-200 font-semibold">⏳ Günlük misafir kotanız doldu. Ücretsiz <strong>1 kez kota sıfırlama</strong> hakkınızı hemen kullanabilirsiniz.</span>
-          <button onclick="resetGuestQuotaOnce()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs hover:brightness-110 transition whitespace-nowrap">🔄 Kotamı 1 Kez Sıfırla (+25 Mesaj)</button>
+          <span class="text-emerald-200 font-semibold">⏳ Günlük 50 hediye krediniz doldu. Ücretsiz <strong>1 kez +50 kredi yenileme</strong> hakkınızı hemen kullanabilirsiniz.</span>
+          <button onclick="resetGuestQuotaOnce()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs hover:brightness-110 transition whitespace-nowrap">🔄 +50 Hediye Kredi Yenile</button>
         </div>
 
         <!-- Active SYNAX Skills Chips Bar (Multi-skill chaining) -->
@@ -938,7 +938,7 @@
         qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Kurucu · Sınırsız</span>';
         qp.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[11px] font-mono text-amber-300 whitespace-nowrap shrink-0';
       } else if (qp && !on) {
-        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Hazır · 25/25</span>';
+        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>🎁 50/50 Kredi</span>';
         qp.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 whitespace-nowrap shrink-0';
       }
     }
@@ -2742,10 +2742,10 @@
         const rb = document.getElementById('guestQuotaResetBtn');
         const banner = document.getElementById('guestQuotaResetBanner');
         if (resp.ok && d.reset_granted) {
-          if (qp && d.quota) qp.textContent = `Hazır · ${d.quota.remaining}/${d.quota.limit}`;
+          if (qp && d.quota) qp.textContent = `🎁 ${d.quota.remaining}/${d.quota.limit} Kredi`;
           if (rb) { rb.classList.add('hidden'); rb.classList.remove('inline-flex'); }
           if (banner) { banner.classList.add('hidden'); banner.classList.remove('flex'); }
-          showToast('✅ ' + (d.message || 'Kotanız sıfırlandı! +25 yeni mesaj hakkı tanımlandı.'));
+          showToast('✅ ' + (d.message || 'Günlük hediye krediniz yenilendi! +50 yeni kredi tanımlandı.'));
         } else {
           showToast('⚠️ ' + (d.message || 'Bugünkü sıfırlama hakkınızı zaten kullandınız.'));
           if (rb) { rb.classList.add('hidden'); rb.classList.remove('inline-flex'); }
@@ -2870,7 +2870,7 @@
         const banner = document.getElementById('guestQuotaResetBanner');
         if (qp) qp.textContent = successData.quota.unlimited
           ? 'Kurucu · Sınırsız'
-          : `Hazır · ${successData.quota.remaining}/${successData.quota.limit}`;
+          : `🎁 ${successData.quota.remaining}/${successData.quota.limit} Kredi`;
         const canReset = !successData.quota.unlimited && !successData.quota.demo && Number(successData.quota.remaining) <= 0 && successData.quota.reset_available === true;
         if (rb) {
           rb.classList.toggle('hidden', !canReset);

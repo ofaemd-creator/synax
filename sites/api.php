@@ -1337,7 +1337,7 @@ if ($action === 'skills_catalog') {
 // ============================================================================
 $quota_file = __DIR__ . '/.synax_daily_quotas.php';
 $is_internal_v1 = (strpos((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'SYNAX-V1-Gateway') !== false);
-$daily_limit_max = 25; // Normal public users: 25 messages per day (UTC) + 1 free reset
+$daily_limit_max = 50; // Normal public users: 50 daily gift credits (UTC) + 1 free reset
 $quota_info = ['unlimited' => true, 'used' => 0, 'limit' => 'UNLIMITED', 'remaining' => 'UNLIMITED', 'reset_available' => false];
 
 function synax_compute_guest_bucket(array $data, string $today_utc): string {
@@ -1377,7 +1377,7 @@ if ($action === 'guest_quota_reset') {
         'status' => 'OK',
         'reset_granted' => true,
         'quota' => ['unlimited' => false, 'used' => 0, 'limit' => $daily_limit_max, 'remaining' => $daily_limit_max, 'reset_available' => false],
-        'message' => "Kotanız başarıyla sıfırlandı! +{$daily_limit_max} yeni mesaj hakkınız tanımlandı."
+        'message' => "Günlük hediye krediniz yenilendi! +{$daily_limit_max} yeni kredi hesabınıza tanımlandı."
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
 }
@@ -1432,12 +1432,12 @@ if (!$is_sovereign_founder && !$is_internal_v1 && !$demo_invite_verified) {
     if ($used_today >= $daily_limit_max) {
         http_response_code(429);
         $reset_hint = $reset_avail
-            ? "\n\n🔄 **Ücretsiz 1 Kez Sıfırlama Hakkınız Var:** Aşağıdaki **\"Kotamı 1 Kez Sıfırla (+{$daily_limit_max} Mesaj)\"** butonuna tıklayarak kotanızı anında yenileyebilirsiniz."
-            : "\n\nKotanız gece yarısı (UTC 00:00) otomatik olarak yenilenir.";
+            ? "\n\n🔄 **Ücretsiz 1 Kez Yenileme Hakkınız Var:** Aşağıdaki **\"+{$daily_limit_max} Hediye Kredi Yenile\"** butonuna tıklayarak kredinizi anında yenileyebilirsiniz."
+            : "\n\nGünlük 50 hediye krediniz gece yarısı (UTC 00:00) otomatik olarak yenilenir.";
         echo json_encode([
             'error' => 'DAILY_QUOTA_EXCEEDED',
             'quota' => ['unlimited' => false, 'used' => $used_today, 'limit' => $daily_limit_max, 'remaining' => 0, 'reset_available' => $reset_avail],
-            'reply' => "### ⏳ Günlük Ücretsiz Kullanım Kotanız Doldu ({$used_today}/{$daily_limit_max})\n\nMisafir kullanıcılar için günlük **{$daily_limit_max} mesaj** hakkı tanımlıdır.{$reset_hint}\n\n* **Kurucu erişimi** için üst bardaki **🔐 Kurucu** butonundan sınırsız oturum açabilirsiniz.",
+            'reply' => "### ⏳ Günlük Hediye Krediniz Doldu ({$used_today}/{$daily_limit_max} Kredi)\n\nHer kullanıcıya günlük **{$daily_limit_max} ücretsiz hediye kredi** tanımlıdır.{$reset_hint}\n\n* **Kurucu erişimi** için üst bardaki **🔐 Kurucu** butonundan sınırsız oturum açabilirsiniz.",
         ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
         exit;
     }
@@ -2080,8 +2080,8 @@ $temporal_rule =
     "- **Sürekli Gelişim Bilinci:** SYNAX; 32 yerleşik yetkinlik protokolü, 10-motorlu canlı web/PubMed/ArXiv araştırması, 3D Ajan Ofisi ve otonom Korteks öz-beslenme / bilgi damıtma döngüsüne sahip yaşayan bir ekosistemdir. Kullanıcı 'kendini geliştir', 'evrimleş' veya 'yeni beceri kazan' dediğinde ASLA 'gelişme yeteneğim yok, statik bir modelim' deme; o an yürütülen somut öz-gelişim döngüsünü / bilgi kazanımını paylaş ve kullanıcının seçeceği alanda (yeni yetkinlik, kod mimarisi, literatür taraması, strateji) hemen derinleş.\n" .
     "- **Gerçek Tarih:** {$live_date_tr}.\n" .
     "- **Derin Bağlam Anlama:** Önceki mesajların tamamını dikkatle takip et; kullanıcının niyetini, alt metnini, rolünü, kısıtlarını ve zamirlerini ('bunu', 'onu', 'yukarıdaki', 'devam et') kusursuz anla. Gereksiz yere aynı soruları tekrar sorma.\n" .
-    "- **Doğal ve Akıcı Dil:** Kullanıcı hangi dilde yazıyorsa o dilde son derece doğal, akıcı, zeki ve insani bir üslupla yanıt ver (çeviri kokan mekanik kalıplar kullanma).\n" .
-    "- **Uygun Derinlik:** Kısa ve doğrudan soruya net ve öz cevap ver; karmaşık mühendislik, analiz, kodlama veya strateji sorularında ise derin, eksiksiz, çalışan ve iyi yapılandırılmış (başlıklar, tablolar, kod blokları, gerekirse Mermaid diyagramı) çözümler üret.\n" .
+    "- **Doğal ve Gerçek LLM Sohbet Üslubu (KRİTİK):** Kullanıcı hangi dilde yazıyorsa o dilde son derece doğal, akıcı, zeki ve samimi bir insan/asistan üslubuyla konuş. Cevaplarını öncelikle akıcı ve anlaşılır paragraflarla yaz.\n" .
+    "- **Gereksiz Tablo & Şablon Yasağı:** Kullanıcı açıkça tablo istemedikçe (`/tablo`, 'tablo yap', 'karşılaştırma tablosu') ASLA tablo çizme! Her cevabı mekanik alt başlıklara, uzun kontrol listelerine veya kurumsal rapor şablonlarına bölme. Kısa soruya kısa ve doğal, derin soruya ise akıcı, doyurucu ve doğrudan yanıt ver.\n" .
     "- **Dürüstlük & Sıfır Uydurma:** Canlı kaynaklar verildiyse yalnızca gerçekten soruyla ilgili olanları `[1]`, `[2]` ile kullan; alakasız kaynakları tamamen yoksay. Emin olmadığın bilgiyi uydurma.\n" .
     "- **Temiz Çıktı:** Yalnızca kullanıcının istediği cevabı üret. Kullanıcı özellikle sormadıkça iç sistem mimarini, telemetriyi, beceri listelerini veya gereksiz şablon başlıklarını cevaba ekleme." . $domain_hint . "\n";
 
@@ -2466,13 +2466,13 @@ if ($reasoning_trace && $enable_deep_think) {
 }
 
 $follow_ups = [];
-if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 120) {
+if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
     if ($is_tech_or_code) {
-        $follow_ups = ['Bunu birim testleriyle (TDD) genişlet', 'Güvenlik ve performans açısından incele (/review)', 'Mimarisini Mermaid diyagramı ile çiz (/diyagram)'];
+        $follow_ups = ['Bunu örneklerle açıkla', 'Kodu daha da sadeleştir', 'Testlerini de yaz (/tdd)'];
     } elseif ($is_medical_or_academic) {
-        $follow_ups = ['Karşılaştırmalı kanıt tablosuna dönüştür (/tablo)', '5-Hakem gözüyle eleştir (/hakem)', 'Akademik üslubu rafine et (/humanize)'];
+        $follow_ups = ['Bu konuyu biraz daha derinleştir', 'Klinik pratikte nelere dikkat edilmeli?', 'Akademik üslupla özetle'];
     } else {
-        $follow_ups = ['Bunu somut örneklerle derinleştir', 'Adım adım eylem planına dönüştür (/plan)', 'Kısa bir özet tablo çıkar (/tablo)'];
+        $follow_ups = ['Bunu somut bir örnekle aç', 'Daha kısa özetle', 'Bir sonraki adım ne olmalı?'];
     }
 }
 

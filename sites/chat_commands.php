@@ -282,7 +282,7 @@ function synax_auto_match_skills(string $prompt, int $max = 2): array {
                 $kw_hits++;
             }
         }
-        if ($score >= 7 && ($id_hits >= 1 || $kw_hits >= 3)) {
+        if ($score >= 10 && ($id_hits >= 2 || ($id_hits >= 1 && $kw_hits >= 3))) {
             $scored[$id] = $score;
         }
     }
@@ -296,6 +296,7 @@ function synax_auto_match_skills(string $prompt, int $max = 2): array {
 }
 
 function synax_prepare_chat_request(array $data) {
+    unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions']);
     unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions'], $data['_activated_skill_ids']);
     $text = $data['prompt'] ?? $data['message'] ?? '';
     if (!is_string($text)) {
@@ -306,12 +307,14 @@ function synax_prepare_chat_request(array $data) {
     $compiled = synax_load_compiled_skills();
     $activated_ids = [];
 
+    // Support UI-selected active skills (multi-skill chaining without requiring a leading slash)
     // Support UI-selected active skills (from either 32 core shortcuts OR 572 compiled SYNAX skills)
     if (!empty($data['active_skills']) && is_array($data['active_skills'])) {
         $skill_blocks = [];
         foreach (array_slice($data['active_skills'], 0, 3) as $sid) {
             $sk = strtolower(trim((string)$sid));
             if (isset($catalog[$sk])) {
+                $skill_blocks[] = "[Aktif Yetkinlik /{$sk}]: " . $catalog[$sk][4];
                 $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $catalog[$sk][4];
                 $activated_ids[] = $sk;
             } elseif (isset($compiled[$sk])) {
@@ -339,6 +342,7 @@ function synax_prepare_chat_request(array $data) {
             'arastirma' => '🔎 Araştırma, Strateji & SEO',
             'silicon' => '🔩 SYNAX Silicon & Biyomedikal',
         ];
+        $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi (" . count($catalog) . " Beceri)\n\n";
         $total_all = count($catalog) + count($compiled);
         $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi ({$total_all} Beceri)\n\n";
         foreach ($groups as $gkey => $gtitle) {
@@ -355,13 +359,23 @@ function synax_prepare_chat_request(array $data) {
         }
         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => trim($help), 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => false]]];
     }
+    if (!isset($catalog[$name])) {
+        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm 32 yerleşik beceri için `/help` yazın.", 'error' => 'UNKNOWN_COMMAND']];
     if (!isset($catalog[$name]) && !isset($compiled[$name])) {
         return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm yerleşik beceriler için `/help` yazın veya `⌘/` ile Yetkinlik Merkezini açın.", 'error' => 'UNKNOWN_COMMAND']];
     }
     if ($args === '') {
+        return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$catalog[$name][0]}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
         $d_txt = isset($catalog[$name]) ? $catalog[$name][0] : ($compiled[$name]['desc'] ?? 'SYNAX uzmanlık becerisi');
         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$d_txt}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
     }
+    $spec = $catalog[$name];
+    $data['prompt'] = $args;
+    $data['user_model'] = $spec[1];
+    $data['web_search'] = $spec[2];
+    $data['web_search_mode'] = $spec[3];
+    $data['_command_instruction'] = $spec[4];
+    $data['_command'] = $name;
     if (isset($catalog[$name])) {
         $spec = $catalog[$name];
         $data['prompt'] = $args;
