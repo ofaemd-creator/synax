@@ -224,6 +224,56 @@ function synax_skill_catalog(): array {
             'Biyomedikal dalga formu işleme (EKG, invaziv ABP, PPG), Kalman/adaptif filtreleme, artefakt reddi, Lyapunov kararlılık sınırları ve klinik doğrulama protokolü oluştur.',
             'silicon'
         ],
+
+        // 6. Sosyal Hayat, Kültür, Eğlence & Yaşam (8)
+        'seyahat' => [
+            'Kişiselleştirilmiş gezi rotası, bütçe ve mekan rehberi',
+            'synax-omni-ultra', true, 'web_news',
+            'Kullanıcının bütçe, süre ve zevkine göre akıcı, gerçekçi ve keyifli bir seyahat rotası oluştur; yerel lezzetler, ulaşım ipuçları ve gizli keşif noktaları öner.',
+            'yasam'
+        ],
+        'kultur' => [
+            'Kitap, film, dizi, müzik, sanat, tarih ve felsefe rehberi',
+            'synax-omni-ultra', false, 'all',
+            'Zengin kültürel derinlikle kitap, sinema, müzik, sanat, tarih veya felsefe üzerine sohbet et; klişeden uzak, gerekçeli ve zevke özel öneriler sun.',
+            'yasam'
+        ],
+        'mutfak' => [
+            'Evdeki malzemelerle pratik tarifler ve beslenme önerisi',
+            'synax-turbo-flash', false, 'all',
+            'Net ölçüler, püf noktaları ve pratik adımlarla lezzetli tarifler veya dengeli haftalık menüler hazırla; eldeki malzemelere yaratıcı çözümler üret.',
+            'yasam'
+        ],
+        'yasam' => [
+            'Günlük yaşam, alışkanlık, spor, uyku ve verimlilik koçluğu',
+            'synax-omni-ultra', false, 'all',
+            'Uygulanabilir, gerçekçi ve empatik bir dille günlük rutin, odaklanma, egzersiz, uyku düzeni ve yaşam dengesi konusunda somut adımlar öner.',
+            'yasam'
+        ],
+        'iletisim' => [
+            'E-posta, mesaj, konuşma metni ve sosyal iletişim desteği',
+            'synax-omni-ultra', false, 'all',
+            'Hedef kitleye ve tona (samimi, resmi, ikna edici, diplomatik) tam uyan doğal, akıcı ve doğrudan kullanılabilecek mesaj, e-posta veya konuşma metni yaz.',
+            'yasam'
+        ],
+        'hikaye' => [
+            'Yaratıcı hikâye, senaryo, sosyal medya kurgusu ve mizah',
+            'synax-omni-ultra', false, 'all',
+            'Özgün atmosfer, güçlü diyalog ve sürükleyici ritimle yaratıcı hikâye, kısa film/Reels senaryosu veya zekice kurgulanmış metinler üret.',
+            'yasam'
+        ],
+        'kariyer' => [
+            'CV, mülakat hazırlığı, iş fikri ve kişisel gelişim',
+            'synax-omni-ultra', false, 'all',
+            'Gerçekçi pazar bakışıyla CV güçlendirme, mülakat simülasyonu, iş modeli değerlendirmesi ve kariyer yol haritası oluştur.',
+            'yasam'
+        ],
+        'oyun' => [
+            'Bilgi yarışması, bulmaca, rol yapma ve eğlenceli oyunlar',
+            'synax-turbo-flash', false, 'all',
+            'Kullanıcıyla etkileşimli, eğlenceli ve akıcı bir trivia, kelime oyunu, dedektiflik bulmacası veya metin tabanlı macera oyunu başlat.',
+            'yasam'
+        ],
     ];
 }
 
@@ -333,7 +383,8 @@ function synax_prepare_chat_request(array $data) {
 
     if (in_array($name, ['help', 'yardim', 'komutlar', 'beceriler'], true)) {
         $groups = [
-            'akademik' => '🎓 Akademik & Bilimsel Yayın',
+            'yasam' => '🌍 Sosyal Hayat, Kültür, Eğlence & Yaşam',
+            'akademik' => '🎓 Akademik, Sağlık & Bilimsel Yayın',
             'muhendislik' => '⚙️ Yazılım Mühendisliği & Mimari',
             'tasarim' => '🎨 Tasarım, UI/UX & Diyagram',
             'arastirma' => '🔎 Araştırma, Strateji & SEO',

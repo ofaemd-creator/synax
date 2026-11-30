@@ -149,12 +149,12 @@
       <div class="sx-adv-only">
         <label class="block text-[10px] font-mono uppercase text-slate-400 font-bold mb-1">🎭 Uzman Ajan Masası</label>
         <select id="agentPersonaSelect" class="w-full bg-[#0d1322] border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
-          <option value="synax-llm">🌟 Masa 1: SYNAX 7.0 Baş Mimar</option>
-          <option value="agent-scholar">📚 Masa 2: Dr. Scholar (PubMed &amp; PRISMA)</option>
-          <option value="agent-biostat">📊 Masa 3: Dr. Biostat (Meta-Analiz)</option>
-          <option value="biomed-autocal">🩺 Masa 4: Dr. Lyapunov (Biyomedikal)</option>
-          <option value="egraph-prover">🛡️ Masa 5: Chief E-Graph (0-ULP Kanıt)</option>
-          <option value="silicon-studio">🔩 Masa 8: Chief Silicon (C11 / NEON / Python)</option>
+          <option value="synax-llm">✨ SYNAX 7.0 Evrensel Asistan (Tüm Alanlar)</option>
+          <option value="agent-scholar">📚 Dr. Scholar (Bilim, Sağlık &amp; Akademi)</option>
+          <option value="agent-biostat">📊 Dr. Biostat (Veri &amp; İstatistik)</option>
+          <option value="biomed-autocal">🩺 Dr. Lyapunov (Biyomedikal)</option>
+          <option value="egraph-prover">🛡️ Chief E-Graph (Doğrulama &amp; Mantık)</option>
+          <option value="silicon-studio">🔩 Chief Silicon (Yazılım &amp; Donanım)</option>
         </select>
       </div>
 
@@ -308,60 +308,60 @@
                 Düşünceyi koda,<br class="hidden sm:inline" /> veriyi keşfe dönüştür.
               </h1>
               <p class="text-sm sm:text-[15.5px] text-slate-300/90 leading-relaxed max-w-2xl">
-                Bir soru sorun, PDF veya DOCX belgenizi bırakın ya da fikrinizi sıfırdan çalışan sisteme dönüştürün. Bilimsel analiz, mimari tasarım, canlı diyagramlar ve yayın kalitesinde çıktılar tek ekranda.
+                Günlük yaşamdan kültüre, seyahatten eğlenceye; bilim, sağlık, akademi ve yazılımın her alanında doğal, akıllı ve çok yönlü yapay zekâ. Bir soru sorun, sohbet edin veya belgenizi ekleyin.
               </p>
 
               <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-slate-300">
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">📕 PDF &amp; DOCX Okuma</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">📐 Canlı Mermaid &amp; UI Önizleme</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">⚖️ 5-Hakem Simülasyonu</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">⬇️ PDF · DOCX · MD Çıktı</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">🌍 Sosyal Hayat &amp; Kültür</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">🎬 Eğlence &amp; Seyahat</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">🩺 Sağlık, Bilim &amp; Akademi</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">💻 Kod, PDF &amp; Diyagram</span>
               </div>
             </div>
           </div>
 
-          <!-- 6 Titanium Glass Capability Cards -->
+          <!-- 6 Balanced All-Domain Titanium Glass Starter Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-            <button onclick="sendStarterPrompt('/prisma Güncel PRISMA 2020 standartlarına göre PICO araştırma sorusu, dahil etme kriterleri ve PubMed/CrossRef arama stratejisi kurmama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+            <button onclick="sendStarterPrompt('/seyahat Hafta sonu için keyifli, bütçe dostu ve yerel lezzetlerle dolu bir 3 günlük gezi rotası planlayalım. Nereyi önerirsin?')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🌍</div>
+              <div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Seyahat, Mutfak &amp; Yaşam</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Gezi rotası, tarifler, rutin ve günlük yaşam desteği.</div>
+              </div>
+            </button>
+            <button onclick="sendStarterPrompt('/kultur Son yılların en etkileyici, klişeden uzak 3 filmi ve 3 kitabını kısaca sohbet havasında önerir misin?')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🎬</div>
+              <div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Kültür, Sanat &amp; Eğlence</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Film, kitap, tarih, yaratıcı hikâye ve etkileşimli oyunlar.</div>
+              </div>
+            </button>
+            <button onclick="sendStarterPrompt('/iletisim Hem samimi hem profesyonel tonda etkili bir e-posta veya konuşma metni hazırlamama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-base shrink-0 sm:mb-3">💬</div>
+              <div>
+                <div class="text-[13px] font-bold text-white mb-0.5">İletişim &amp; Kariyer</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Mesaj, sunum, mülakat, iş fikri ve strateji danışmanı.</div>
+              </div>
+            </button>
+            <button onclick="sendStarterPrompt('Sağlık, bilim veya akademik araştırmam hakkında güncel kanıtlarla net bir analiz ve yol haritası oluşturalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
               <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🩺</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Literatür &amp; PRISMA</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">PubMed, CrossRef ve sistematik derleme planı.</div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Bilim, Sağlık &amp; Akademi</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Güncel literatür, PRISMA, 5-hakem ve PDF/DOCX analizi.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/kod Python veya TypeScript ile temiz, modüler, test edilebilir bir araç geliştirmek istiyorum. Gereksinimleri netleştirip üretim kalitesinde kodu yazalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🔩</div>
+            <button onclick="sendStarterPrompt('/kod Fikrimi temiz, çalışan bir uygulamaya veya koda dönüştürmek istiyorum. Önce ihtiyacımı dinleyip birlikte tasarlayalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center justify-center text-base shrink-0 sm:mb-3">💻</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Kod, TDD &amp; Mimari</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Üretim kodu, hata ayıklama, güvenlik ve inceleme.</div>
-              </div>
-            </button>
-            <button onclick="sendStarterPrompt('/diyagram Modern bir çoklu-ajan yapay zeka uygulamasının uçtan uca sistem mimarisini Mermaid diyagramı ile çiz ve kritik bileşenlerini açıkla.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center text-base shrink-0 sm:mb-3">📐</div>
-              <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Canlı Diyagram &amp; UI</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Anlık Mermaid şemaları ve canlı HTML arayüz önizleme.</div>
-              </div>
-            </button>
-            <button onclick="sendStarterPrompt('/hakem Makale taslağımı 5 ayrı hakem bakış açısından (metodoloji, istatistik, alan uzmanı, editör, eleştirel hakem) değerlendir.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-base shrink-0 sm:mb-3">⚖️</div>
-              <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">5-Hakem Simülasyonu</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">PDF/DOCX makaleni gönderim öncesi 5 hakemle denetle.</div>
-              </div>
-            </button>
-            <button onclick="sendStarterPrompt('/derin Seçtiğim konuda canlı web ve akademik kaynakları çapraz doğrulayarak yönetici özetli derin araştırma raporu hazırla.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🔎</div>
-              <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Derin Araştırma</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Kaynak doğrulamalı rapor ve ağırlıklı karar matrisi.</div>
+                <div class="text-[13px] font-bold text-white mb-0.5">Kod, Mimari &amp; Diyagram</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Yazılım geliştirme, hata ayıklama ve canlı Mermaid/UI.</div>
               </div>
             </button>
             <button onclick="openSkillHubModal()" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0 border-cyan-500/35">
               <div class="w-9 h-9 rounded-xl sx-titanium-pill flex items-center justify-center text-base shrink-0 sm:mb-3 font-black">⚡</div>
               <div>
-                <div class="text-[13px] font-bold text-cyan-200 mb-0.5">602 Yetkinliği Keşfet →</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">SEO, Güvenlik, WCAG 2.2, Meta-Analiz, .SX ve fazlası.</div>
+                <div class="text-[13px] font-bold text-cyan-200 mb-0.5">610 Yetkinliği Keşfet →</div>
+                <div class="text-[11.5px] text-slate-400 leading-relaxed">Yaşam, kültür, eğlence, bilim, tasarım ve mühendislik.</div>
               </div>
             </button>
           </div>
@@ -890,6 +890,7 @@
         <input type="text" id="skillHubSearch" oninput="renderSkillHubCards()" placeholder="🔍 600+ yetkinlikte ara (örn: prisma, kaplan, react, threejs, owasp, tdd, seo, rust)..." class="flex-1 bg-[#0c1324] border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
         <div id="skillHubCatTabs" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] font-semibold">
           <button type="button" onclick="setSkillHubCategory('all')" data-cat="all" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold whitespace-nowrap">Tümü</button>
+          <button type="button" onclick="setSkillHubCategory('yasam')" data-cat="yasam" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🌍 Yaşam &amp; Kültür</button>
           <button type="button" onclick="setSkillHubCategory('akademik')" data-cat="akademik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎓 Akademik</button>
           <button type="button" onclick="setSkillHubCategory('muhendislik')" data-cat="muhendislik" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">⚙️ Mühendislik</button>
           <button type="button" onclick="setSkillHubCategory('tasarim')" data-cat="tasarim" class="skill-cat-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white whitespace-nowrap">🎨 Tasarım &amp; 3D</button>
@@ -2128,7 +2129,15 @@
       { cmd: '/seo', cat: 'arastirma', icon: '📈', desc: 'Teknik SEO, AI-SEO (AEO/GEO) & rakip analizi' },
       { cmd: '/sx', cat: 'silicon', icon: '🔩', desc: 'SYNAX (.sx) kernel tasarımı, C11 / ARM64 NEON / AVX2' },
       { cmd: '/egraph', cat: 'silicon', icon: '🧮', desc: 'E-Graph eşitlik doygunluğu & aralık soyut yorumlama' },
-      { cmd: '/biyo', cat: 'silicon', icon: '💓', desc: 'Biyomedikal sinyal (EKG/ABP/PPG) Kalman & kalibrasyon' }
+      { cmd: '/biyo', cat: 'silicon', icon: '💓', desc: 'Biyomedikal sinyal (EKG/ABP/PPG) Kalman & kalibrasyon' },
+      { cmd: '/seyahat', cat: 'yasam', icon: '✈️', desc: 'Kişiselleştirilmiş gezi rotası, bütçe & yerel lezzet rehberi' },
+      { cmd: '/kultur', cat: 'yasam', icon: '🎬', desc: 'Kitap, film, dizi, müzik, sanat, tarih ve felsefe rehberi' },
+      { cmd: '/mutfak', cat: 'yasam', icon: '🍳', desc: 'Evdeki malzemelerle pratik tarifler & haftalık menü' },
+      { cmd: '/yasam', cat: 'yasam', icon: '🌿', desc: 'Günlük yaşam, alışkanlık, spor, uyku ve verimlilik koçluğu' },
+      { cmd: '/iletisim', cat: 'yasam', icon: '✉️', desc: 'E-posta, mesaj, konuşma metni ve sosyal iletişim desteği' },
+      { cmd: '/hikaye', cat: 'yasam', icon: '📖', desc: 'Yaratıcı hikâye, senaryo, sosyal medya kurgusu ve mizah' },
+      { cmd: '/kariyer', cat: 'yasam', icon: '💼', desc: 'CV, mülakat hazırlığı, iş fikri ve kişisel gelişim' },
+      { cmd: '/oyun', cat: 'yasam', icon: '🎲', desc: 'Bilgi yarışması, bulmaca, rol yapma ve eğlenceli oyunlar' }
     ];
     let slashMatches = [];
     let slashSelectedIndex = 0;
@@ -2230,7 +2239,7 @@
         const r = await fetch('api.php?action=skills_catalog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"skills_catalog"}' });
         const d = await r.json();
         if (r.ok && Array.isArray(d.skills) && d.skills.length > 0) {
-          const catIcons = { akademik: '🎓', muhendislik: '⚙️', tasarim: '🎨', guvenlik: '🛡️', arastirma: '🔎', silicon: '🔩' };
+          const catIcons = { yasam: '🌍', akademik: '🎓', muhendislik: '⚙️', tasarim: '🎨', guvenlik: '🛡️', arastirma: '🔎', silicon: '🔩' };
           dynamicSkillCatalog = d.skills.map(s => ({
             cmd: s.cmd || ('/' + s.id),
             cat: s.category || 'muhendislik',
