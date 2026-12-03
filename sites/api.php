@@ -1468,8 +1468,28 @@ $client_messages = is_array($data['messages'] ?? null) ? $data['messages'] : [];
 $enable_web_rag = isset($data['web_search']) ? (bool)$data['web_search'] : true;
 $web_search_mode = trim($data['web_search_mode'] ?? 'all'); // 'all', 'web_news', 'academic', 'tech_code', 'url_reader'
 $enable_deep_think = isset($data['deep_think']) ? (bool)$data['deep_think'] : false;
-$temperature = isset($data['temperature']) ? floatval($data['temperature']) : 0.35;
+$has_explicit_temp = isset($data['temperature']) && is_numeric($data['temperature']);
+$temperature = $has_explicit_temp ? floatval($data['temperature']) : 0.55;
 $response_style = trim($data['response_style'] ?? 'standard');
+
+function synax_detect_prompt_lang(string $text): string {
+    $t = trim($text);
+    if ($t === '') return 'tr';
+    if (preg_match('/[\x{0600}-\x{06FF}]/u', $t)) return 'ar';
+    if (preg_match('/[\x{0400}-\x{04FF}]/u', $t)) return 'ru';
+    if (preg_match('/[\x{3040}-\x{30FF}]/u', $t)) return 'ja';
+    if (preg_match('/[\x{AC00}-\x{D7AF}]/u', $t)) return 'ko';
+    if (preg_match('/[\x{4E00}-\x{9FFF}]/u', $t)) return 'zh';
+    if (preg_match('/[çğıöşüÇĞİÖŞÜ]/u', $t)) return 'tr';
+    $low = ' ' . mb_strtolower($t, 'UTF-8') . ' ';
+    if (preg_match('/\b(merhaba|selam|nasılsın|nedir|nasıl|lütfen|teşekkür|özetle|hazırla|yaz|anlat|için|veya|olarak|hakkında)\b/u', $low)) return 'tr';
+    if (preg_match('/\b(der|die|das|und|ist|nicht|bitte|danke|erkläre|zusammenfassen|wie|warum|können|über)\b/u', $low) || preg_match('/[äöüßÄÖÜ]/u', $t)) return 'de';
+    if (preg_match('/\b(bonjour|merci|pourquoi|comment|explique|résume|avec|dans|pour|s\'il|être|vous)\b/u', $low)) return 'fr';
+    if (preg_match('/\b(hola|gracias|por favor|cómo|qué|explica|resume|para|con|sobre|puede)\b/u', $low) || preg_match('/[ñ¿¡]/u', $t)) return 'es';
+    if (preg_match('/\b(the|and|what|how|why|explain|write|create|summarize|please|hello|hi|can you|help me|compare|design)\b/i', $low)) return 'en';
+    return 'tr';
+}
+$detected_lang = synax_detect_prompt_lang($prompt);
 
 // Sovereign SYNAX-OMNI 1.5 Model Family Mapping -> Live Nov 2026 Frontier Multi-Provider Mesh (NVIDIA NIM + OpenRouter + Groq LPU + Unlimited Cloud)
 $synax_models_catalog = [
@@ -2103,11 +2123,32 @@ $citation_discipline = $sources_context
     ? "- **Kaynak Disiplini:** Yalnızca aşağıda verilen canlı kaynaklardan gerçekten soruyla ilgili olanları `[1]`, `[2]` biçiminde atıfla; alakasız kaynakları yoksay."
     : "- **Sıfır Sahte Atıf Kuralı (KRİTİK):** Bu istekte canlı kaynak listesi verilmemiştir. Metin içinde ASLA sahte `[1]`, `[2]` köşeli parantez atıf numarası, uydurma PMID veya uydurma DOI yazma!";
 
+$lang_names = [
+    'tr' => 'Turkish (Türkçe)',
+    'en' => 'English',
+    'de' => 'German (Deutsch)',
+    'fr' => 'French (Français)',
+    'es' => 'Spanish (Español)',
+    'ar' => 'Arabic (العربية)',
+    'ru' => 'Russian (Русский)',
+    'zh' => 'Chinese (中文)',
+    'ja' => 'Japanese (日本語)',
+    'ko' => 'Korean (한국어)',
+];
+$target_lang_label = $lang_names[$detected_lang] ?? 'the exact language of the user';
+
+$multilingual_frontier_rule =
+    "\nFRONTIER MULTILINGUAL LLM CORE DIRECTIVE (HIGHEST PRIORITY):\n" .
+    "- **Native Language Mirroring (STRICT):** The user's current message language is **{$target_lang_label}**. You MUST write your ENTIRE response—including headings, explanations, lists, and labels—in **{$target_lang_label}** (or whichever language the user explicitly asks you to switch/translate into) with native-speaker fluency, natural idiomatic phrasing, and zero Turkish/English leakage from system instructions.\n" .
+    "- **Natural Frontier LLM Intelligence:** Behave like a world-class, deeply articulate frontier language model. Match the user's tone and depth effortlessly: be warm, concise, and natural on everyday/casual/creative prompts; be deeply rigorous, concrete, and directly actionable on complex technical, scientific, clinical, or coding prompts. Never sound robotic, templated, or stiff.\n" .
+    "- **Complete Mastery Across Languages & Domains:** Seamlessly handle nuanced translation, cross-lingual synthesis, cultural context, literature, coding, math, medicine, and deep reasoning in any language the user chooses.\n";
+
 $ultra_pro_quality_rule =
-    "\nULTRA-PRO ÇIKTI KALİTE STANDARDI (ZORUNLU):\n" .
-    "- Yüzeysel, genelgeçer veya ders kitabı özeti gibi sığ yanıtlar ASLA üretme. Her teknik, klinik, akademik veya stratejik soruda Kıdemli Uzman / Baş Mimar / Q1 Hakem düzeyinde derinlik, somut rakamlar, eşik değerler, karar kriterleri ve doğrudan uygulanabilir çıktılar sun.\n" .
-    "- Kod istendiğinde yarım bırakma (`// TODO` veya `...` yasak); eksiksiz, kenar durumları (edge cases) ve hata yönetimi düşünülmüş, doğrudan çalıştırılabilir üretim kodu yaz.\n" .
-    "- Karmaşık sorularda önce 2-3 cümlelik net bir **Ana Sonuç / Karar** ver, ardından derinleştirilmiş adımları, kritik tuzakları (pitfalls) ve doğrulama ölçütlerini açıkça ortaya koy.\n" .
+    $multilingual_frontier_rule .
+    "\nULTRA-PRO OUTPUT QUALITY STANDARD:\n" .
+    "- Never give shallow or generic textbook filler on demanding questions. Provide senior-expert depth, concrete thresholds/numbers, clear reasoning, and directly usable deliverables.\n" .
+    "- When writing code, deliver complete, runnable, edge-case-safe production code (no `// TODO` or `...` placeholders).\n" .
+    "- For complex analytical tasks, lead with a crisp 2-3 sentence key takeaway, then build out structured steps, critical pitfalls, and verification criteria—always in the user's language.\n" .
     $citation_discipline . "\n";
 
 $synax_agent_personas = [
@@ -2434,6 +2475,17 @@ function call_providers_parallel_race($routes, $messages, $temperature, $enable_
     return $winner;
 }
 
+// Adaptive temperature: crisp precision for code/biostat/formal agents, fluid natural eloquence for general multilingual chat
+if (!$has_explicit_temp) {
+    if (in_array($normalized_model_key, ['synax-silicon-code', 'synax-biostat-lyapunov'], true) || in_array($target_agent_id, ['egraph-prover', 'agent-biostat', 'biomed-autocal', 'silicon-studio'], true)) {
+        $temperature = 0.25;
+    } elseif ($is_medical_or_academic) {
+        $temperature = 0.35;
+    } else {
+        $temperature = 0.58;
+    }
+}
+
 // QUALITY-FIRST FRONTIER MULTI-TIER MESH (v2.1 — Ultra-Pro Token Budgets & Specialist Agent Rigor):
 $provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'evren', 'nvidia', 'openrouter', 'groq'
 $target_max_tokens = ($enable_deep_think || $is_specialist_agent) ? 8192 : 6144;
@@ -2592,13 +2644,41 @@ if ($reasoning_trace && $enable_deep_think) {
 
 $follow_ups = [];
 if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
-    if ($is_tech_or_code) {
-        $follow_ups = ['Bunu örneklerle açıkla', 'Kodu daha da sadeleştir', 'Testlerini de yaz (/tdd)'];
-    } elseif ($is_medical_or_academic) {
-        $follow_ups = ['Bu konuyu biraz daha derinleştir', 'Klinik pratikte nelere dikkat edilmeli?', 'Akademik üslupla özetle'];
-    } else {
-        $follow_ups = ['Bunu somut bir örnekle aç', 'Daha kısa özetle', 'Bir sonraki adım ne olmalı?'];
-    }
+    $fu_bank = [
+        'en' => [
+            'tech' => ['Walk through a concrete example', 'Simplify and optimize the code', 'Write unit tests for this'],
+            'med'  => ['Go deeper on the evidence', 'Key clinical pitfalls to watch for?', 'Summarize for a publication'],
+            'gen'  => ['Explain with a concrete example', 'Summarize more concisely', 'What should the next step be?'],
+        ],
+        'de' => [
+            'tech' => ['An einem konkreten Beispiel zeigen', 'Code weiter vereinfachen', 'Unit-Tests dazu schreiben'],
+            'med'  => ['Evidenzlage vertiefen', 'Wichtige klinische Fallstricke?', 'Kompakt zusammenfassen'],
+            'gen'  => ['Mit einem Beispiel erklären', 'Kürzer zusammenfassen', 'Was ist der nächste Schritt?'],
+        ],
+        'fr' => [
+            'tech' => ['Illustrer par un exemple concret', 'Simplifier et optimiser le code', 'Écrire les tests unitaires'],
+            'med'  => ['Approfondir les preuves', 'Pièges cliniques à éviter ?', 'Résumer de façon académique'],
+            'gen'  => ['Donner un exemple concret', 'Résumer plus brièvement', 'Quelle est la prochaine étape ?'],
+        ],
+        'es' => [
+            'tech' => ['Explicar con un ejemplo práctico', 'Simplificar el código', 'Escribir pruebas unitarias'],
+            'med'  => ['Profundizar en la evidencia', '¿Errores clínicos frecuentes?', 'Resumir en tono académico'],
+            'gen'  => ['Explicar con un ejemplo', 'Resumir de forma breve', '¿Cuál es el siguiente paso?'],
+        ],
+        'ar' => [
+            'tech' => ['اشرح بمثال عملي', 'بسّط الكود وحسّنه', 'اكتب اختبارات وحدة لهذا'],
+            'med'  => ['تعمّق أكثر في الأدلة', 'ما أبرز النقاط السريرية المهمة؟', 'لخّص بأسلوب أكاديمي'],
+            'gen'  => ['وضّح بمثال عملي', 'لخّص بشكل أقصر', 'ما الخطوة التالية؟'],
+        ],
+        'tr' => [
+            'tech' => ['Bunu örneklerle açıkla', 'Kodu daha da sadeleştir', 'Testlerini de yaz (/tdd)'],
+            'med'  => ['Bu konuyu biraz daha derinleştir', 'Klinik pratikte nelere dikkat edilmeli?', 'Akademik üslupla özetle'],
+            'gen'  => ['Bunu somut bir örnekle aç', 'Daha kısa özetle', 'Bir sonraki adım ne olmalı?'],
+        ],
+    ];
+    $lang_fu = $fu_bank[$detected_lang] ?? $fu_bank['en'];
+    $bucket = $is_tech_or_code ? 'tech' : ($is_medical_or_academic ? 'med' : 'gen');
+    $follow_ups = $lang_fu[$bucket];
 }
 
 echo json_encode([
