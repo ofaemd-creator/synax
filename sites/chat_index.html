@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNAX 7.0 — Düşünceyi koda, veriyi keşfe dönüştür.</title>
+  <title>SYNAX Studio — Birleşik Pro Sohbet ve Çalışma Alanı</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Master-Degree Markdown, Math (KaTeX) & Code Syntax Highlighting -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <link id="hljsThemeLink" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <!-- Multi-Format Document Export Engines (DOCX via JSZip OOXML + PDF via html2pdf) -->
@@ -21,18 +22,48 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
+      --bg: #F7F9FA;
+      --paper: #FFFFFF;
+      --ink: #18323D;
+      --muted: #697D86;
+      --line: #E2E9EC;
+      --accent: #087F83;
+      --accent-hover: #066669;
+      --soft: #E8F4F3;
+      --sidebar: #EDF2F4;
+      --sidebar-foot: #E5ECEF;
+      --bubble-user: #E8F4F3;
+      --bubble-user-ink: #18323D;
+      --topbar: rgba(247, 249, 250, 0.94);
+      --composer-bg: #FFFFFF;
+      --composer-border: #CFE0E4;
+      --card-bg: #FFFFFF;
+      --input-bg: #FFFFFF;
+      --code-bg: #F4F7F9;
+      --code-header: #EDF2F4;
+      --shadow-soft: 0 10px 30px rgba(24, 50, 61, 0.07);
+    }
+    html.dark {
       --bg: #07090f;
       --paper: #0f1523;
       --ink: #f1f5f9;
       --muted: #94a3b8;
       --line: rgba(148, 163, 184, 0.16);
       --accent: #38bdf8;
+      --accent-hover: #22d3ee;
       --soft: rgba(56, 189, 248, 0.14);
       --sidebar: #06090f;
+      --sidebar-foot: #05070c;
       --bubble-user: #182238;
+      --bubble-user-ink: #ffffff;
       --topbar: rgba(8, 12, 21, 0.94);
-      --composer-border: rgba(56, 189, 248, 0.30);
-      --card-bg: rgba(14, 21, 38, 0.88);
+      --composer-bg: #0e1628;
+      --composer-border: rgba(56, 189, 248, 0.34);
+      --card-bg: #0f172a;
+      --input-bg: #0c111d;
+      --code-bg: #050811;
+      --code-header: #0c1222;
+      --shadow-soft: 0 12px 38px rgba(0, 0, 0, 0.45);
     }
     html, body {
       width: 100%;
@@ -41,34 +72,55 @@
     }
     body {
       font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 50% -10%, #101b33 0%, #07090f 55%);
+      background: var(--bg);
       color: var(--ink);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background: radial-gradient(circle at 50% -10%, #101b33 0%, #07090f 55%);
     }
     .font-display { font-family: 'Manrope', 'DM Sans', sans-serif; }
     code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.55); }
+    ::-webkit-scrollbar-thumb { background: rgba(105, 125, 134, 0.28); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
     .sx-sidebar { background: var(--sidebar); border-right: 1px solid var(--line); color: var(--ink); }
+    .sx-sidebar-foot { background: var(--sidebar-foot); border-top: 1px solid var(--line); }
     .sx-topbar { background: var(--topbar); border-bottom: 1px solid var(--line); color: var(--ink); }
     .sx-paper { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
-    .sx-composer { background: linear-gradient(180deg, rgba(16, 24, 42, 0.96), rgba(10, 15, 28, 0.98)); border: 1px solid rgba(56, 189, 248, 0.34); box-shadow: 0 12px 38px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06); }
-    .sx-composer:focus-within { border-color: #22d3ee; box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.24), 0 18px 46px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(56, 189, 248, 0.16); }
-    .sx-card { background: linear-gradient(180deg, rgba(16, 24, 43, 0.92), rgba(10, 16, 30, 0.92)); border: 1px solid rgba(148, 163, 184, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); transition: background 0.16s, border-color 0.16s, transform 0.16s, box-shadow 0.16s; }
-    .sx-card:hover { background: linear-gradient(180deg, rgba(20, 32, 58, 0.96), rgba(13, 22, 40, 0.96)); border-color: rgba(56, 189, 248, 0.55); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(6, 182, 212, 0.14), inset 0 1px 0 rgba(56, 189, 248, 0.2); }
-    .sx-titanium-pill { background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 48%, #94a3b8 100%); color: #050810; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 4px 18px rgba(148, 163, 184, 0.22), inset 0 1px 0 rgba(255,255,255,0.8); }
-    .sx-titanium-pill:hover { filter: brightness(1.06); transform: translateY(-1px); }
-    .sx-mermaid-wrap { background: rgba(7, 11, 20, 0.95); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 0.85rem; padding: 1rem; overflow-x: auto; }
+    .sx-input { background: var(--input-bg); border: 1px solid var(--line); color: var(--ink); }
+    .sx-input::placeholder { color: var(--muted); }
+    .sx-input:focus { border-color: var(--accent); outline: none; }
+    .sx-composer { background: var(--composer-bg); border: 1.5px solid var(--composer-border); box-shadow: var(--shadow-soft); }
+    .sx-composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft), var(--shadow-soft); }
+    .sx-hero { background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
+    html.dark .sx-hero { background: linear-gradient(180deg, rgba(13,22,41,0.96), rgba(8,14,28,0.96)); border-color: rgba(56,189,248,0.25); }
+    .sx-card { background: var(--card-bg); border: 1px solid var(--line); color: var(--ink); transition: background 0.16s, border-color 0.16s, transform 0.16s, box-shadow 0.16s; }
+    .sx-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(8, 127, 131, 0.12); }
+    .sx-btn-primary { background: var(--accent); color: #ffffff; border: 1px solid transparent; transition: filter 0.15s, transform 0.15s; }
+    .sx-btn-primary:hover { filter: brightness(1.06); }
+    html.dark .sx-btn-primary { color: #050810; }
+    .sx-titanium-pill { background: var(--soft); color: var(--accent); border: 1px solid var(--line); }
+    .sx-mermaid-wrap { background: var(--paper); border-top: 1px solid var(--line); padding: 1rem; overflow-x: auto; }
     .sx-mermaid-wrap svg { max-width: 100%; height: auto; margin: 0 auto; display: block; }
+    .sx-code-box { background: var(--code-bg); border: 1px solid var(--line); }
+    .sx-code-header { background: var(--code-header); border-bottom: 1px solid var(--line); color: var(--muted); }
     body.sx-mode-simple .sx-adv-only { display: none !important; }
-    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
-    .sx-btn-outline { background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.22); color: #e2e8f0; }
-    .sx-btn-outline:hover { border-color: #38bdf8; color: #ffffff; background: #172036; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sx-btn-outline { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
+    .sx-btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
+    .sx-pill-active { background: var(--soft); border: 1px solid var(--accent); color: var(--accent); font-weight: 600; }
     .sx-muted { color: var(--muted); }
     .sx-accent { color: var(--accent); }
-    .sx-user-bubble { background: var(--bubble-user); border: 1px solid rgba(148, 163, 184, 0.2); color: #ffffff; }
+    .sx-ink { color: var(--ink); }
+    .sx-user-bubble { background: var(--bubble-user); border: 1px solid var(--line); color: var(--bubble-user-ink); }
+    .sx-thread-active { background: var(--paper); color: var(--ink); font-weight: 600; border: 1px solid var(--accent); box-shadow: 0 2px 8px rgba(8, 127, 131, 0.08); }
+    .sx-thread-idle { color: var(--muted); border: 1px solid transparent; }
+    .sx-thread-idle:hover { background: var(--paper); color: var(--ink); }
+    .sx-artifact-card { background: var(--soft); border: 1px solid var(--line); color: var(--ink); transition: border-color 0.15s, transform 0.15s; }
+    .sx-artifact-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 
     .prose-msg { font-size: 0.96rem; line-height: 1.76; color: var(--ink); letter-spacing: -0.004em; }
     .prose-msg h1 { font-family: 'Manrope', sans-serif; font-size: 1.32rem; font-weight: 800; color: var(--ink); margin: 1.1rem 0 0.5rem; letter-spacing: -0.02em; }
@@ -98,8 +150,21 @@
     .typing-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulseDot 1.2s infinite ease-in-out; }
     .typing-dot:nth-child(2) { animation-delay: 0.2s; }
     .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-    .drag-over-active { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(8, 127, 131, 0.22) !important; }
+    .drag-over-active { border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--soft) !important; }
   </style>
+  <script>
+    // Apply saved theme immediately before first paint to prevent flash
+    (function () {
+      try {
+        const saved = localStorage.getItem('synax_theme');
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+          const link = document.getElementById('hljsThemeLink');
+          if (link) link.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css';
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body class="h-[100dvh] flex overflow-hidden">
 
@@ -109,47 +174,60 @@
   <!-- ===================================================================== -->
   <!-- 1. SYNAX LEFT SIDEBAR (CLEAN 250px LAYOUT + ORIGINAL SYNAX BRAND)     -->
   <!-- ===================================================================== -->
-  <aside id="leftSidebar" class="sx-sidebar hidden lg:flex fixed lg:static inset-y-0 left-0 w-[250px] flex-col h-full shrink-0 transition-all duration-200 z-50 lg:z-30 shadow-2xl lg:shadow-none">
+  <aside id="leftSidebar" class="sx-sidebar hidden lg:flex fixed lg:static inset-y-0 left-0 w-[264px] flex-col h-full shrink-0 transition-all duration-200 z-50 lg:z-30 shadow-2xl lg:shadow-none">
     <div class="px-4 pt-5 pb-3 space-y-3">
       <div class="flex items-center justify-between px-1">
         <a href="https://synaxcode.com" class="flex items-center gap-2.5 text-decoration-none">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 via-emerald-400 to-cyan-500 p-[1.5px] shadow-md shadow-cyan-500/20">
-            <div class="w-full h-full bg-[#06090f] rounded-[6px] flex items-center justify-center font-black text-xs text-amber-300">SX</div>
-          </div>
+          <div class="w-8 h-8 rounded-lg bg-[var(--accent)] flex items-center justify-center font-black text-xs text-white dark:text-slate-950 shadow-sm">SX</div>
           <div class="flex items-baseline gap-1.5">
-            <span class="font-display font-black text-base tracking-tight text-white">SYNAX</span>
-            <span class="text-cyan-400 font-mono text-xs font-bold">7.0</span>
+            <span class="font-display font-extrabold text-base tracking-tight sx-ink">SYNAX</span>
+            <span class="sx-accent font-mono text-xs font-bold">Studio</span>
           </div>
         </a>
-        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white text-sm" title="Menüyü Gizle">✕</button>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg sx-muted hover:sx-ink text-sm" title="Menüyü Gizle">✕</button>
       </div>
 
-      <button onclick="createNewChatThread()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:opacity-95 text-slate-950 font-extrabold text-xs flex items-center justify-between shadow-md transition">
+      <button onclick="createNewChatThread()" class="sx-btn-primary w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-between shadow-sm">
         <span class="flex items-center gap-2"><span class="text-base leading-none">＋</span> <span>Yeni Sohbet</span></span>
-        <kbd class="text-[10px] font-mono bg-slate-950/20 px-1.5 py-0.5 rounded text-slate-950">⌘K</kbd>
+        <kbd class="text-[10px] font-mono bg-black/15 px-1.5 py-0.5 rounded">⌘K</kbd>
       </button>
 
       <!-- Instant Thread Search Box -->
       <div class="relative">
-        <input type="text" id="threadSearchInput" oninput="renderThreadsSidebar()" placeholder="🔍 Sohbetlerde ara..." class="w-full bg-[#0c111d] border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500/70 transition" />
+        <input type="text" id="threadSearchInput" oninput="renderThreadsSidebar()" placeholder="🔍 Sohbetlerde ara..." class="sx-input w-full rounded-xl px-3 py-1.5 text-xs transition" />
+      </div>
+
+      <!-- ChatGPT / Claude Projects & Folders Strip -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-[10px] font-mono uppercase tracking-wider sx-muted font-bold">📁 Projeler</span>
+          <button type="button" onclick="openProjectModal()" class="text-[10px] font-semibold sx-accent hover:underline">+ Yeni</button>
+        </div>
+        <div id="projectsStrip" class="flex flex-wrap gap-1"></div>
       </div>
     </div>
 
     <div class="px-4 pt-1 pb-1.5 flex items-center justify-between">
-      <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
+      <span class="text-[10px] font-mono uppercase tracking-wider sx-muted font-bold flex items-center gap-1.5">
         <span>Sohbet Geçmişi</span>
-        <span id="threadSyncPill" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[9px] font-mono">● Kayıtlı</span>
+        <span id="threadSyncPill" class="px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent text-[9px] font-mono">● Kayıtlı</span>
       </span>
-      <button onclick="clearAllThreads()" class="text-[10px] text-slate-500 hover:text-rose-400 transition">Temizle</button>
+      <button onclick="clearAllThreads()" class="text-[10px] sx-muted hover:text-rose-500 transition">Temizle</button>
     </div>
     <div id="threadsListBox" class="flex-1 overflow-y-auto px-3 space-y-1 text-xs"></div>
 
-    <!-- Specialist Agents (6) & 602 Native Skills (Advanced Mode) -->
-    <div class="border-t border-slate-800/80 px-3.5 py-3 space-y-2.5 bg-[#05070c]">
+    <!-- Specialist Agents, Persistent Memory & Skills Footer -->
+    <div class="sx-sidebar-foot px-3.5 py-3 space-y-2.5">
+      <!-- Persistent Memory (ChatGPT Memory) -->
+      <button type="button" onclick="openLocalMemoryModal()" class="sx-btn-outline w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition">
+        <span class="flex items-center gap-1.5"><span>🧠</span><span>Kalıcı Bellek</span></span>
+        <span id="localMemoryCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-bold">0</span>
+      </button>
+
       <div class="sx-adv-only">
-        <label class="block text-[10px] font-mono uppercase text-slate-400 font-bold mb-1">🎭 Uzman Ajan Masası</label>
-        <select id="agentPersonaSelect" class="w-full bg-[#0d1322] border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
-          <option value="synax-llm">✨ SYNAX 7.0 Evrensel Asistan (Tüm Alanlar)</option>
+        <label class="block text-[10px] font-mono uppercase sx-muted font-bold mb-1">🎭 Uzman Ajan Masası</label>
+        <select id="agentPersonaSelect" class="sx-input w-full rounded-lg px-2.5 py-1.5 text-xs">
+          <option value="synax-llm">✨ SYNAX Evrensel Asistan (Tüm Alanlar)</option>
           <option value="agent-scholar">📚 Dr. Scholar (Bilim, Sağlık &amp; Akademi)</option>
           <option value="agent-biostat">📊 Dr. Biostat (Veri &amp; İstatistik)</option>
           <option value="biomed-autocal">🩺 Dr. Lyapunov (Biyomedikal)</option>
@@ -158,26 +236,26 @@
         </select>
       </div>
 
-      <button type="button" onclick="openSkillHubModal()" class="sx-adv-only w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-cyan-500/15 via-emerald-500/15 to-violet-500/15 hover:from-cyan-500/25 hover:to-violet-500/25 border border-cyan-500/35 text-xs font-bold text-cyan-200 flex items-center justify-between transition">
+      <button type="button" onclick="openSkillHubModal()" class="sx-adv-only sx-btn-outline w-full py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition">
         <span class="flex items-center gap-1.5"><span>⚡</span><span id="sidebarSkillCountLabel">600+ SYNAX Yetkinlik</span></span>
-        <kbd class="text-[10px] font-mono bg-slate-900/80 px-1.5 py-0.5 rounded text-cyan-300">⌘/</kbd>
+        <kbd class="text-[10px] font-mono bg-[var(--soft)] sx-accent px-1.5 py-0.5 rounded">⌘/</kbd>
       </button>
 
       <details class="sx-adv-only group">
-        <summary class="cursor-pointer list-none flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#0d1322] hover:bg-slate-800/70 border border-slate-800 text-xs font-semibold text-emerald-300">
+        <summary class="sx-btn-outline cursor-pointer list-none flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold">
           <span>🎓 Hızlı Beceri Listesi</span>
-          <span class="text-[10px] text-slate-400 group-open:rotate-180 transition">▼</span>
+          <span class="text-[10px] sx-muted group-open:rotate-180 transition">▼</span>
         </summary>
         <div id="skillsAccordionList" class="mt-1.5 max-h-40 overflow-y-auto space-y-1 pr-1"></div>
       </details>
 
-      <div class="pt-1 flex items-center gap-2.5 border-t border-slate-800/80">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400/20 via-emerald-400/20 to-cyan-500/20 border border-cyan-500/35 text-cyan-300 flex items-center justify-center font-bold text-[11px] shrink-0">ÖF</div>
+      <div class="pt-2 flex items-center gap-2.5 border-t border-[var(--line)]">
+        <div class="w-8 h-8 rounded-full bg-[var(--soft)] border border-[var(--accent)]/30 sx-accent flex items-center justify-center font-bold text-[11px] shrink-0">ÖF</div>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold text-slate-100 truncate">SYNAX Çalışma Alanı</div>
-          <div class="text-[10px] text-slate-400 truncate">Dr. Ömer Faruk Aydın</div>
+          <div class="text-xs font-bold sx-ink truncate">SYNAX Çalışma Alanı</div>
+          <div class="text-[10px] sx-muted truncate">Dr. Ömer Faruk Aydın</div>
         </div>
-        <button onclick="openModelSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 text-sm shrink-0 transition" title="Model Ayarları">⚙️</button>
+        <button onclick="openModelSettingsModal()" class="p-1.5 rounded-lg sx-muted hover:sx-accent text-sm shrink-0 transition" title="Model Ayarları">⚙️</button>
       </div>
     </div>
   </aside>
@@ -193,7 +271,7 @@
         <button id="openSidebarBtn" onclick="toggleSidebar()" class="lg:hidden sx-btn-outline inline-flex items-center justify-center h-9 w-9 rounded-[9px] text-sm shrink-0" title="Menüyü Aç">☰</button>
 
         <div class="flex items-center gap-1.5 min-w-0">
-          <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="w-[136px] sm:w-auto max-w-[136px] sm:max-w-[245px] truncate bg-[#111829] border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-cyan-500 cursor-pointer">
+          <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="sx-input w-[136px] sm:w-auto max-w-[136px] sm:max-w-[245px] truncate rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold cursor-pointer">
             <option value="synax-omni-ultra">⚡ SYNAX-OMNI 1.5 Ultra</option>
             <option value="synax-core-1.5">🧬 SYNAX-Core 1.5</option>
             <option value="synax-med-scholar">🩺 SYNAX-Med &amp; Q1 Scholar</option>
@@ -201,13 +279,13 @@
             <option value="synax-biostat-lyapunov">📊 SYNAX-Biostat &amp; Lyapunov</option>
             <option value="synax-turbo-flash">🚀 SYNAX-Turbo 1.5 Flash</option>
           </select>
-          <span class="hidden lg:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Ultra</span>
+          <span class="hidden lg:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Pro</span>
         </div>
 
         <!-- Founder-Only Compact Control Group -->
         <div id="founderOnlyControls" class="hidden items-center gap-1.5 shrink-0 flex-nowrap">
-          <button onclick="openCortexModal('tabOverview')" class="h-8 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Korteks, Bellek & API">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+          <button onclick="openCortexModal('tabOverview')" class="h-8 px-2.5 rounded-lg bg-[var(--soft)] border border-[var(--accent)]/35 sx-accent text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Korteks, Bellek & API">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse shrink-0"></span>
             <span>Korteks</span>
             <span id="topCortexCounter" class="hidden 2xl:inline font-mono text-[10px]">Aktif</span>
           </button>
@@ -221,24 +299,27 @@
         <button onclick="openModelSettingsModal()" class="hidden sm:inline-flex sx-btn-outline h-8 w-8 rounded-lg text-xs items-center justify-center shrink-0 transition" title="Yanıt Tercihleri">⚙️</button>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2.5 text-xs shrink-0 flex-nowrap">
+      <div class="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0 flex-nowrap">
+        <!-- Light / Dark Theme Switch -->
+        <button type="button" id="themeToggleBtn" onclick="toggleThemeMode()" class="sx-btn-outline h-9 w-9 rounded-[9px] inline-flex items-center justify-center text-sm shrink-0 transition" title="Açık / Koyu Tema Değiştir" aria-label="Tema Değiştir">🌙</button>
+
         <!-- Simple / Advanced Mode Segmented Switch -->
-        <div class="inline-flex items-center p-0.5 rounded-xl bg-[#0c1324] border border-slate-700/80 text-[11px] font-bold shrink-0" role="group" aria-label="Arayüz Modu">
-          <button type="button" id="btnModeSimple" onclick="setChatUiMode('simple')" class="px-2.5 py-1 rounded-[9px] bg-cyan-500 text-slate-950 transition">Basit</button>
-          <button type="button" id="btnModeAdvanced" onclick="setChatUiMode('advanced')" class="px-2.5 py-1 rounded-[9px] text-slate-400 hover:text-white transition">Gelişmiş</button>
+        <div class="inline-flex items-center p-0.5 rounded-xl bg-[var(--sidebar)] border border-[var(--line)] text-[11px] font-bold shrink-0" role="group" aria-label="Arayüz Modu">
+          <button type="button" id="btnModeSimple" onclick="setChatUiMode('simple')" class="px-2.5 py-1 rounded-[9px] sx-btn-primary transition">Basit</button>
+          <button type="button" id="btnModeAdvanced" onclick="setChatUiMode('advanced')" class="px-2.5 py-1 rounded-[9px] sx-muted hover:sx-ink transition">Gelişmiş</button>
         </div>
-        <span id="visitorCountPill" class="sx-adv-only inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-300 whitespace-nowrap shrink-0" title="Anlık aktif ziyaretçi sayısı (son 5 dk)">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="visitorCountPill" class="sx-adv-only inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-[var(--soft)] border border-[var(--accent)]/25 text-[11px] font-mono sx-accent whitespace-nowrap shrink-0" title="Anlık aktif ziyaretçi sayısı (son 5 dk)">
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse"></span>
           <span id="visitorCountText">1 çevrimiçi</span>
         </span>
-        <button type="button" onclick="openSkillHubModal()" class="sx-adv-only hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold text-cyan-200 border-cyan-500/35 hover:border-cyan-400 items-center gap-1 whitespace-nowrap shrink-0 transition" title="602 Yerleşik SYNAX Yetkinliği (⌘/)">
+        <button type="button" onclick="openSkillHubModal()" class="sx-adv-only hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold items-center gap-1 whitespace-nowrap shrink-0 transition" title="602 Yerleşik SYNAX Yetkinliği (⌘/)">
           <span>⚡</span><span>Yetkinlikler</span>
         </button>
         <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Günlük 50 Hediye Kredi">
-          <span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
           <span>🎁 50/50 Kredi</span>
         </span>
-        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/50 text-[11px] font-bold transition whitespace-nowrap shrink-0" title="Günlük 1 kez ücretsiz +50 kredi yenileme hakkı">🔄 +50 Kredi Yenile</button>
+        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--soft)] sx-accent border border-[var(--accent)]/40 text-[11px] font-bold transition whitespace-nowrap shrink-0" title="Günlük 1 kez ücretsiz +50 kredi yenileme hakkı">🔄 +50 Kredi Yenile</button>
 
         <!-- Ecosystem Apps Dropdown -->
         <div class="relative inline-block shrink-0">
@@ -269,7 +350,7 @@
           </div>
         </div>
         <button onclick="toggleCanvasDrawer()" id="canvasToggleBtn" class="hidden sm:inline-flex sx-btn-outline h-9 px-3 rounded-[9px] font-medium items-center gap-1.5 whitespace-nowrap shrink-0 transition">
-          <span>◫</span><span class="hidden md:inline">Çalışma alanı</span>
+          <span>◫</span><span class="hidden md:inline">Canvas</span>
         </button>
       </div>
     </header>
@@ -278,90 +359,88 @@
     <main id="mainScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-8">
       <div class="max-w-[780px] mx-auto">
 
-        <!-- SYNAX 7.0 Flagship Welcome Hero -->
-        <div id="emptyHeroState" class="py-5 sm:py-10 space-y-6 msg-enter">
-          <div class="relative rounded-3xl p-5 sm:p-7 border border-cyan-500/25 bg-gradient-to-b from-[#0d1629]/95 via-[#080e1c]/95 to-[#060a14]/95 shadow-2xl overflow-hidden">
-            <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[420px] h-[200px] rounded-full bg-cyan-500/15 blur-3xl"></div>
+        <!-- SYNAX Studio Clean Editorial Welcome Hero -->
+        <div id="emptyHeroState" class="py-5 sm:py-8 space-y-6 msg-enter">
+          <div class="sx-hero relative rounded-2xl p-5 sm:p-7 overflow-hidden">
             <div class="relative space-y-4">
               <div class="flex items-center justify-between flex-wrap gap-2">
                 <div class="inline-flex items-center gap-2.5">
-                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-emerald-400 to-cyan-400 p-[1.5px] shadow-lg shadow-cyan-500/25">
-                    <div class="w-full h-full bg-[#060a14] rounded-[14px] flex items-center justify-center font-black text-base text-transparent bg-clip-text bg-gradient-to-br from-amber-200 via-emerald-200 to-cyan-200">SX</div>
-                  </div>
+                  <div class="w-10 h-10 rounded-xl bg-[var(--accent)] flex items-center justify-center font-black text-sm text-white dark:text-slate-950 shadow-sm">SX</div>
                   <div>
                     <div class="flex items-center gap-2">
-                      <span class="font-display font-black text-sm tracking-tight text-white">SYNAX 7.0</span>
-                      <span class="px-2 py-0.5 rounded-full sx-titanium-pill text-[10px] font-black tracking-wide">NEXT-GEN</span>
+                      <span class="font-display font-extrabold text-sm tracking-tight sx-ink">SYNAX Studio</span>
+                      <span class="px-2 py-0.5 rounded-full sx-titanium-pill text-[10px] font-bold tracking-wide">PRO · 5-IN-1</span>
                     </div>
-                    <div class="inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-300 mt-0.5">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span id="heroActiveModelPill">SYNAX 7.0 Çekirdek · 602 Yerleşik Yetkinlik</span>
+                    <div class="inline-flex items-center gap-1.5 text-[11px] font-mono sx-accent mt-0.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse"></span>
+                      <span id="heroActiveModelPill">Canlı Canvas · Dallandırma · DeepThink · Projeler · Bellek</span>
                     </div>
                   </div>
                 </div>
-                <button type="button" onclick="openSkillHubModal()" class="px-3 py-1.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[11px] font-mono font-bold text-cyan-200 transition">
-                  ⚡ 602 Yetkinlik (⌘/)
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openLocalMemoryModal()" class="sx-btn-outline px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition">🧠 Bellek</button>
+                  <button type="button" onclick="openSkillHubModal()" class="sx-btn-outline px-3 py-1.5 rounded-full text-[11px] font-mono font-bold transition">⚡ Yetkinlikler (⌘/)</button>
+                </div>
               </div>
 
-              <h1 class="font-display text-[28px] sm:text-[44px] font-black tracking-tight leading-[1.08] break-words text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-cyan-200">
+              <h1 class="font-display text-[26px] sm:text-[38px] font-extrabold tracking-tight leading-[1.12] break-words sx-ink">
                 Düşünceyi koda,<br class="hidden sm:inline" /> veriyi keşfe dönüştür.
               </h1>
-              <p class="text-sm sm:text-[15.5px] text-slate-300/90 leading-relaxed max-w-2xl">
-                Günlük yaşamdan kültüre, seyahatten eğlenceye; bilim, sağlık, akademi ve yazılımın her alanında doğal, akıllı ve çok yönlü yapay zekâ. Bir soru sorun, sohbet edin veya belgenizi ekleyin.
+              <p class="text-sm sm:text-[15px] sx-muted leading-relaxed max-w-2xl">
+                Canlı düzenlenebilir Canvas &amp; HTML/Mermaid önizleme, mesaj sürüm/dallandırma, proje klasörleri, kalıcı bellek, DeepThink muhakeme zinciri ve çoklu belge analizi tek çalışma alanında.
               </p>
 
-              <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-slate-300">
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">🌍 Sosyal Hayat &amp; Kültür</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">🎬 Eğlence &amp; Seyahat</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">🩺 Sağlık, Bilim &amp; Akademi</span>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-800">💻 Kod, PDF &amp; Diyagram</span>
+              <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium sx-muted">
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">◫ Canlı Artifacts &amp; Canvas</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">🌿 Sürüm &amp; Dallandırma</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">🧠 DeepThink &amp; Bellek</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">📎 Çoklu PDF / DOCX / Kod</span>
               </div>
             </div>
           </div>
 
-          <!-- 6 Balanced All-Domain Titanium Glass Starter Cards -->
+          <!-- 6 Balanced All-Domain Starter Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-            <button onclick="sendStarterPrompt('/seyahat Hafta sonu için keyifli, bütçe dostu ve yerel lezzetlerle dolu bir 3 günlük gezi rotası planlayalım. Nereyi önerirsin?')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🌍</div>
+            <button onclick="sendStarterPrompt('/web Güncel kanıtlarla net bir literatür ve kaynak özeti hazırlayalım. Hangi konuyu araştırmak istersin?')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">🔎</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Seyahat, Mutfak &amp; Yaşam</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Gezi rotası, tarifler, rutin ve günlük yaşam desteği.</div>
+                <div class="text-[13px] font-bold sx-ink mb-0.5">Derin Araştırma &amp; Web</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Doğrulanmış kaynak kartları, PubMed, ArXiv ve güncel analiz.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/kultur Son yılların en etkileyici, klişeden uzak 3 filmi ve 3 kitabını kısaca sohbet havasında önerir misin?')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🎬</div>
+            <button onclick="sendStarterPrompt('/kod Modern, tek dosya HTML/CSS/JS etkileşimli bir hesaplayıcı veya dashboard prototipi oluştur ve canlı önizle.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">💻</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Kültür, Sanat &amp; Eğlence</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Film, kitap, tarih, yaratıcı hikâye ve etkileşimli oyunlar.</div>
+                <div class="text-[13px] font-bold sx-ink mb-0.5">Canlı Kod &amp; Artifacts</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">HTML, SVG, Mermaid diyagramı ve düzenlenebilir Canvas.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/iletisim Hem samimi hem profesyonel tonda etkili bir e-posta veya konuşma metni hazırlamama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center justify-center text-base shrink-0 sm:mb-3">💬</div>
+            <button onclick="sendStarterPrompt('Sağlık, bilim veya akademik makalem için yapılandırılmış değerlendirme, yöntem kontrolü ve yol haritası çıkaralım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">🩺</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">İletişim &amp; Kariyer</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Mesaj, sunum, mülakat, iş fikri ve strateji danışmanı.</div>
+                <div class="text-[13px] font-bold sx-ink mb-0.5">Bilim, Sağlık &amp; Akademi</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">PRISMA, biyoistatistik, 5-hakem ve PDF/DOCX inceleme.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('Sağlık, bilim veya akademik araştırmam hakkında güncel kanıtlarla net bir analiz ve yol haritası oluşturalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center text-base shrink-0 sm:mb-3">🩺</div>
+            <button onclick="sendStarterPrompt('/iletisim Hem samimi hem profesyonel tonda etkili bir e-posta veya sunum metni hazırlamama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">✍️</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Bilim, Sağlık &amp; Akademi</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Güncel literatür, PRISMA, 5-hakem ve PDF/DOCX analizi.</div>
+                <div class="text-[13px] font-bold sx-ink mb-0.5">Belge &amp; İletişim</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Canvas'ta canlı düzenle, PDF veya Word (.docx) indir.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/kod Fikrimi temiz, çalışan bir uygulamaya veya koda dönüştürmek istiyorum. Önce ihtiyacımı dinleyip birlikte tasarlayalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center justify-center text-base shrink-0 sm:mb-3">💻</div>
+            <button onclick="sendStarterPrompt('/seyahat Hafta sonu için keyifli, bütçe dostu ve yerel lezzetlerle dolu 3 günlük bir gezi rotası planlayalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">🌍</div>
               <div>
-                <div class="text-[13px] font-bold text-white mb-0.5">Kod, Mimari &amp; Diyagram</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Yazılım geliştirme, hata ayıklama ve canlı Mermaid/UI.</div>
+                <div class="text-[13px] font-bold sx-ink mb-0.5">Planlama &amp; Yaşam</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Rota, günlük rutin, kültür, kitap ve film önerileri.</div>
               </div>
             </button>
-            <button onclick="openSkillHubModal()" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0 border-cyan-500/35">
-              <div class="w-9 h-9 rounded-xl sx-titanium-pill flex items-center justify-center text-base shrink-0 sm:mb-3 font-black">⚡</div>
+            <button onclick="openSkillHubModal()" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-9 h-9 rounded-xl bg-[var(--accent)] text-white dark:text-slate-950 flex items-center justify-center text-base shrink-0 sm:mb-3 font-black">⚡</div>
               <div>
-                <div class="text-[13px] font-bold text-cyan-200 mb-0.5">610 Yetkinliği Keşfet →</div>
-                <div class="text-[11.5px] text-slate-400 leading-relaxed">Yaşam, kültür, eğlence, bilim, tasarım ve mühendislik.</div>
+                <div class="text-[13px] font-bold sx-accent mb-0.5">600+ Yetkinliği Keşfet →</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Slash komutları, uzman ajanlar ve beceri zincirleme.</div>
               </div>
             </button>
           </div>
@@ -382,16 +461,27 @@
           <button onclick="resetGuestQuotaOnce()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs hover:brightness-110 transition whitespace-nowrap">🔄 +50 Hediye Kredi Yenile</button>
         </div>
 
-        <!-- Active SYNAX Skills Chips Bar (Multi-skill chaining) -->
-        <div id="activeSkillsBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-[11px] items-center justify-between gap-2 flex-wrap">
-          <div id="activeSkillsChips" class="flex items-center gap-1.5 flex-wrap"></div>
-          <button type="button" onclick="clearActiveSkills()" class="text-[10px] font-mono text-slate-400 hover:text-rose-400 transition shrink-0">Temizle</button>
+        <!-- Active Project Context Pill -->
+        <div id="activeProjectBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-[11px] items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="activeProjectBarLabel" class="font-semibold sx-accent truncate">📁 Proje aktif</span>
+          </div>
+          <button type="button" onclick="selectProject('all')" class="text-[10px] font-mono sx-muted hover:text-rose-500 transition shrink-0">Projeden Çık</button>
         </div>
 
-        <!-- Attached File Preview Pill -->
-        <div id="attachedFilePill" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-xs font-mono sx-accent items-center justify-between">
-          <span id="attachedFileName">📎 dosya.txt</span>
-          <button onclick="clearAttachedFile()" class="sx-muted hover:text-rose-500 ml-3 font-bold">✕ Kaldır</button>
+        <!-- Active SYNAX Skills Chips Bar (Multi-skill chaining) -->
+        <div id="activeSkillsBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-[11px] items-center justify-between gap-2 flex-wrap">
+          <div id="activeSkillsChips" class="flex items-center gap-1.5 flex-wrap"></div>
+          <button type="button" onclick="clearActiveSkills()" class="text-[10px] font-mono sx-muted hover:text-rose-500 transition shrink-0">Temizle</button>
+        </div>
+
+        <!-- Multi-File & Image Attachment Queue Bar (Qwen + ChatGPT style) -->
+        <div id="attachedFilePill" class="hidden mb-2 px-3 py-2 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-xs font-mono sx-accent flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="attachedFileName" class="truncate font-semibold">📎 dosya.txt</span>
+            <button type="button" onclick="clearAttachedFile()" class="sx-muted hover:text-rose-500 ml-3 font-bold shrink-0">✕ Kaldır</button>
+          </div>
+          <div id="attachedFilesQueue" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div id="composerBox" class="sx-composer relative rounded-2xl px-4 pt-3.5 pb-2.5 transition-all duration-200">
@@ -410,11 +500,11 @@
           <!-- Clean Editorial Tools Row (Single Scrollable Row on Mobile) -->
           <div class="flex items-center justify-between pt-2 mt-1 gap-2">
             <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto min-w-0 pb-0.5">
-              <input type="file" id="fileUploadInput" accept=".pdf,.docx,.txt,.md,.tex,.csv,.json,.py,.sx,.c,.h,.js,.ts,.tsx,.html,.xml,.yaml,.yml,.sql" class="hidden" onchange="handleFileUpload(event)" />
-              <button type="button" onclick="document.getElementById('fileUploadInput').click()" class="sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-medium transition shrink-0 whitespace-nowrap" title="Dosya ekle">
+              <input type="file" id="fileUploadInput" multiple accept=".pdf,.docx,.txt,.md,.tex,.csv,.json,.py,.sx,.c,.h,.js,.ts,.tsx,.html,.xml,.yaml,.yml,.sql,.png,.jpg,.jpeg,.webp" class="hidden" onchange="handleFileUpload(event)" />
+              <button type="button" onclick="document.getElementById('fileUploadInput').click()" class="sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-medium transition shrink-0 whitespace-nowrap" title="Çoklu dosya veya görsel ekle">
                 📎 <span class="hidden sm:inline">Dosya ekle</span>
               </button>
-              <button type="button" id="pillWebRag" onclick="toggleWebRag()" class="px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold border transition flex items-center gap-1 bg-cyan-500/15 text-cyan-300 border-cyan-500/40 shrink-0 whitespace-nowrap" title="Web araması">
+              <button type="button" id="pillWebRag" onclick="toggleWebRag()" class="sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap" title="Web araması">
                 <span>🌐</span><span class="hidden sm:inline">Canlı Web</span>
               </button>
               <button type="button" id="pillDeepThink" onclick="toggleDeepThink()" class="sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap" title="Derin düşün">
@@ -434,14 +524,14 @@
               <button type="button" id="stopGenBtn" onclick="stopActiveGeneration()" class="hidden px-2.5 py-1.5 rounded-[9px] bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs transition">
                 ⏹ Durdur
               </button>
-              <button type="button" id="sendBtn" onclick="submitChatMessage()" class="w-9 h-9 rounded-[10px] bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 hover:opacity-95 font-black text-base shadow-md shadow-cyan-500/20 transition inline-flex items-center justify-center shrink-0" title="Gönder (Enter)">
+              <button type="button" id="sendBtn" onclick="submitChatMessage()" class="sx-btn-primary w-9 h-9 rounded-[10px] font-black text-base shadow-sm inline-flex items-center justify-center shrink-0" title="Gönder (Enter)">
                 ↑
               </button>
             </div>
           </div>
         </div>
         <div class="flex items-center justify-between text-[10px] sx-muted mt-2 px-1">
-          <span id="composerCharBadge">Enter ↵ · / 32 komut · ⌘/ Yetkinlik Merkezi</span>
+          <span id="composerCharBadge">Enter ↵ · / 32 komut · ⌘/ Yetkinlik · ⌘. Canvas</span>
           <span class="hidden sm:inline">Synax yanılabilir. Önemli bilgileri ve kaynakları doğrulayın.</span>
         </div>
       </div>
@@ -455,34 +545,92 @@
   <!-- ===================================================================== -->
   <!-- 3. SLIDE-OVER WORKSPACE / CANVAS PANEL (350px PROTOTYPE SPEC)         -->
   <!-- ===================================================================== -->
-  <section id="canvasDrawer" class="sx-paper hidden fixed md:static inset-0 md:inset-auto w-full md:w-[350px] border-l border-[#E2E9EC] flex-col h-full shrink-0 z-50 md:z-30 shadow-[-16px_0_50px_rgba(23,60,72,0.06)]">
+  <section id="canvasDrawer" class="sx-paper hidden fixed md:static inset-0 md:inset-auto w-full md:w-[440px] xl:w-[500px] border-l border-[var(--line)] flex-col h-full shrink-0 z-50 md:z-30 shadow-[-16px_0_50px_rgba(23,60,72,0.08)]">
     <div class="p-3.5 border-b border-[var(--line)] flex items-center justify-between gap-2">
-      <div class="truncate">
-        <div class="font-display text-sm font-bold">Çalışma alanı</div>
+      <div class="min-w-0">
+        <div class="font-display text-sm font-bold flex items-center gap-1.5">
+          <span>◫ Canvas &amp; Artifacts</span>
+          <span id="canvasTypeBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent uppercase">MD</span>
+        </div>
         <div id="artifactSubLabel" class="text-[11px] sx-muted font-mono truncate">SYNAX_Belge.md</div>
       </div>
-      <div class="flex items-center gap-1.5 font-mono text-xs shrink-0">
-        <button onclick="setCanvasViewMode('code')" id="canvasModeCodeBtn" class="px-2 py-1 rounded-lg bg-[#18323d] text-white font-semibold">Metin</button>
-        <button onclick="setCanvasViewMode('preview')" id="canvasModePrevBtn" class="sx-btn-outline px-2 py-1 rounded-lg font-semibold">Önizle</button>
-        <button onclick="copyArtifactText()" class="sx-btn-outline px-2 py-1 rounded-lg" title="Kopyala">📋</button>
+      <div class="flex items-center gap-1 font-mono text-[11px] shrink-0">
+        <button type="button" onclick="setCanvasViewMode('edit')" id="canvasModeEditBtn" class="sx-btn-outline px-2 py-1 rounded-lg font-semibold" title="Canlı Düzenle">✏️ Düzenle</button>
+        <button type="button" onclick="setCanvasViewMode('preview')" id="canvasModePrevBtn" class="sx-btn-outline px-2 py-1 rounded-lg font-semibold" title="Canlı Önizle (HTML/SVG/Mermaid/MD)">👁️ Önizle</button>
+        <button type="button" onclick="setCanvasViewMode('code')" id="canvasModeCodeBtn" class="sx-btn-primary px-2 py-1 rounded-lg font-semibold" title="Kaynak Kod">Kod</button>
+        <button type="button" onclick="copyArtifactText()" class="sx-btn-outline px-1.5 py-1 rounded-lg" title="Kopyala">📋</button>
         <div class="relative inline-block">
-          <button onclick="toggleExportMenu('canvasExportMenu')" class="sx-btn-outline px-2 py-1 rounded-lg sx-accent font-bold" title="İndir">⬇️</button>
+          <button type="button" onclick="toggleExportMenu('canvasExportMenu')" class="sx-btn-outline px-1.5 py-1 rounded-lg sx-accent font-bold" title="İndir">⬇️</button>
           <div id="canvasExportMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-44 rounded-xl shadow-2xl p-1.5 z-50 text-xs font-mono space-y-0.5">
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'pdf')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📕 PDF (.pdf)</button>
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'docx')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📘 Word (.docx)</button>
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'doc')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📄 Word (.doc)</button>
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'md')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📝 Markdown (.md)</button>
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'txt')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📃 Metin (.txt)</button>
+            <button onclick="downloadArtifactHtml()" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">🌐 HTML (.html)</button>
           </div>
         </div>
-        <button onclick="toggleCanvasDrawer(false)" class="sx-btn-outline px-2 py-1 rounded-lg">✕</button>
+        <button type="button" onclick="toggleCanvasDrawer(false)" class="sx-btn-outline px-1.5 py-1 rounded-lg" title="Kapat">✕</button>
       </div>
     </div>
-    <div class="flex-1 overflow-y-auto p-4">
+    <div class="flex-1 overflow-y-auto p-4 flex flex-col">
+      <textarea id="artifactCanvasEditor" oninput="handleCanvasEditorInput(this.value)" class="hidden sx-input flex-1 w-full min-h-[380px] rounded-xl p-3 font-mono text-xs leading-relaxed resize-none" placeholder="Belgeyi veya kodu burada doğrudan düzenleyin..."></textarea>
       <pre id="artifactCanvasBody" class="whitespace-pre-wrap font-mono text-xs leading-relaxed select-text"></pre>
-      <div id="artifactCanvasPreview" class="hidden prose-msg text-sm select-text"></div>
+      <div id="artifactCanvasPreview" class="hidden prose-msg text-sm select-text flex-1"></div>
+    </div>
+    <div class="px-3.5 py-2.5 border-t border-[var(--line)] bg-[var(--sidebar)] flex items-center justify-between gap-2 text-[11px]">
+      <span id="canvasStatsLabel" class="font-mono sx-muted truncate">0 satır · 0 kelime</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="askAboutCanvasArtifact('refine')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] font-semibold" title="Düzenlenmiş içeriği modele iyileştirmesi için gönder">✨ İyileştir</button>
+        <button type="button" onclick="askAboutCanvasArtifact('review')" class="sx-btn-primary px-2.5 py-1 rounded-lg text-[11px] font-semibold" title="Düzenlenmiş içeriği modele denetlet">🔍 İncele</button>
+      </div>
     </div>
   </section>
+
+  <!-- 3B. PERSISTENT LOCAL MEMORY MODAL (ChatGPT Memory) -->
+  <div id="localMemoryModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="sx-paper rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[86vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
+        <div>
+          <h2 class="font-display text-base font-extrabold sx-ink">🧠 Kalıcı Bellek (Memory)</h2>
+          <p class="text-xs sx-muted">Etkin bellek maddeleri tüm sohbetlerde otomatik bağlam olarak eklenir.</p>
+        </div>
+        <button type="button" onclick="closeLocalMemoryModal()" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs font-bold">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="localMemoryInput" onkeydown="if(event.key==='Enter'){addLocalMemoryItem();}" placeholder="Örn: Tıp doktoruyum, yanıtları kanıta dayalı ve Türkçe ver..." class="sx-input flex-1 rounded-xl px-3 py-2 text-xs" />
+        <button type="button" onclick="addLocalMemoryItem()" class="sx-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">＋ Ekle</button>
+      </div>
+      <div id="localMemoryList" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- 3C. PROJECT / FOLDER CREATOR MODAL (ChatGPT & Claude Projects) -->
+  <div id="projectModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="sx-paper rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
+        <div>
+          <h2 class="font-display text-base font-extrabold sx-ink">📁 Yeni Proje Klasörü</h2>
+          <p class="text-xs sx-muted">Sohbetleri gruplayın ve projeye özel sistem talimatı tanımlayın.</p>
+        </div>
+        <button type="button" onclick="closeProjectModal()" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div class="flex gap-2">
+          <input type="text" id="newProjectIcon" value="📂" maxlength="4" class="sx-input w-14 text-center rounded-xl px-2 py-2 text-sm" title="Simge" />
+          <input type="text" id="newProjectName" placeholder="Proje adı (ör. Q1 Makale, Acil Protokol)" class="sx-input flex-1 rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block font-semibold sx-muted mb-1">Proje Özel Talimatı (İsteğe Bağlı)</label>
+          <textarea id="newProjectInstruction" rows="3" placeholder="Bu projedeki tüm sohbetlerde geçerli olacak rol, biçem veya kurallar..." class="sx-input w-full rounded-xl p-2.5 text-xs"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeProjectModal()" class="sx-btn-outline px-3 py-1.5 rounded-xl font-semibold">Vazgeç</button>
+          <button type="button" onclick="saveNewProject()" class="sx-btn-primary px-4 py-1.5 rounded-xl font-bold">✓ Projeyi Oluştur</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- 4. TOP MODAL A: "ℹ️ MODEL MİMARİSİ & TEKNİK BİLGİLER"                 -->
@@ -1667,53 +1815,115 @@
       return { text: fullText, pages: null, icon: '📘' };
     }
 
-    async function handleFileUpload(ev) {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
+    let attachedFilesList = [];
+
+    function syncAttachedFilesAggregate() {
       const pill = document.getElementById('attachedFilePill');
       const nameEl = document.getElementById('attachedFileName');
-      const lowerName = file.name.toLowerCase();
-      pill.classList.remove('hidden');
-      pill.classList.add('flex');
-      nameEl.textContent = `⏳ ${file.name} işleniyor...`;
-
-      try {
-        let extracted = { text: '', pages: null, icon: '📎' };
-        if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
-          extracted = await extractPdfTextClient(file, nameEl);
-        } else if (lowerName.endsWith('.docx')) {
-          extracted = await extractDocxTextClient(file);
-        } else {
-          const rawText = await file.text();
-          // Guard against accidentally dropping binary files (images, zips, executables)
-          const nonPrintable = (rawText.slice(0, 1000).match(/[\x00-\x08\x0E-\x1F\uFFFD]/g) || []).length;
-          if (nonPrintable > 15) {
-            throw new Error('Bu dosya ikili (binary) formatta olduğu için düz metin olarak okunamadı. Lütfen PDF, DOCX veya metin/kod dosyası yükleyin.');
-          }
-          extracted = { text: rawText.slice(0, 24000), pages: null, icon: '📎' };
-        }
-
-        attachedFileName = file.name;
-        attachedFileContent = extracted.text;
-        const kb = Math.max(0.1, Math.round((extracted.text.length / 1024) * 10) / 10);
-        const pageStr = extracted.pages ? `${extracted.pages} sayfa · ` : '';
-        attachedFileMeta = { name: file.name, pages: extracted.pages, kb, icon: extracted.icon };
-        nameEl.textContent = `${extracted.icon} ${attachedFileName} (${pageStr}${kb} KB temiz metin hazır)`;
-        showToast(`✅ ${file.name} başarıyla okundu`);
-      } catch (err) {
-        clearAttachedFile();
-        showToast('⚠️ ' + (err && err.message ? err.message : 'Dosya okunamadı'));
+      const queueEl = document.getElementById('attachedFilesQueue');
+      if (!attachedFilesList.length) {
+        attachedFileName = '';
+        attachedFileContent = '';
+        attachedFileMeta = null;
+        if (pill) { pill.classList.add('hidden'); pill.classList.remove('flex'); }
+        if (queueEl) queueEl.innerHTML = '';
+        return;
+      }
+      attachedFileName = attachedFilesList.length === 1
+        ? attachedFilesList[0].name
+        : `${attachedFilesList.length} dosya (${attachedFilesList.map(f => f.name).join(', ').slice(0, 48)})`;
+      attachedFileContent = attachedFilesList.map((f, idx) =>
+        `--- DOSYA ${idx + 1}: ${f.name} ---\n${f.text}`
+      ).join('\n\n').slice(0, 36000);
+      const totalKb = Math.max(0.1, Math.round((attachedFileContent.length / 1024) * 10) / 10);
+      attachedFileMeta = {
+        name: attachedFileName,
+        pages: attachedFilesList.length === 1 ? attachedFilesList[0].pages : null,
+        kb: totalKb,
+        icon: attachedFilesList.length === 1 ? attachedFilesList[0].icon : '📚',
+        count: attachedFilesList.length
+      };
+      if (pill) { pill.classList.remove('hidden'); pill.classList.add('flex'); }
+      if (nameEl) nameEl.textContent = `${attachedFileMeta.icon} ${attachedFilesList.length} dosya eklendi (${totalKb} KB hazır)`;
+      if (queueEl) {
+        queueEl.innerHTML = attachedFilesList.map((f, i) => `
+          <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg sx-paper text-[11px] font-mono">
+            ${f.thumb ? `<img src="${f.thumb}" alt="" class="w-4 h-4 rounded object-cover" />` : `<span>${escapeHtml(f.icon)}</span>`}
+            <span class="truncate max-w-[150px] sx-ink">${escapeHtml(f.name)}</span>
+            <span class="text-[10px] sx-muted">${f.kb} KB</span>
+            <button type="button" onclick="removeAttachedFileAt(${i})" class="sx-muted hover:text-rose-500 font-bold" title="Kaldır">✕</button>
+          </span>
+        `).join('');
       }
     }
 
-    function clearAttachedFile() {
-      attachedFileName = '';
-      attachedFileContent = '';
-      attachedFileMeta = null;
-      document.getElementById('fileUploadInput').value = '';
+    function removeAttachedFileAt(idx) {
+      attachedFilesList = attachedFilesList.filter((_, i) => i !== idx);
+      syncAttachedFilesAggregate();
+    }
+
+    async function handleFileUpload(ev) {
+      const files = Array.from((ev && ev.target && ev.target.files) || []);
+      if (!files.length) return;
       const pill = document.getElementById('attachedFilePill');
-      pill.classList.add('hidden');
-      pill.classList.remove('flex');
+      const nameEl = document.getElementById('attachedFileName');
+      if (pill) { pill.classList.remove('hidden'); pill.classList.add('flex'); }
+
+      for (const file of files.slice(0, 5)) {
+        const lowerName = file.name.toLowerCase();
+        if (nameEl) nameEl.textContent = `⏳ ${file.name} işleniyor...`;
+        try {
+          let extracted = { text: '', pages: null, icon: '📎', thumb: null };
+          if (/\.(png|jpe?g|webp)$/i.test(lowerName) || (file.type && file.type.startsWith('image/'))) {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onload = () => resolve(r.result);
+              r.onerror = () => reject(new Error('Görsel okunamadı.'));
+              r.readAsDataURL(file);
+            });
+            const kbImg = Math.max(0.1, Math.round((file.size / 1024) * 10) / 10);
+            extracted = {
+              text: `[EKLENEN GÖRSEL: ${file.name} · ${file.type || 'image'} · ${kbImg} KB. Not: Tarayıcıda önizleme hazır; görsel içeriğiyle ilgili kullanıcı açıklamasını dikkate al.]`,
+              pages: null,
+              icon: '🖼️',
+              thumb: dataUrl
+            };
+          } else if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+            extracted = await extractPdfTextClient(file, nameEl);
+          } else if (lowerName.endsWith('.docx')) {
+            extracted = await extractDocxTextClient(file);
+          } else {
+            const rawText = await file.text();
+            const nonPrintable = (rawText.slice(0, 1000).match(/[\x00-\x08\x0E-\x1F\uFFFD]/g) || []).length;
+            if (nonPrintable > 15) {
+              throw new Error(`${file.name} ikili (binary) formatta olduğu için düz metin olarak okunamadı.`);
+            }
+            extracted = { text: rawText.slice(0, 24000), pages: null, icon: '📎', thumb: null };
+          }
+          const kb = Math.max(0.1, Math.round((extracted.text.length / 1024) * 10) / 10);
+          attachedFilesList.push({
+            name: file.name,
+            text: extracted.text,
+            pages: extracted.pages,
+            kb,
+            icon: extracted.icon || '📎',
+            thumb: extracted.thumb || null
+          });
+          showToast(`✅ ${file.name} eklendi`);
+        } catch (err) {
+          showToast('⚠️ ' + (err && err.message ? err.message : `${file.name} okunamadı`));
+        }
+      }
+      const inp = document.getElementById('fileUploadInput');
+      if (inp) inp.value = '';
+      syncAttachedFilesAggregate();
+    }
+
+    function clearAttachedFile() {
+      attachedFilesList = [];
+      const inp = document.getElementById('fileUploadInput');
+      if (inp) inp.value = '';
+      syncAttachedFilesAggregate();
     }
 
     function toggleExportMenu(menuId) {
@@ -1879,29 +2089,304 @@
       exportCurrentThreadAs('md');
     }
 
+    function detectArtifactType(content, title = '') {
+      const raw = (content || '').trim();
+      const lower = (title || '').toLowerCase();
+      if (/^\s*<svg[\s>]/i.test(raw) || lower.endsWith('.svg')) return 'SVG';
+      if (/^\s*<(?:!doctype|html|div|section|main|style|body)/i.test(raw) || lower.endsWith('.html')) return 'HTML';
+      if (/^(?:flowchart|graph|sequenceDiagram|stateDiagram|classDiagram|erDiagram|xychart-beta)\b/i.test(raw) || lower.endsWith('.mmd')) return 'MERMAID';
+      return 'MD';
+    }
+
+    function updateCanvasStats(text) {
+      const statsEl = document.getElementById('canvasStatsLabel');
+      if (!statsEl) return;
+      const str = text || '';
+      const lines = str ? str.split('\n').length : 0;
+      const words = str.trim() ? str.trim().split(/\s+/).length : 0;
+      statsEl.textContent = `${lines} satır · ${words} kelime · ${str.length} krk`;
+    }
+
+    function handleCanvasEditorInput(val) {
+      currentArtifactContent = val || '';
+      const codeEl = document.getElementById('artifactCanvasBody');
+      if (codeEl) codeEl.textContent = currentArtifactContent;
+      updateCanvasStats(currentArtifactContent);
+    }
+
+    function downloadArtifactHtml() {
+      const type = detectArtifactType(currentArtifactContent, currentArtifactTitle);
+      const htmlBody = (type === 'HTML' || type === 'SVG')
+        ? currentArtifactContent
+        : `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>${escapeHtml(currentArtifactTitle)}</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;color:#18323D;line-height:1.7;}</style></head><body>${formatRichMarkdown(currentArtifactContent)}</body></html>`;
+      const blob = new Blob([htmlBody], { type: 'text/html;charset=utf-8' });
+      triggerBlobDownload(blob, (currentArtifactTitle || 'SYNAX_Artifact').replace(/[^a-zA-Z0-9._-]/g, '_') + '.html');
+    }
+
+    function askAboutCanvasArtifact(intent = 'refine') {
+      if (!currentArtifactContent.trim()) {
+        showToast('⚠️ Canvas boş — önce bir belge veya kod açın');
+        return;
+      }
+      const inp = document.getElementById('chatInputBox');
+      const prefix = intent === 'review'
+        ? `Canvas'taki "${currentArtifactTitle}" içeriğini hata, netlik ve kalite açısından incele ve somut iyileştirmeler öner:`
+        : `Canvas'taki "${currentArtifactTitle}" içeriğini daha profesyonel, temiz ve eksiksiz hale getir:`;
+      inp.value = `${prefix}\n\n\`\`\`\n${currentArtifactContent.slice(0, 8000)}\n\`\`\``;
+      handleComposerInput(inp);
+      inp.focus();
+      showToast('✨ Canvas içeriği sohbet kutusuna aktarıldı');
+    }
+
     function setCanvasViewMode(mode) {
       const codeEl = document.getElementById('artifactCanvasBody');
       const prevEl = document.getElementById('artifactCanvasPreview');
+      const editEl = document.getElementById('artifactCanvasEditor');
       const bCode = document.getElementById('canvasModeCodeBtn');
       const bPrev = document.getElementById('canvasModePrevBtn');
-      if (mode === 'preview') {
-        codeEl.classList.add('hidden');
-        prevEl.classList.remove('hidden');
-        bPrev.className = 'px-2 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold';
-        bCode.className = 'px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-bold';
-        if (/^\s*<(?:!doctype|html|div|section|main|svg|style|body)/i.test(currentArtifactContent)) {
-          prevEl.innerHTML = `<iframe sandbox="allow-scripts" srcdoc="${currentArtifactContent.replace(/"/g, '&quot;')}" class="w-full h-[460px] rounded-xl border border-slate-800 bg-white"></iframe>`;
+      const bEdit = document.getElementById('canvasModeEditBtn');
+      const badge = document.getElementById('canvasTypeBadge');
+      const artType = detectArtifactType(currentArtifactContent, currentArtifactTitle);
+      if (badge) badge.textContent = artType;
+      updateCanvasStats(currentArtifactContent);
+
+      const activeCls = 'sx-btn-primary px-2 py-1 rounded-lg font-semibold';
+      const idleCls = 'sx-btn-outline px-2 py-1 rounded-lg font-semibold';
+      [bCode, bPrev, bEdit].forEach(b => { if (b) b.className = idleCls; });
+      if (codeEl) codeEl.classList.add('hidden');
+      if (prevEl) prevEl.classList.add('hidden');
+      if (editEl) editEl.classList.add('hidden');
+
+      if (mode === 'edit') {
+        if (editEl) {
+          editEl.value = currentArtifactContent || '';
+          editEl.classList.remove('hidden');
+        }
+        if (bEdit) bEdit.className = activeCls;
+      } else if (mode === 'preview') {
+        if (prevEl) prevEl.classList.remove('hidden');
+        if (bPrev) bPrev.className = activeCls;
+        if (artType === 'HTML' || artType === 'SVG') {
+          const safeSrcDoc = (artType === 'SVG'
+            ? `<!DOCTYPE html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;">${currentArtifactContent}</body></html>`
+            : currentArtifactContent
+          ).replace(/"/g, '&quot;');
+          prevEl.innerHTML = `<iframe sandbox="allow-scripts" srcdoc="${safeSrcDoc}" class="w-full h-[520px] rounded-xl border border-[var(--line)] bg-white"></iframe>`;
+        } else if (artType === 'MERMAID') {
+          prevEl.innerHTML = `<div class="sx-mermaid-wrap rounded-xl border border-[var(--line)]"><div class="mermaid">${escapeHtml(currentArtifactContent.trim())}</div></div>`;
+          renderMermaidInContainer(prevEl);
         } else {
           prevEl.innerHTML = formatRichMarkdown(currentArtifactContent);
           renderMathInContainer(prevEl);
           renderMermaidInContainer(prevEl);
         }
       } else {
-        prevEl.classList.add('hidden');
-        codeEl.classList.remove('hidden');
-        bCode.className = 'px-2 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold';
-        bPrev.className = 'px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-bold';
+        if (codeEl) {
+          codeEl.textContent = currentArtifactContent || '';
+          codeEl.classList.remove('hidden');
+        }
+        if (bCode) bCode.className = activeCls;
       }
+    }
+
+    /* ==================== THEME TOGGLE (LIGHT TURQUOISE / DARK) ==================== */
+    function syncThemeUi() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) {
+        btn.textContent = isDark ? '☀️' : '🌙';
+        btn.title = isDark ? 'Açık Turkuaz Temaya Geç' : 'Koyu Temaya Geç';
+      }
+      const link = document.getElementById('hljsThemeLink');
+      if (link) {
+        link.href = isDark
+          ? 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css'
+          : 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+      }
+    }
+
+    function toggleThemeMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('synax_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+      syncThemeUi();
+      showToast(isDark ? '🌙 Koyu tema etkinleştirildi' : '☀️ SYNAX Açık Turkuaz tema etkinleştirildi');
+    }
+
+    /* ==================== PROJECTS / FOLDERS (ChatGPT & Claude Projects) ==================== */
+    const DEFAULT_PROJECTS = [
+      { id: 'all', name: 'Tümü', icon: '✨', instruction: '' },
+      { id: 'proj-klinik', name: 'Klinik', icon: '🩺', instruction: 'Klinik ve tıbbi konularda güncel kılavuzlara dayalı, net ve yapılandırılmış yanıtlar ver.' },
+      { id: 'proj-akademi', name: 'Akademi', icon: '📚', instruction: 'Akademik yazım ve araştırmada Q1 SCIE standartlarına, şeffaf metodolojiye ve kanıt düzeyine odaklan.' },
+      { id: 'proj-yazilim', name: 'Yazılım', icon: '💻', instruction: 'Yazılım ve mimari görevlerde temiz, test edilebilir, doğrudan çalıştırılabilir kod üret.' }
+    ];
+    let projectsList = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('synax_projects_v1') || 'null');
+        return Array.isArray(saved) && saved.length ? saved : [...DEFAULT_PROJECTS];
+      } catch (_) { return [...DEFAULT_PROJECTS]; }
+    })();
+    let activeProjectId = (() => {
+      try { return localStorage.getItem('synax_active_project_id') || 'all'; } catch (_) { return 'all'; }
+    })();
+
+    function getActiveProject() {
+      return projectsList.find(p => p.id === activeProjectId) || projectsList[0];
+    }
+
+    function saveProjects() {
+      try {
+        localStorage.setItem('synax_projects_v1', JSON.stringify(projectsList));
+        localStorage.setItem('synax_active_project_id', activeProjectId);
+      } catch (_) {}
+    }
+
+    function renderProjectsStrip() {
+      const strip = document.getElementById('projectsStrip');
+      const bar = document.getElementById('activeProjectBar');
+      const barLabel = document.getElementById('activeProjectBarLabel');
+      if (strip) {
+        strip.innerHTML = projectsList.map(p => `
+          <button type="button" onclick="selectProject('${p.id}')" class="px-2 py-1 rounded-lg text-[11px] transition inline-flex items-center gap-1 ${p.id === activeProjectId ? 'sx-pill-active' : 'sx-btn-outline'}">
+            <span>${escapeHtml(p.icon || '📁')}</span>
+            <span class="truncate max-w-[82px]">${escapeHtml(p.name)}</span>
+          </button>
+        `).join('');
+      }
+      const cur = getActiveProject();
+      if (bar && barLabel) {
+        if (cur && cur.id !== 'all') {
+          bar.classList.remove('hidden');
+          bar.classList.add('flex');
+          barLabel.textContent = `${cur.icon || '📁'} Proje: ${cur.name}${cur.instruction ? ' · Özel talimat aktif' : ''}`;
+        } else {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+        }
+      }
+    }
+
+    function selectProject(projectId) {
+      activeProjectId = projectId || 'all';
+      saveProjects();
+      renderProjectsStrip();
+      renderThreadsSidebar();
+    }
+
+    function openProjectModal() {
+      const m = document.getElementById('projectModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      document.getElementById('newProjectName')?.focus();
+    }
+
+    function closeProjectModal() {
+      const m = document.getElementById('projectModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function saveNewProject() {
+      const name = (document.getElementById('newProjectName')?.value || '').trim();
+      const icon = (document.getElementById('newProjectIcon')?.value || '📂').trim() || '📂';
+      const instruction = (document.getElementById('newProjectInstruction')?.value || '').trim();
+      if (!name) { showToast('⚠️ Proje adı girin'); return; }
+      const newProj = { id: 'proj-' + Date.now(), name: name.slice(0, 32), icon: icon.slice(0, 4), instruction };
+      projectsList = [...projectsList, newProj];
+      activeProjectId = newProj.id;
+      saveProjects();
+      document.getElementById('newProjectName').value = '';
+      document.getElementById('newProjectInstruction').value = '';
+      closeProjectModal();
+      renderProjectsStrip();
+      renderThreadsSidebar();
+      showToast(`📁 "${newProj.name}" projesi oluşturuldu`);
+    }
+
+    /* ==================== PERSISTENT LOCAL MEMORY (ChatGPT Memory) ==================== */
+    let localMemoryItems = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('synax_local_memory_v1') || '[]');
+        return Array.isArray(saved) ? saved : [];
+      } catch (_) { return []; }
+    })();
+
+    function saveLocalMemories() {
+      try { localStorage.setItem('synax_local_memory_v1', JSON.stringify(localMemoryItems)); } catch (_) {}
+      updateLocalMemoryBadge();
+    }
+
+    function updateLocalMemoryBadge() {
+      const badge = document.getElementById('localMemoryCountBadge');
+      if (!badge) return;
+      const activeCount = localMemoryItems.filter(m => m && m.enabled !== false).length;
+      badge.textContent = String(activeCount);
+    }
+
+    function renderLocalMemoryList() {
+      const list = document.getElementById('localMemoryList');
+      if (!list) return;
+      if (!localMemoryItems.length) {
+        list.innerHTML = `<div class="sx-muted text-xs py-4 text-center">Henüz kalıcı bellek maddesi yok. Yukarıdan eklediğiniz tercihler tüm sohbetlerde hatırlanır.</div>`;
+        return;
+      }
+      list.innerHTML = localMemoryItems.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl sx-card">
+          <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleLocalMemoryItem(${idx})" class="accent-[var(--accent)]" />
+            <span class="${item.enabled !== false ? 'sx-ink' : 'sx-muted line-through'} break-words">${escapeHtml(item.text)}</span>
+          </label>
+          <button type="button" onclick="deleteLocalMemoryItem(${idx})" class="sx-muted hover:text-rose-500 text-xs shrink-0 px-1" title="Sil">🗑️</button>
+        </div>
+      `).join('');
+    }
+
+    function openLocalMemoryModal() {
+      renderLocalMemoryList();
+      const m = document.getElementById('localMemoryModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      document.getElementById('localMemoryInput')?.focus();
+    }
+
+    function closeLocalMemoryModal() {
+      const m = document.getElementById('localMemoryModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function addLocalMemoryItem() {
+      const inp = document.getElementById('localMemoryInput');
+      const text = (inp?.value || '').trim();
+      if (!text) return;
+      localMemoryItems = [{ id: 'mem-' + Date.now(), text: text.slice(0, 280), enabled: true }, ...localMemoryItems].slice(0, 30);
+      inp.value = '';
+      saveLocalMemories();
+      renderLocalMemoryList();
+      showToast('🧠 Kalıcı belleğe eklendi');
+    }
+
+    function toggleLocalMemoryItem(idx) {
+      localMemoryItems = localMemoryItems.map((m, i) => i === idx ? { ...m, enabled: m.enabled === false } : m);
+      saveLocalMemories();
+      renderLocalMemoryList();
+    }
+
+    function deleteLocalMemoryItem(idx) {
+      localMemoryItems = localMemoryItems.filter((_, i) => i !== idx);
+      saveLocalMemories();
+      renderLocalMemoryList();
+    }
+
+    function buildCombinedSystemPrompt(basePrompt = '') {
+      const parts = [];
+      const proj = getActiveProject();
+      if (proj && proj.id !== 'all' && proj.instruction) {
+        parts.push(`[AKTİF PROJE: ${proj.name}]\n${proj.instruction}`);
+      }
+      const activeMems = localMemoryItems.filter(m => m && m.enabled !== false && m.text).map(m => `- ${m.text}`);
+      if (activeMems.length) {
+        parts.push(`[KULLANICI KALICI BELLEĞİ]\n${activeMems.join('\n')}`);
+      }
+      if (basePrompt && basePrompt.trim()) {
+        parts.push(basePrompt.trim());
+      }
+      return parts.join('\n\n');
     }
 
     let cloudSyncTimer = null;
@@ -2006,7 +2491,8 @@
     }
 
     function createNewChatThread() {
-      const t = { id: 'th-' + Date.now(), title: 'Yeni Sohbet', messages: [], updatedAt: Date.now() };
+      const projId = activeProjectId && activeProjectId !== 'all' ? activeProjectId : 'all';
+      const t = { id: 'th-' + Date.now(), title: 'Yeni Sohbet', projectId: projId, messages: [], updatedAt: Date.now() };
       threads.unshift(t);
       activeThreadId = t.id;
       saveThreads();
@@ -2034,26 +2520,30 @@
       const box = document.getElementById('threadsListBox');
       const q = (document.getElementById('threadSearchInput')?.value || '').trim().toLowerCase();
       const sorted = [...threads].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updatedAt || 0) - (a.updatedAt || 0));
-      const filtered = q
-        ? sorted.filter(t => (t.title || '').toLowerCase().includes(q) || (t.messages || []).some(m => (m.content || '').toLowerCase().includes(q)))
+      const byProject = (activeProjectId && activeProjectId !== 'all')
+        ? sorted.filter(t => t.projectId === activeProjectId)
         : sorted;
+      const filtered = q
+        ? byProject.filter(t => (t.title || '').toLowerCase().includes(q) || (t.messages || []).some(m => (m.content || '').toLowerCase().includes(q)))
+        : byProject;
       if (filtered.length === 0) {
-        box.innerHTML = `<div class="text-slate-500 text-xs px-2 py-3">${q ? 'Eşleşen sohbet bulunamadı.' : 'Henüz kayıtlı sohbet yok.'}</div>`;
+        box.innerHTML = `<div class="sx-muted text-xs px-2 py-3">${q ? 'Eşleşen sohbet bulunamadı.' : (activeProjectId !== 'all' ? 'Bu projede henüz sohbet yok. Yeni Sohbet başlatın.' : 'Henüz kayıtlı sohbet yok.')}</div>`;
         return;
       }
       box.innerHTML = filtered.map(t => {
         const msgCount = (t.messages || []).length;
+        const proj = t.projectId && t.projectId !== 'all' ? projectsList.find(p => p.id === t.projectId) : null;
         return `
-        <div onclick="selectThread('${t.id}')" class="cursor-pointer w-full text-left px-2.5 py-2 rounded-xl transition flex items-center justify-between gap-1 group ${t.id === activeThreadId ? 'bg-[#161f33] text-white font-semibold border border-cyan-500/35 shadow-sm' : 'text-slate-400 hover:bg-slate-900/90 hover:text-slate-200 border border-transparent'}">
+        <div onclick="selectThread('${t.id}')" class="cursor-pointer w-full text-left px-2.5 py-2 rounded-xl transition flex items-center justify-between gap-1 group ${t.id === activeThreadId ? 'sx-thread-active' : 'sx-thread-idle'}">
           <div class="truncate pr-1 flex items-center gap-1.5 min-w-0">
-            <span class="shrink-0">${t.pinned ? '📌' : '💬'}</span>
+            <span class="shrink-0">${t.pinned ? '📌' : (proj ? escapeHtml(proj.icon) : '💬')}</span>
             <span class="truncate">${escapeHtml(t.title || 'Yeni Sohbet')}</span>
           </div>
           <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
-            <span class="group-hover:hidden text-[10px] font-mono text-slate-500 px-1">${msgCount > 0 ? msgCount : ''}</span>
-            <button onclick="togglePinThread('${t.id}')" class="hidden group-hover:inline-block p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-amber-300 text-[10px]" title="Sabitle">📌</button>
-            <button onclick="renameThread('${t.id}')" class="hidden group-hover:inline-block p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 text-[10px]" title="Yeniden Adlandır">✏️</button>
-            <button onclick="deleteThread('${t.id}')" class="hidden group-hover:inline-block p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 text-[10px]" title="Sohbeti Sil">🗑️</button>
+            <span class="group-hover:hidden text-[10px] font-mono sx-muted px-1">${msgCount > 0 ? msgCount : ''}</span>
+            <button onclick="togglePinThread('${t.id}')" class="hidden group-hover:inline-block p-1 rounded hover:bg-[var(--soft)] sx-muted hover:sx-accent text-[10px]" title="Sabitle">📌</button>
+            <button onclick="renameThread('${t.id}')" class="hidden group-hover:inline-block p-1 rounded hover:bg-[var(--soft)] sx-muted hover:sx-accent text-[10px]" title="Yeniden Adlandır">✏️</button>
+            <button onclick="deleteThread('${t.id}')" class="hidden group-hover:inline-block p-1 rounded hover:bg-[var(--soft)] sx-muted hover:text-rose-500 text-[10px]" title="Sohbeti Sil">🗑️</button>
           </div>
         </div>
       `;
@@ -2424,7 +2914,7 @@
       deepThinkEnabled = !deepThinkEnabled;
       const btn = document.getElementById('pillDeepThink');
       btn.className = deepThinkEnabled
-        ? 'px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold border transition flex items-center gap-1 bg-purple-500/15 text-purple-300 border-purple-500/40 shrink-0 whitespace-nowrap'
+        ? 'sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap'
         : 'sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap';
     }
 
@@ -2433,7 +2923,7 @@
       const btn = document.getElementById('pillWebRag');
       const modeSel = document.getElementById('webSearchModeSelect');
       btn.className = webRagEnabled
-        ? 'px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold border transition flex items-center gap-1 bg-cyan-500/15 text-cyan-300 border-cyan-500/40 shrink-0 whitespace-nowrap'
+        ? 'sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap'
         : 'sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap';
       if (modeSel) modeSel.style.display = webRagEnabled ? 'inline-block' : 'none';
     }
@@ -2450,9 +2940,9 @@
       return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    function openInCanvas(title, encContent) {
+    function openInCanvas(title, encContent, preferredMode = '') {
       const content = decodeURIComponent(encContent);
-      setArtifact(title, content, true);
+      setArtifact(title, content, true, preferredMode);
     }
 
     function copyCodeBlock(encContent) {
@@ -2489,6 +2979,22 @@
       showToast('✏️ Mesajı düzenleyip tekrar gönderebilirsiniz');
     }
 
+    function extractPrimaryArtifact(mdText) {
+      const m = (mdText || '').match(/```(html|svg|mermaid|jsx|tsx|python|javascript|css|sql)\n([\s\S]{80,}?)```/i);
+      if (!m) return null;
+      const lang = (m[1] || 'code').toUpperCase();
+      const body = (m[2] || '').trim();
+      const extMap = { HTML: 'html', SVG: 'svg', MERMAID: 'mmd', PYTHON: 'py', JAVASCRIPT: 'js', TSX: 'tsx', JSX: 'jsx', CSS: 'css', SQL: 'sql' };
+      const isLive = ['HTML', 'SVG', 'MERMAID'].includes(lang);
+      return {
+        lang,
+        title: `SYNAX_Artifact.${extMap[lang] || 'txt'}`,
+        content: body,
+        lines: body.split('\n').length,
+        isLive
+      };
+    }
+
     function formatRichMarkdown(text) {
       const raw = text || '';
       if (window.marked && typeof window.marked.parse === 'function') {
@@ -2500,12 +3006,13 @@
           const enc = encodeURIComponent(codeStr.trim());
           if (cleanLang === 'MERMAID') {
             return `
-              <div class="my-3.5 rounded-xl overflow-hidden border border-cyan-500/30 bg-[#050811] shadow-lg">
-                <div class="px-3.5 py-1.5 bg-[#0c1222] border-b border-slate-800/90 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                  <span class="font-bold text-cyan-300 tracking-wide">📐 CANLI MERMAID DİYAGRAMI</span>
+              <div class="my-3.5 rounded-xl overflow-hidden sx-code-box shadow-sm">
+                <div class="px-3.5 py-1.5 sx-code-header flex items-center justify-between text-[11px] font-mono">
+                  <span class="font-bold sx-accent tracking-wide">📐 CANLI MERMAID DİYAGRAMI</span>
                   <div class="flex items-center gap-3">
-                    <button onclick="copyCodeBlock('${enc}')" class="hover:text-white transition">📋 Kopyala</button>
-                    <button onclick="openInCanvas('SYNAX_Diyagram.mmd', '${enc}')" class="text-amber-300 hover:text-amber-200 transition">✨ Canvas</button>
+                    <button type="button" onclick="copyCodeBlock('${enc}')" class="hover:sx-ink transition">📋 Kopyala</button>
+                    <button type="button" onclick="openInCanvas('SYNAX_Diyagram.mmd', '${enc}', 'preview')" class="sx-accent font-semibold hover:underline transition">👁️ Canlı Önizle</button>
+                    <button type="button" onclick="openInCanvas('SYNAX_Diyagram.mmd', '${enc}', 'edit')" class="sx-accent hover:underline transition">✏️ Düzenle</button>
                   </div>
                 </div>
                 <div class="sx-mermaid-wrap"><div class="mermaid">${escapeHtml(codeStr.trim())}</div></div>
@@ -2520,13 +3027,16 @@
                 : hljs.highlightAuto(codeStr.trim()).value;
             } catch (e) {}
           }
+          const isPreviewable = cleanLang === 'HTML' || cleanLang === 'SVG';
+          const ext = cleanLang === 'HTML' ? '.html' : (cleanLang === 'SVG' ? '.svg' : '');
           return `
-            <div class="my-3.5 rounded-xl overflow-hidden border border-slate-800/90 bg-[#050811] shadow-lg">
-              <div class="px-3.5 py-1.5 bg-[#0c1222] border-b border-slate-800/90 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span class="font-bold text-cyan-300 tracking-wide">${escapeHtml(cleanLang)}</span>
+            <div class="my-3.5 rounded-xl overflow-hidden sx-code-box shadow-sm">
+              <div class="px-3.5 py-1.5 sx-code-header flex items-center justify-between text-[11px] font-mono">
+                <span class="font-bold sx-accent tracking-wide">${escapeHtml(cleanLang)}</span>
                 <div class="flex items-center gap-3">
-                  <button onclick="copyCodeBlock('${enc}')" class="hover:text-white transition">📋 Kopyala</button>
-                  <button onclick="openInCanvas('SYNAX_${escapeHtml(cleanLang)}_Kodu', '${enc}')" class="text-amber-300 hover:text-amber-200 transition">✨ Canvas</button>
+                  <button type="button" onclick="copyCodeBlock('${enc}')" class="hover:sx-ink transition">📋 Kopyala</button>
+                  ${isPreviewable ? `<button type="button" onclick="openInCanvas('SYNAX_${escapeHtml(cleanLang)}${ext}', '${enc}', 'preview')" class="sx-accent font-bold hover:underline transition">👁️ Canlı Önizle</button>` : ''}
+                  <button type="button" onclick="openInCanvas('SYNAX_${escapeHtml(cleanLang)}${ext}', '${enc}', 'edit')" class="sx-accent hover:underline transition">✏️ Canvas</button>
                 </div>
               </div>
               <pre class="p-3.5 overflow-x-auto"><code class="hljs">${highlighted}</code></pre>
@@ -2535,7 +3045,7 @@
         };
         marked.setOptions({ gfm: true, breaks: true, renderer });
         let html = marked.parse(raw);
-        html = html.replace(/\[(\d+)\]/g, '<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded text-[10px] font-mono font-black mx-0.5">[$1]</span>');
+        html = html.replace(/\[(\d+)\]/g, '<span class="bg-[var(--soft)] sx-accent border border-[var(--accent)]/35 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold mx-0.5">[$1]</span>');
         return `<div class="prose-msg select-text">${html}</div>`;
       }
       return `<div class="prose-msg select-text"><p>${escapeHtml(raw).replace(/\n/g, '<br/>')}</p></div>`;
@@ -2584,6 +3094,44 @@
       }
     }
 
+    function switchMessageVersion(msgIdx, delta) {
+      const t = getActiveThread();
+      const m = t.messages[msgIdx];
+      if (!m || !Array.isArray(m.versions) || m.versions.length < 2) return;
+      const cur = typeof m.activeVersion === 'number' ? m.activeVersion : (m.versions.length - 1);
+      const next = (cur + delta + m.versions.length) % m.versions.length;
+      const snap = m.versions[next];
+      m.activeVersion = next;
+      m.content = snap.content;
+      m.model = snap.model || m.model;
+      m.sources = snap.sources || [];
+      m.thinking = snap.thinking || [];
+      m.follow_ups = snap.follow_ups || [];
+      m.activated_skills = snap.activated_skills || [];
+      m.latency_ms = snap.latency_ms ?? null;
+      saveThreads();
+      renderActiveThreadMessages();
+    }
+
+    function forkThreadFromMessage(msgIdx) {
+      const t = getActiveThread();
+      if (!t.messages || !t.messages[msgIdx]) return;
+      const clonedMsgs = JSON.parse(JSON.stringify(t.messages.slice(0, msgIdx + 1)));
+      const branched = {
+        id: 'th-' + Date.now(),
+        title: `🌿 ${(t.title || 'Sohbet').replace(/^🌿\s*/, '').slice(0, 42)}`,
+        projectId: t.projectId || 'all',
+        messages: clonedMsgs,
+        updatedAt: Date.now()
+      };
+      threads.unshift(branched);
+      activeThreadId = branched.id;
+      saveThreads();
+      renderThreadsSidebar();
+      renderActiveThreadMessages();
+      showToast('🌿 Sohbet bu noktadan dallandırıldı');
+    }
+
     function renderActiveThreadMessages() {
       const t = getActiveThread();
       const hero = document.getElementById('emptyHeroState');
@@ -2597,10 +3145,10 @@
       list.innerHTML = t.messages.map((m, idx) => {
         if (m.role === 'user') {
           const attHtml = m.attachment ? `
-            <div class="mb-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/35 text-xs font-mono text-cyan-200">
+            <div class="mb-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl sx-paper text-xs font-mono sx-accent">
               <span>${escapeHtml(m.attachment.icon || '📎')}</span>
               <span class="font-bold truncate max-w-[240px]">${escapeHtml(m.attachment.name)}</span>
-              <span class="text-[10px] text-cyan-300/80">${m.attachment.pages ? `${m.attachment.pages} syf · ` : ''}${m.attachment.kb} KB</span>
+              <span class="text-[10px] sx-muted">${m.attachment.pages ? `${m.attachment.pages} syf · ` : ''}${m.attachment.kb} KB</span>
             </div>
           ` : '';
           const visibleUserText = (typeof m.displayContent === 'string' && m.displayContent.trim()) ? m.displayContent : m.content;
@@ -2627,7 +3175,7 @@
                       <div class="flex items-center justify-between text-[10px] font-mono sx-accent font-bold">
                         <span>[${s.index || 1}] ${escapeHtml(s.badge || 'WEB')}</span><span>↗</span>
                       </div>
-                      <div class="text-xs font-bold truncate mt-0.5">${escapeHtml(s.title)}</div>
+                      <div class="text-xs font-bold truncate mt-0.5 sx-ink">${escapeHtml(s.title)}</div>
                       <div class="text-[10px] sx-muted truncate">${escapeHtml(s.source)}</div>
                     </a>
                   `).join('')}
@@ -2637,10 +3185,11 @@
           }
           let thinkHtml = '';
           if (m.thinking && m.thinking.length > 0) {
+            const thinkDur = (typeof m.latency_ms === 'number' && m.latency_ms > 0) ? ` · ${(m.latency_ms / 1000).toFixed(1)} sn` : '';
             thinkHtml = `
-              <details class="mb-2.5 sx-paper rounded-xl px-3 py-1.5 text-xs">
-                <summary class="cursor-pointer font-mono text-[11px] font-semibold sx-accent">✳ Düşünme Süreci (${m.thinking.length} adım)</summary>
-                <div class="mt-2 space-y-1 sx-muted font-mono text-[11px] pl-2 border-l-2 border-[var(--accent)]/40">
+              <details class="mb-2.5 sx-paper rounded-xl px-3 py-2 text-xs">
+                <summary class="cursor-pointer font-mono text-[11px] font-semibold sx-accent">🧠 DeepThink Muhakeme Zinciri (${m.thinking.length} adım${thinkDur})</summary>
+                <div class="mt-2 space-y-1 sx-muted font-mono text-[11px] pl-2.5 border-l-2 border-[var(--accent)]/40">
                   ${m.thinking.map(st => `<div>${escapeHtml(st)}</div>`).join('')}
                 </div>
               </details>
@@ -2648,21 +3197,43 @@
           }
           const encFull = encodeURIComponent(m.content || '');
           const cleanModelLabel = (m.model || 'Synax').replace(/\(openai\/.*?\)|\(qwen\/.*?\)|\(llama.*?\)/gi, '').trim();
+          const detectedArt = extractPrimaryArtifact(m.content || '');
+          const artifactCardHtml = detectedArt ? `
+            <div class="mt-3 sx-artifact-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-[var(--accent)] text-white dark:text-slate-950 flex items-center justify-center text-sm font-bold shrink-0">◫</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold sx-ink truncate">${escapeHtml(detectedArt.title)}</div>
+                  <div class="text-[10px] font-mono sx-muted">${escapeHtml(detectedArt.lang)} · ${detectedArt.lines} satır · ${detectedArt.isLive ? 'Canlı önizlenebilir Artifact' : 'Düzenlenebilir kod'}</div>
+                </div>
+              </div>
+              <button type="button" onclick="openInCanvas('${escapeHtml(detectedArt.title)}', '${encodeURIComponent(detectedArt.content)}', '${detectedArt.isLive ? 'preview' : 'edit'}')" class="sx-btn-primary px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">
+                ${detectedArt.isLive ? '👁️ Canlı Aç' : '✏️ Canvas'}
+              </button>
+            </div>
+          ` : '';
           let followUpsHtml = '';
           if (Array.isArray(m.follow_ups) && m.follow_ups.length > 0) {
             followUpsHtml = `
               <div class="mt-3 flex flex-wrap gap-1.5">
                 ${m.follow_ups.slice(0, 3).map(fu => `
-                  <button type="button" onclick="sendStarterPrompt(decodeURIComponent('${encodeURIComponent(fu)}'))" class="px-2.5 py-1 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-[11px] text-cyan-200 transition text-left">↳ ${escapeHtml(fu)}</button>
+                  <button type="button" onclick="sendStarterPrompt(decodeURIComponent('${encodeURIComponent(fu)}'))" class="sx-btn-outline px-2.5 py-1 rounded-full text-[11px] transition text-left">↳ ${escapeHtml(fu)}</button>
                 `).join('')}
               </div>
             `;
           }
           const latencyTag = (typeof m.latency_ms === 'number' && m.latency_ms > 0)
-            ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-slate-400">⚡ ${(m.latency_ms / 1000).toFixed(1)}s</span>`
+            ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--sidebar)] border border-[var(--line)] sx-muted">⚡ ${(m.latency_ms / 1000).toFixed(1)}s</span>`
             : '';
           const skillsTag = (Array.isArray(m.activated_skills) && m.activated_skills.length > 0)
-            ? m.activated_skills.map(sk => `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">✦ ${escapeHtml(sk)}</span>`).join('')
+            ? m.activated_skills.map(sk => `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] border border-[var(--accent)]/30 sx-accent">✦ ${escapeHtml(sk)}</span>`).join('')
+            : '';
+          const versionNavHtml = (Array.isArray(m.versions) && m.versions.length > 1)
+            ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md sx-paper text-[10px] font-mono">
+                 <button type="button" onclick="switchMessageVersion(${idx}, -1)" class="hover:sx-accent font-bold px-0.5" title="Önceki Sürüm">‹</button>
+                 <span>${(typeof m.activeVersion === 'number' ? m.activeVersion : m.versions.length - 1) + 1}/${m.versions.length}</span>
+                 <button type="button" onclick="switchMessageVersion(${idx}, 1)" class="hover:sx-accent font-bold px-0.5" title="Sonraki Sürüm">›</button>
+               </span>`
             : '';
           return `
             <div class="py-1 msg-enter">
@@ -2674,13 +3245,16 @@
               </div>
               ${thinkHtml}
               ${formatRichMarkdown(m.content)}
+              ${artifactCardHtml}
               ${sourcesHtml}
               ${followUpsHtml}
               <div class="mt-3 pt-2 border-t border-[var(--line)] flex items-center gap-2 sm:gap-3 text-[11px] sx-muted font-mono flex-wrap">
+                ${versionNavHtml}
                 <button onclick="copyCodeBlock('${encFull}')" class="hover:text-[var(--accent)] transition">📋 Kopyala</button>
                 <button onclick="speakTextAloud('${encFull}')" class="hover:text-[var(--accent)] transition">🔊 Dinle</button>
-                <button onclick="openInCanvas('SYNAX_Yaniti_${idx}', '${encFull}')" class="hover:text-[var(--accent)] transition">◫ Çalışma alanı</button>
-                <button onclick="regenerateResponse(${idx})" class="hover:text-[var(--accent)] transition">🔄</button>
+                <button onclick="openInCanvas('SYNAX_Yaniti_${idx}.md', '${encFull}', 'edit')" class="hover:text-[var(--accent)] transition">◫ Canvas</button>
+                <button onclick="regenerateResponse(${idx})" class="hover:text-[var(--accent)] transition" title="Yeni sürüm üret (önceki korunur)">🔄 Yeniden Üret</button>
+                <button onclick="forkThreadFromMessage(${idx})" class="hover:text-[var(--accent)] transition" title="Bu noktadan yeni sohbet dalı aç">🌿 Dallandır</button>
                 <span class="opacity-40">|</span>
                 <button onclick="exportMessageByIdx(${idx}, 'pdf')" class="sx-btn-outline px-1.5 py-0.5 rounded text-[10px]">.pdf</button>
                 <button onclick="exportMessageByIdx(${idx}, 'docx')" class="sx-btn-outline px-1.5 py-0.5 rounded text-[10px]">.docx</button>
@@ -2704,9 +3278,24 @@
       submitChatMessage();
     }
 
+    let pendingRegenerateTarget = null;
     async function regenerateResponse(aiIdx) {
       const t = getActiveThread();
       if (aiIdx > 0 && t.messages[aiIdx - 1] && t.messages[aiIdx - 1].role === 'user') {
+        const prevAi = t.messages[aiIdx];
+        const existingVersions = Array.isArray(prevAi.versions) && prevAi.versions.length
+          ? [...prevAi.versions]
+          : [{
+              content: prevAi.content,
+              model: prevAi.model,
+              sources: prevAi.sources || [],
+              thinking: prevAi.thinking || [],
+              follow_ups: prevAi.follow_ups || [],
+              activated_skills: prevAi.activated_skills || [],
+              latency_ms: prevAi.latency_ms ?? null,
+              createdAt: Date.now()
+            }];
+        pendingRegenerateTarget = { threadId: t.id, versions: existingVersions };
         const userPrompt = t.messages[aiIdx - 1].content;
         t.messages = t.messages.slice(0, aiIdx - 1);
         saveThreads();
@@ -2826,22 +3415,43 @@
       const selectedModelName = selEl.options[selEl.selectedIndex].text.split('(')[0].trim();
 
       loadingDiv.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 via-emerald-400 to-cyan-500 p-[1.5px] shrink-0">
-          <div class="w-full h-full bg-[#07090f] rounded-[10px] flex items-center justify-center font-black text-xs text-amber-300">SX</div>
-        </div>
-        <div class="bg-[#0f1524] border border-cyan-500/25 rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs text-slate-300 shadow-lg">
-          <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
-          <span class="font-medium text-slate-300">${deepThinkEnabled ? 'Derin muhakeme yürütülüyor…' : 'SYNAX 7.0 düşünüyor…'}</span>
+        <div class="w-8 h-8 rounded-xl bg-[var(--accent)] text-white dark:text-slate-950 flex items-center justify-center font-black text-xs shrink-0 shadow-sm">SX</div>
+        <div class="sx-paper rounded-2xl px-4 py-3 space-y-2 text-xs shadow-sm max-w-md w-full">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+              <span class="font-semibold sx-ink">${deepThinkEnabled ? '🧠 DeepThink muhakemesi sürüyor…' : 'SYNAX yanıt hazırlıyor…'}</span>
+            </div>
+            <span id="liveElapsedTimer" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-bold">0.0s</span>
+          </div>
+          <div id="liveAgentSteps" class="space-y-1 text-[11px] font-mono sx-muted pl-2 border-l-2 border-[var(--accent)]/40">
+            <div class="sx-accent">✓ 1. Bağlam, proje ve kalıcı bellek yüklendi</div>
+            <div id="liveStep2">◌ 2. ${webRagEnabled ? 'Canlı web kaynakları & model sorgulanıyor…' : 'Model çıkarımı yürütülüyor…'}</div>
+            <div id="liveStep3" class="opacity-50">◌ 3. Yanıt, diyagram ve artifact derleniyor</div>
+          </div>
         </div>
       `;
       list.appendChild(loadingDiv);
       const sc = document.getElementById('mainScrollArea');
       sc.scrollTop = sc.scrollHeight;
 
+      const genStartedAt = Date.now();
+      const elapsedInterval = setInterval(() => {
+        const el = document.getElementById('liveElapsedTimer');
+        const secs = ((Date.now() - genStartedAt) / 1000).toFixed(1);
+        if (el) el.textContent = `${secs}s`;
+        if (Date.now() - genStartedAt > 1800) {
+          const s2 = document.getElementById('liveStep2');
+          const s3 = document.getElementById('liveStep3');
+          if (s2) { s2.textContent = '✓ 2. Model yanıtı alınıyor'; s2.className = 'sx-accent'; }
+          if (s3) { s3.className = 'sx-ink'; }
+        }
+      }, 200);
+
       const agentId = document.getElementById('agentPersonaSelect').value;
       const tempVal = parseFloat(document.getElementById('paramTempSlider').value || '0.35');
       const styleVal = document.getElementById('paramStyleSelect').value || 'standard';
-      const customSysVal = document.getElementById('paramCustomSys').value.trim();
+      const customSysVal = buildCombinedSystemPrompt(document.getElementById('paramCustomSys').value.trim());
       const searchModeVal = document.getElementById('webSearchModeSelect') ? document.getElementById('webSearchModeSelect').value : 'all';
       const historyPayload = t.messages.map(m => ({ role: m.role, content: m.content }));
 
@@ -2870,6 +3480,7 @@
           : error.message;
       } finally {
         clearTimeout(requestTimer);
+        clearInterval(elapsedInterval);
       }
       // A cancelled older request must not clear or overwrite a newer conversation request.
       if (activeAbortController !== requestController) return;
@@ -2898,18 +3509,36 @@
       const lb = document.getElementById('liveTypingBubble');
       if (lb) lb.remove();
 
+      const regenTarget = pendingRegenerateTarget;
+      pendingRegenerateTarget = null;
+
       if (successData) {
-        t.messages.push({
-          role: 'assistant',
+        const newSnap = {
           content: successData.reply,
           model: successData.model_label || selectedModelName,
           sources: successData.sources || [],
-          engines: successData.search_engines_used || [],
           thinking: successData.thinking_steps || [],
           follow_ups: successData.follow_ups || [],
           activated_skills: successData.activated_skills || [],
-          latency_ms: (successData.timing_ms && successData.timing_ms.total) ? successData.timing_ms.total : null
-        });
+          latency_ms: (successData.timing_ms && successData.timing_ms.total) ? successData.timing_ms.total : (Date.now() - genStartedAt),
+          createdAt: Date.now()
+        };
+        const msgObj = {
+          role: 'assistant',
+          content: newSnap.content,
+          model: newSnap.model,
+          sources: newSnap.sources,
+          engines: successData.search_engines_used || [],
+          thinking: newSnap.thinking,
+          follow_ups: newSnap.follow_ups,
+          activated_skills: newSnap.activated_skills,
+          latency_ms: newSnap.latency_ms
+        };
+        if (regenTarget && regenTarget.threadId === t.id && Array.isArray(regenTarget.versions)) {
+          msgObj.versions = [...regenTarget.versions, newSnap];
+          msgObj.activeVersion = msgObj.versions.length - 1;
+        }
+        t.messages.push(msgObj);
         saveThreads();
         renderActiveThreadMessages();
 
@@ -2927,12 +3556,18 @@
       }
     }
 
-    function setArtifact(title, content, openDrawer = false) {
+    function setArtifact(title, content, openDrawer = false, preferredMode = '') {
       currentArtifactTitle = title || 'SYNAX_Artifact.md';
       currentArtifactContent = content || '';
-      document.getElementById('artifactSubLabel').textContent = currentArtifactTitle;
-      document.getElementById('artifactCanvasBody').textContent = currentArtifactContent;
-      setCanvasViewMode('code');
+      const sub = document.getElementById('artifactSubLabel');
+      const body = document.getElementById('artifactCanvasBody');
+      const ed = document.getElementById('artifactCanvasEditor');
+      if (sub) sub.textContent = currentArtifactTitle;
+      if (body) body.textContent = currentArtifactContent;
+      if (ed) ed.value = currentArtifactContent;
+      const artType = detectArtifactType(currentArtifactContent, currentArtifactTitle);
+      const initialMode = preferredMode || ((artType === 'HTML' || artType === 'SVG' || artType === 'MERMAID') ? 'preview' : 'edit');
+      setCanvasViewMode(initialMode);
       if (openDrawer) {
         toggleCanvasDrawer(true);
       }
@@ -2992,17 +3627,20 @@
       const bA = document.getElementById('btnModeAdvanced');
       if (bS && bA) {
         if (m === 'simple') {
-          bS.className = 'px-2.5 py-1 rounded-[9px] bg-cyan-500 text-slate-950 transition';
-          bA.className = 'px-2.5 py-1 rounded-[9px] text-slate-400 hover:text-white transition';
+          bS.className = 'px-2.5 py-1 rounded-[9px] sx-btn-primary transition';
+          bA.className = 'px-2.5 py-1 rounded-[9px] sx-muted hover:sx-ink transition';
         } else {
-          bA.className = 'px-2.5 py-1 rounded-[9px] bg-cyan-500 text-slate-950 transition';
-          bS.className = 'px-2.5 py-1 rounded-[9px] text-slate-400 hover:text-white transition';
+          bA.className = 'px-2.5 py-1 rounded-[9px] sx-btn-primary transition';
+          bS.className = 'px-2.5 py-1 rounded-[9px] sx-muted hover:sx-ink transition';
         }
       }
       if (notify) showToast(m === 'simple' ? '✨ Basit Mod — Sade sohbet görünümü' : '⚡ Gelişmiş Mod — 602 yetkinlik ve profesyonel araçlar açık');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      syncThemeUi();
+      renderProjectsStrip();
+      updateLocalMemoryBadge();
       const savedMode = (() => { try { return localStorage.getItem('synax_ui_mode') || 'simple'; } catch (_) { return 'simple'; } })();
       setChatUiMode(savedMode, false);
       renderSkillsAccordion();
@@ -3059,10 +3697,12 @@
           closeCortexModal();
           closeTechInfoModal();
           closeModelSettingsModal();
+          closeLocalMemoryModal();
+          closeProjectModal();
         }
       });
 
-      // Drag & Drop File Upload directly onto Composer Box
+      // Drag & Drop Multi-File Upload directly onto Composer Box
       const cBox = document.getElementById('composerBox');
       if (cBox) {
         ['dragenter', 'dragover'].forEach(evName => {
@@ -3072,10 +3712,9 @@
           cBox.addEventListener(evName, (ev) => { ev.preventDefault(); cBox.classList.remove('drag-over-active'); });
         });
         cBox.addEventListener('drop', (ev) => {
-          const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
-          if (f) {
-            handleFileUpload({ target: { files: [f] } });
-            showToast(`📎 ${f.name} sohbete eklendi`);
+          const files = Array.from((ev.dataTransfer && ev.dataTransfer.files) || []);
+          if (files.length) {
+            handleFileUpload({ target: { files } });
           }
         });
       }

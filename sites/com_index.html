@@ -1,125 +1,132 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SynaxCode — Düşünceden çalışan sisteme.</title>
-  <meta name="description" content="SynaxCode — Araştırma, çoklu uzman ajanlar, canlı diyagramlar ve donanım seviyesinde kodlama için bütünleşik yapay zekâ ekosistemi." />
+  <title>SynaxCode — Canlı Sohbet ve Bütünleşik Yapay Zekâ Ekosistemi</title>
+  <meta name="description" content="SynaxCode — Ana sayfadan anında canlı sohbet, çoklu uzman ajanlar, araştırma, canlı diyagramlar ve donanım seviyesinde kodlama." />
   <link rel="icon" type="image/png" href="sx_hex_emblem.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
-      --bg: #04070e;
-      --surface: #080f1d;
-      --surface-2: #0d1629;
-      --line: rgba(148, 163, 184, 0.14);
-      --line-hover: rgba(56, 189, 248, 0.48);
-      --ink: #f8fafc;
+      --bg: #F7F9FA;
+      --surface: #FFFFFF;
+      --surface-2: #EDF2F4;
+      --line: #E2E9EC;
+      --line-hover: #087F83;
+      --ink: #18323D;
+      --muted: #697D86;
+      --accent: #087F83;
+      --soft: #E8F4F3;
+      --topbar: rgba(247, 249, 250, 0.92);
+      --shadow: 0 12px 36px rgba(24, 50, 61, 0.07);
+      --user-bubble: #E8F4F3;
+    }
+    html.dark {
+      --bg: #050912;
+      --surface: #0c1424;
+      --surface-2: #080f1d;
+      --line: rgba(148, 163, 184, 0.16);
+      --line-hover: #38bdf8;
+      --ink: #f1f5f9;
       --muted: #94a3b8;
-      --cyan: #38bdf8;
-      --emerald: #34d399;
+      --accent: #38bdf8;
+      --soft: rgba(56, 189, 248, 0.14);
+      --topbar: rgba(5, 9, 18, 0.88);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      --user-bubble: #182238;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background:
-        radial-gradient(ellipse 80% 45% at 50% -8%, rgba(14, 165, 233, 0.16) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 35% at 85% 18%, rgba(139, 92, 246, 0.10) 0%, transparent 60%),
-        var(--bg);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background:
+        radial-gradient(ellipse 80% 40% at 50% -10%, rgba(14, 165, 233, 0.15) 0%, transparent 65%),
+        var(--bg);
     }
     a { color: inherit; text-decoration: none; }
-    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
 
     /* =====================================================================
-       1. TOP GLASS NAVIGATION
+       1. COMPACT STICKY TOP NAVIGATION
        ===================================================================== */
     .nav {
       position: sticky;
       top: 0;
       z-index: 60;
-      height: 64px;
-      background: rgba(4, 7, 14, 0.82);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      height: 58px;
+      background: var(--topbar);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--line);
     }
     .nav-inner {
-      max-width: 1200px;
+      max-width: 1120px;
       height: 100%;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
     }
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-family: 'Manrope', sans-serif;
       font-weight: 800;
-      font-size: 18px;
+      font-size: 16.5px;
       letter-spacing: -0.03em;
       flex-shrink: 0;
     }
     .brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, #f59e0b, #34d399, #38bdf8);
-      padding: 1.5px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
       display: inline-flex;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
-    }
-    .brand-mark-inner {
-      width: 100%;
-      height: 100%;
-      border-radius: 7.5px;
-      background: #050912;
-      display: flex;
       align-items: center;
       justify-content: center;
       font-size: 11px;
-      font-weight: 900;
-      color: #fde68a;
+      font-weight: 800;
       font-family: 'JetBrains Mono', monospace;
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    html.dark .brand-mark { color: #050912; }
+    .nav-links { display: flex; align-items: center; gap: 2px; }
     .nav-link {
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 500;
-      color: #cbd5e1;
-      transition: color 0.16s, background 0.16s;
+      color: var(--muted);
+      transition: color 0.15s, background 0.15s;
       white-space: nowrap;
     }
-    .nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
+    .nav-link:hover { color: var(--ink); background: var(--soft); }
+    .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .live-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.10);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      color: #6ee7b7;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--accent);
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       font-weight: 600;
@@ -129,493 +136,493 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #34d399;
-      box-shadow: 0 0 8px #34d399;
+      background: var(--accent);
       animation: pulse 2s infinite;
     }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    /* Brushed Titanium Primary Pill */
-    .btn-titanium {
+    .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 10px 20px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #f8fafc 0%, #dbe4ee 48%, #b3c0d1 100%);
-      color: #050811;
-      font-size: 13.5px;
-      font-weight: 800;
-      letter-spacing: -0.015em;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 #ffffff;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
       cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+      transition: filter 0.15s, transform 0.15s;
       white-space: nowrap;
     }
-    .btn-titanium:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.04);
-      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.25), inset 0 1px 0 #ffffff;
-    }
-    .btn-titanium.sm { padding: 7px 15px; font-size: 12.5px; }
+    html.dark .btn-primary { color: #050912; }
+    .btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
 
-    .btn-glass {
+    .btn-outline {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 10px 16px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.78);
-      color: #e2e8f0;
-      font-size: 13px;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
       font-weight: 600;
-      border: 1px solid rgba(148, 163, 184, 0.26);
+      border: 1px solid var(--line);
       cursor: pointer;
-      transition: border-color 0.16s, background 0.16s, color 0.16s;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
       white-space: nowrap;
     }
-    .btn-glass:hover { border-color: var(--cyan); color: #fff; background: rgba(20, 32, 56, 0.92); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
+    .btn-outline.active { background: var(--soft); border-color: var(--accent); color: var(--accent); }
 
     /* =====================================================================
-       2. MONUMENTAL CENTERED EDITORIAL HERO
+       2. MAIN CONTAINER & CHAT-FIRST WORKSPACE
        ===================================================================== */
     .container {
-      max-width: 1200px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 20px 20px 32px;
     }
-    .hero {
-      padding: 68px 0 36px;
-      text-align: center;
+    .chat-hero-head {
       display: flex;
-      flex-direction: column;
-      align-items: center;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(14, 23, 42, 0.85);
-      border: 1px solid rgba(56, 189, 248, 0.30);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
-      color: #7dd3fc;
-      margin-bottom: 22px;
-    }
-    .hero h1 {
+    .chat-hero-head h1 {
       font-family: 'Manrope', sans-serif;
-      font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
       font-weight: 800;
-      line-height: 1.04;
-      letter-spacing: -0.04em;
-      max-width: 820px;
-      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 70%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 18px;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
     }
-    .hero-sub {
-      font-size: clamp(1rem, 1.45vw, 1.2rem);
+    .chat-hero-head p {
+      font-size: 13.5px;
       color: var(--muted);
-      line-height: 1.55;
-      max-width: 600px;
-      margin-bottom: 30px;
+      margin-top: 4px;
     }
 
-    /* Generous Glass Omnibox */
-    .omnibox {
-      width: 100%;
-      max-width: 680px;
-      background: linear-gradient(180deg, rgba(13, 22, 41, 0.94), rgba(7, 13, 25, 0.98));
-      border: 1px solid rgba(56, 189, 248, 0.34);
+    /* Embedded Live Chat Studio Card */
+    .chat-shell {
+      background: var(--surface);
+      border: 1px solid var(--line);
       border-radius: 20px;
-      padding: 8px 8px 8px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chat-toolbar-left, .chat-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .model-select {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chat-stream {
+      min-height: 250px;
+      max-height: 430px;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chat-empty {
+      margin: auto 0;
+      text-align: center;
+      padding: 14px 8px;
+    }
+    .chat-empty-title {
+      font-family: 'Manrope', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .chat-empty-sub {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 540px;
+      margin: 0 auto 14px;
+      line-height: 1.5;
+    }
+    .starter-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+    }
+    .starter-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .starter-chip:hover { border-color: var(--accent); background: var(--soft); color: var(--accent); }
+
+    .msg-row { display: flex; flex-direction: column; gap: 4px; }
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.ai { align-items: flex-start; }
+    .msg-bubble-user {
+      background: var(--user-bubble);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 16px 16px 4px 16px;
+      max-width: 82%;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .msg-bubble-ai {
+      width: 100%;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+    .msg-bubble-ai p { margin-bottom: 8px; }
+    .msg-bubble-ai pre {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      margin: 8px 0;
+    }
+    .msg-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--accent);
+      font-weight: 600;
       display: flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.04) inset;
-      transition: border-color 0.2s, box-shadow 0.2s;
-      margin-bottom: 20px;
     }
-    .omnibox:focus-within {
-      border-color: var(--cyan);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 0 3px rgba(56, 189, 248, 0.16);
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
     }
-    .omnibox input {
+    .msg-actions button, .msg-actions a {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+    }
+    .msg-actions button:hover, .msg-actions a:hover { color: var(--accent); }
+
+    .chat-composer-wrap {
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .chat-composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 8px 10px 8px 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .chat-composer:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--soft);
+    }
+    .chat-composer textarea {
       flex: 1;
       min-width: 0;
       background: transparent;
       border: none;
-      color: #ffffff;
-      font-size: 14.5px;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.45;
+      resize: none;
       outline: none;
-      padding: 8px 0;
+      max-height: 120px;
     }
-    .omnibox input::placeholder { color: #64748b; }
-
-    /* Balanced 6-App Dock Row */
-    .app-dock {
+    .chat-composer textarea::placeholder { color: var(--muted); }
+    .composer-foot {
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
       gap: 8px;
-      margin-bottom: 42px;
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
     }
-    .dock-chip {
+
+    /* =====================================================================
+       3. COMPACT HORIZONTAL SCROLLABLE STRIPS (BELOW CHAT)
+       ===================================================================== */
+    .strip-section {
+      margin-top: 24px;
+    }
+    .strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .strip-title {
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .strip-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      background: var(--soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .strip-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .scroll-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 7px 14px;
-      border-radius: 12px;
-      background: rgba(13, 22, 41, 0.72);
-      border: 1px solid var(--line);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #cbd5e1;
-      transition: all 0.16s ease;
+      justify-content: center;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
-    .dock-chip:hover {
-      border-color: var(--line-hover);
-      color: #fff;
-      background: rgba(20, 34, 62, 0.92);
-      transform: translateY(-1px);
-    }
-    .dock-chip span.ico { color: var(--cyan); font-size: 13px; }
+    .scroll-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
 
-    /* Seamless Hero Showcase Frame */
-    .hero-stage {
-      width: 100%;
-      max-width: 960px;
-      border-radius: 26px;
-      overflow: hidden;
-      position: relative;
-      border: 1px solid rgba(56, 189, 248, 0.26);
-      background: #04070e;
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8), 0 0 60px rgba(14, 165, 233, 0.12);
-    }
-    .hero-stage img {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      display: block;
-    }
-    .hero-stage::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      box-shadow: inset 0 0 60px 12px rgba(4, 7, 14, 0.75);
-    }
-
-    /* =====================================================================
-       3. SECTION HEADINGS
-       ===================================================================== */
-    .section {
-      padding: 64px 0 0;
-    }
-    .sec-head {
+    .h-strip {
       display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 28px;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 2px 2px 10px;
+      -webkit-overflow-scrolling: touch;
     }
-    .sec-kicker {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--cyan);
-      margin-bottom: 8px;
-      display: block;
-    }
-    .sec-title {
-      font-family: 'Manrope', sans-serif;
-      font-size: clamp(1.65rem, 3vw, 2.35rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: #ffffff;
-    }
-    .sec-desc {
-      font-size: 14px;
-      color: var(--muted);
-      max-width: 420px;
-      line-height: 1.5;
-    }
+    .h-strip::-webkit-scrollbar { height: 5px; }
+    .h-strip::-webkit-scrollbar-track { background: transparent; }
+    .h-strip::-webkit-scrollbar-thumb { background: rgba(105, 125, 134, 0.25); border-radius: 999px; }
+    .h-strip::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
-    /* =====================================================================
-       4. 6 CORE PLATFORMS — SLEEK 3×2 LUXURY BENTO GRID
-       ===================================================================== */
-    .platforms-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
-    .p-card {
-      background: linear-gradient(180deg, rgba(11, 19, 36, 0.92) 0%, rgba(6, 11, 22, 0.98) 100%);
+    /* Compact Platform Thumbnail Card */
+    .mini-card {
+      flex: 0 0 218px;
+      scroll-snap-align: start;
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 22px;
+      border-radius: 14px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .p-card:hover {
-      transform: translateY(-4px);
-      border-color: var(--line-hover);
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.7), 0 0 30px rgba(56, 189, 248, 0.14);
+    .mini-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 24px rgba(8, 127, 131, 0.12);
     }
-    .p-media {
-      position: relative;
+    .mini-thumb {
       width: 100%;
-      aspect-ratio: 16 / 10;
-      background: #04070e;
+      height: 92px;
       overflow: hidden;
+      background: var(--surface-2);
+      position: relative;
     }
-    .p-media img {
+    .mini-thumb img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.45s ease;
+      transition: transform 0.35s ease;
     }
-    .p-card:hover .p-media img { transform: scale(1.04); }
-    .p-media::after {
-      content: "";
+    .mini-card:hover .mini-thumb img { transform: scale(1.05); }
+    .mini-badge {
       position: absolute;
-      inset: auto 0 0 0;
-      height: 54%;
-      background: linear-gradient(to top, #070d1b 0%, rgba(7, 13, 27, 0.35) 55%, transparent 100%);
-      pointer-events: none;
+      left: 8px;
+      bottom: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(5, 9, 18, 0.78);
+      color: #f8fafc;
+      backdrop-filter: blur(6px);
     }
-    .p-body {
-      padding: 18px 20px 20px;
+    .mini-body {
+      padding: 10px 11px 11px;
       display: flex;
       flex-direction: column;
+      gap: 4px;
       flex: 1;
-      gap: 10px;
     }
-    .p-kicker {
+    .mini-title {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .mini-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .mini-foot {
+      margin-top: auto;
+      padding-top: 6px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 10.5px;
+      color: var(--accent);
       font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--cyan);
-    }
-    .p-title {
-      font-family: 'Manrope', sans-serif;
-      font-size: 1.25rem;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      color: #ffffff;
-      line-height: 1.2;
-    }
-    .p-desc {
-      font-size: 13.5px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .p-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 2px;
-    }
-    .p-tag {
-      font-size: 11px;
-      font-weight: 600;
-      color: #cbd5e1;
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      padding: 3px 9px;
-      border-radius: 7px;
-    }
-    .p-foot {
-      margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #e2e8f0;
     }
-    .p-foot .arrow { color: var(--cyan); transition: transform 0.18s ease; }
-    .p-card:hover .p-foot .arrow { transform: translateX(4px); }
 
-    /* =====================================================================
-       5. 4 CORE ENGINES — COMPACT ARCHITECTURAL STRIP
-       ===================================================================== */
-    .engines-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .e-card {
-      background: rgba(9, 15, 29, 0.85);
+    /* Even Smaller Architecture / Gallery Strip Card */
+    .micro-card {
+      flex: 0 0 192px;
+      scroll-snap-align: start;
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 18px;
+      border-radius: 12px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: border-color 0.2s, transform 0.2s;
+      transition: border-color 0.16s, transform 0.16s;
     }
-    .e-card:hover { border-color: var(--line-hover); transform: translateY(-2px); }
-    .e-card img {
+    .micro-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .micro-thumb {
       width: 100%;
-      aspect-ratio: 16 / 9;
+      height: 76px;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+    .micro-thumb img {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
       display: block;
     }
-    .e-body {
-      padding: 14px 16px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .e-title {
+    .micro-body { padding: 8px 10px 10px; }
+    .micro-title {
       font-family: 'Manrope', sans-serif;
-      font-size: 15px;
+      font-size: 12px;
       font-weight: 800;
-      color: #fff;
+      margin-bottom: 3px;
     }
-    .e-desc {
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.48;
-    }
-
-    /* =====================================================================
-       6. DAYLIGHT ARCHITECTURAL FINALE BANNER
-       ===================================================================== */
-    .daylight {
-      margin-top: 64px;
-      border-radius: 28px;
-      background: linear-gradient(135deg, #f4f1ea 0%, #e7e1d4 100%);
-      color: #090d16;
-      padding: 36px 40px;
-      display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      gap: 36px;
-      align-items: center;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
-    }
-    .daylight-kicker {
-      font-family: 'JetBrains Mono', monospace;
+    .micro-desc {
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: #334155;
-      margin-bottom: 10px;
-    }
-    .daylight h2 {
-      font-family: 'Manrope', sans-serif;
-      font-size: clamp(2rem, 3.6vw, 3.1rem);
-      font-weight: 800;
-      line-height: 1.06;
-      letter-spacing: -0.035em;
-      color: #070b14;
-      margin-bottom: 12px;
-    }
-    .daylight p {
-      font-size: 15.5px;
-      color: #334155;
-      line-height: 1.55;
-      margin-bottom: 24px;
-    }
-    .daylight-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .btn-obsidian {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 24px;
-      border-radius: 999px;
-      background: #080d18;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 700;
-      transition: transform 0.16s, background 0.16s;
-    }
-    .btn-obsidian:hover { transform: translateY(-1px); background: #141e33; }
-    .btn-stone {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 20px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.08);
-      border: 1px solid rgba(15, 23, 42, 0.18);
-      color: #0f172a;
-      font-size: 14px;
-      font-weight: 700;
-      transition: background 0.16s;
-    }
-    .btn-stone:hover { background: rgba(15, 23, 42, 0.14); }
-    .daylight-img {
-      border-radius: 20px;
+      color: var(--muted);
+      line-height: 1.38;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      border: 1px solid rgba(15, 23, 42, 0.10);
-      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
     }
-    .daylight-img img { width: 100%; height: auto; display: block; }
 
     /* =====================================================================
-       7. CLEAN FOOTER
+       4. COMPACT FOOTER
        ===================================================================== */
     footer {
-      margin-top: 64px;
+      margin-top: 28px;
       border-top: 1px solid var(--line);
-      padding: 28px 0 40px;
+      padding: 18px 0 26px;
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .foot-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .foot-links {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .foot-links a:hover { color: #fff; }
+    .foot-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .foot-links a:hover { color: var(--accent); }
 
-    /* RESPONSIVE */
-    @media (max-width: 1024px) {
-      .platforms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .engines-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .daylight { grid-template-columns: 1fr; padding: 28px 24px; }
+    @media (max-width: 900px) {
       .nav-links { display: none; }
     }
     @media (max-width: 640px) {
-      .container, .nav-inner { padding: 0 16px; }
-      .hero { padding: 44px 0 24px; }
-      .omnibox { flex-direction: column; align-items: stretch; padding: 12px; gap: 10px; border-radius: 16px; }
-      .omnibox-btns { display: flex; gap: 8px; }
-      .omnibox-btns > * { flex: 1; }
-      .platforms-grid, .engines-grid { grid-template-columns: 1fr; }
+      .container, .nav-inner { padding-left: 14px; padding-right: 14px; }
       .live-pill { display: none; }
+      .chat-stream { min-height: 220px; max-height: 360px; padding: 14px; }
+      .mini-card { flex: 0 0 196px; }
+      .micro-card { flex: 0 0 172px; }
     }
   </style>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('synax_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -623,12 +630,12 @@
   <header class="nav">
     <div class="nav-inner">
       <a href="https://synaxcode.com" class="brand">
-        <span class="brand-mark"><span class="brand-mark-inner">SX</span></span>
+        <span class="brand-mark">SX</span>
         <span>SynaxCode</span>
       </a>
 
       <nav class="nav-links" aria-label="Ana gezinme">
-        <a href="https://chat.synaxcode.com" class="nav-link">Chat</a>
+        <a href="https://chat.synaxcode.com" class="nav-link">Chat Studio</a>
         <a href="https://office.synaxcode.com" class="nav-link">Ajan Ofisi</a>
         <a href="https://terminal.synaxcode.com" class="nav-link">Terminal</a>
         <a href="https://synaxcode.online" class="nav-link">Studio</a>
@@ -641,220 +648,232 @@
           <span class="live-dot"></span>
           <span id="homeVisitorText">1 çevrimiçi</span>
         </span>
-        <a href="https://chat.synaxcode.com" class="btn-titanium sm">Chat’i Aç →</a>
+        <button type="button" id="homeThemeBtn" onclick="toggleHomeTheme()" class="btn-outline" style="padding:6px 9px;" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
+        <a href="https://chat.synaxcode.com" class="btn-primary">Tam Ekran Chat ↗</a>
       </div>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- 1. MONUMENTAL CENTERED HERO -->
-    <section class="hero">
-      <div class="hero-badge">
-        <span class="live-dot"></span>
-        <span>SYNAX-OMNI 1.5 · 32 YERLEŞİK YETKİNLİK · CANLI EKOSİSTEM</span>
-      </div>
-
-      <h1>Düşünceden çalışan sisteme.</h1>
-      <p class="hero-sub">
-        Akıllı sohbet, 8 uzman otonom ajan, canlı PubMed &amp; web araştırması ve donanım seviyesinde kodlama — tek bir bütünleşik evrende.
-      </p>
-
-      <!-- Generous Glass Omnibox -->
-      <div class="omnibox">
-        <input
-          type="text"
-          id="universeQuickPrompt"
-          placeholder="Bir soru sorun, literatür tarayın veya kod görevi yazın..."
-          aria-label="Synax hızlı başlangıç komutu"
-          onkeydown="if(event.key==='Enter') launchUniversePrompt('chat')"
-        />
-        <div class="omnibox-btns" style="display:flex;gap:8px;flex-shrink:0;">
-          <button type="button" onclick="launchUniversePrompt('chat')" class="btn-titanium sm">Chat’te Başlat →</button>
-          <button type="button" onclick="launchUniversePrompt('office')" class="btn-glass" style="padding:7px 14px;font-size:12.5px;">8 Ajana Gönder</button>
-        </div>
-      </div>
-
-      <!-- Balanced 6-App Dock -->
-      <div class="app-dock">
-        <a href="https://chat.synaxcode.com" class="dock-chip"><span class="ico">💬</span> Chat</a>
-        <a href="https://office.synaxcode.com" class="dock-chip"><span class="ico">🏢</span> 3D Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="dock-chip"><span class="ico">⌨️</span> Terminal</a>
-        <a href="https://synaxcode.online" class="dock-chip"><span class="ico">⚡</span> Studio</a>
-        <a href="https://synaxcode.org" class="dock-chip"><span class="ico">🎓</span> Akademik</a>
-        <a href="https://code.synaxcode.com" class="dock-chip"><span class="ico">💻</span> Code IDE</a>
-      </div>
-
-      <!-- Seamless 3D Core Visual -->
-      <div class="hero-stage">
-        <img src="sculpture_1.jpg" alt="SynaxCode .SX Evreni — Düşünceden çalışan sisteme" />
-      </div>
-    </section>
-
-    <!-- 2. SIX CORE PLATFORMS (CLEAN 3×2 BENTO) -->
-    <section class="section" id="platformlar">
-      <div class="sec-head">
+    <!-- 1. CHAT-FIRST LIVE WORKSPACE (DIRECT ACCESS LIKE chat.synaxcode.com) -->
+    <section id="homeChatSection" aria-label="Canlı Synax Sohbet Ekranı">
+      <div class="chat-hero-head">
         <div>
-          <span class="sec-kicker">ALTI UZMAN ÇALIŞMA ALANI</span>
-          <h2 class="sec-title">Tek çekirdek. Altı uygulama.</h2>
+          <h1>SYNAX Sohbet Stüdyosu</h1>
+          <p>Doğrudan ana sayfadan sohbet edin veya tam ekran Canvas, Projeler ve Bellek için <strong>chat.synaxcode.com</strong>’a geçin.</p>
         </div>
-        <p class="sec-desc">Her araç aynı SYNAX-OMNI çekirdeği üzerinde çalışır; sorudan araştırmaya, mimariden üretime kesintisiz geçer.</p>
-      </div>
-
-      <div class="platforms-grid">
-        <a href="https://chat.synaxcode.com" class="p-card">
-          <div class="p-media"><img src="sculpture_3.jpg" alt="Synax Chat" loading="lazy" /></div>
-          <div class="p-body">
-            <span class="p-kicker">01 · SYNAX CHAT</span>
-            <h3 class="p-title">Sorudan üretime.</h3>
-            <p class="p-desc">32 yerleşik yetkinlik, canlı Mermaid diyagramları, HTML önizleme ve tek tıkla PDF/DOCX çıktıları.</p>
-            <div class="p-tags">
-              <span class="p-tag">32 Yetkinlik</span>
-              <span class="p-tag">Web &amp; PubMed</span>
-              <span class="p-tag">PDF · DOCX</span>
-            </div>
-            <div class="p-foot"><span>chat.synaxcode.com</span><span class="arrow">→</span></div>
-          </div>
-        </a>
-
-        <a href="https://office.synaxcode.com" class="p-card">
-          <div class="p-media"><img src="sculpture_2.jpg" alt="Synax Ajan Ofisi" loading="lazy" /></div>
-          <div class="p-body">
-            <span class="p-kicker">02 · 3D AJAN OFİSİ</span>
-            <h3 class="p-title">Bir fikir. Sekiz uzman.</h3>
-            <p class="p-desc">Tek görev verin; sekiz uzman ajan araştırma, mimari, kodlama ve denetimi birlikte yönetsin.</p>
-            <div class="p-tags">
-              <span class="p-tag">8 Uzman Ajan</span>
-              <span class="p-tag">3D İzleme</span>
-              <span class="p-tag">Çıktı Alanı</span>
-            </div>
-            <div class="p-foot"><span>office.synaxcode.com</span><span class="arrow">→</span></div>
-          </div>
-        </a>
-
-        <a href="https://terminal.synaxcode.com" class="p-card">
-          <div class="p-media"><img src="sculpture_4.jpg" alt="Synax Terminal" loading="lazy" /></div>
-          <div class="p-body">
-            <span class="p-kicker">03 · SYNAX TERMINAL</span>
-            <h3 class="p-title">Komut sende. Akış görünür.</h3>
-            <p class="p-desc">Otonom komut paleti, canlı ajan telemetrisi ve derleme süreçlerini tek ekrandan kontrol et.</p>
-            <div class="p-tags">
-              <span class="p-tag">Komut Paleti</span>
-              <span class="p-tag">Telemetri</span>
-              <span class="p-tag">Derleme</span>
-            </div>
-            <div class="p-foot"><span>terminal.synaxcode.com</span><span class="arrow">→</span></div>
-          </div>
-        </a>
-
-        <a href="https://synaxcode.online" class="p-card">
-          <div class="p-media"><img src="sculpture_5.jpg" alt="Synax Studio" loading="lazy" /></div>
-          <div class="p-body">
-            <span class="p-kicker">04 · SYNAX STUDIO</span>
-            <h3 class="p-title">Kod ve sinyal bir arada.</h3>
-            <p class="p-desc">Bulut IDE, AST görünümü ve gerçek zamanlı biyomedikal/teknik sinyal izleme çalışma alanı.</p>
-            <div class="p-tags">
-              <span class="p-tag">Bulut IDE</span>
-              <span class="p-tag">AST</span>
-              <span class="p-tag">Sinyal İzleme</span>
-            </div>
-            <div class="p-foot"><span>synaxcode.online</span><span class="arrow">→</span></div>
-          </div>
-        </a>
-
-        <a href="https://synaxcode.org" class="p-card">
-          <div class="p-media"><img src="sculpture_6.jpg" alt="Synax Akademik" loading="lazy" /></div>
-          <div class="p-body">
-            <span class="p-kicker">05 · SYNAX AKADEMİK</span>
-            <h3 class="p-title">Sor. Tara. Analiz et.</h3>
-            <p class="p-desc">PubMed, CrossRef, PRISMA 2020, biyoistatistik meta-analiz ve Q1 SCIE bilimsel yazım paketi.</p>
-            <div class="p-tags">
-              <span class="p-tag">PubMed &amp; DOI</span>
-              <span class="p-tag">PRISMA</span>
-              <span class="p-tag">Biyoistatistik</span>
-            </div>
-            <div class="p-foot"><span>synaxcode.org</span><span class="arrow">→</span></div>
-          </div>
-        </a>
-
-        <a href="https://code.synaxcode.com" class="p-card">
-          <div class="p-media"><img src="sculpture_7.jpg" alt="Synax Code" loading="lazy" /></div>
-          <div class="p-body">
-            <span class="p-kicker">06 · SYNAX CODE</span>
-            <h3 class="p-title">Koddan donanımın diline.</h3>
-            <p class="p-desc">.sx çekirdek geliştirme, E-Graph optimizasyonu ve C99 / ARM64 NEON / AVX2 donanım hedefleri.</p>
-            <div class="p-tags">
-              <span class="p-tag">.sx Kernel</span>
-              <span class="p-tag">E-Graph</span>
-              <span class="p-tag">NEON / AVX2</span>
-            </div>
-            <div class="p-foot"><span>code.synaxcode.com</span><span class="arrow">→</span></div>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <!-- 3. FOUR CORE DEEP-TECH ENGINES -->
-    <section class="section" id="mimari">
-      <div class="sec-head">
-        <div>
-          <span class="sec-kicker">ÇEKİRDEK MİMARİ</span>
-          <h2 class="sec-title">Bağlamı koruyan, donanıma inen altyapı.</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="https://chat.synaxcode.com" class="btn-primary">◫ Tam Ekran Chat &amp; Canvas ↗</a>
+          <a href="https://office.synaxcode.com" class="btn-outline">🏢 3D Ajan Ofisi</a>
         </div>
       </div>
 
-      <div class="engines-grid">
-        <div class="e-card">
-          <img src="sculpture_8.jpg" alt="Token Shield" loading="lazy" />
-          <div class="e-body">
-            <div class="e-title">Token Shield</div>
-            <p class="e-desc">AST kod iskeletleri, log sıkıştırma ve akıllı önbellekle bağlamı sadeleştirir.</p>
+      <div class="chat-shell">
+        <!-- Compact Model & Mode Toolbar -->
+        <div class="chat-toolbar">
+          <div class="chat-toolbar-left">
+            <select id="homeModelSelect" class="model-select" aria-label="Model seçimi">
+              <option value="synax-omni-ultra">⚡ SYNAX-OMNI 1.5 Ultra</option>
+              <option value="synax-med-scholar">🩺 SYNAX-Med &amp; Q1 Scholar</option>
+              <option value="synax-silicon-code">🔩 SYNAX-Silicon &amp; Code</option>
+              <option value="synax-turbo-flash">🚀 SYNAX-Turbo 1.5 Flash</option>
+            </select>
+            <button type="button" id="homeWebBtn" onclick="toggleHomeWeb()" class="btn-outline active">🌐 Canlı Web</button>
+            <button type="button" id="homeThinkBtn" onclick="toggleHomeThink()" class="btn-outline">🧠 DeepThink</button>
+          </div>
+          <div class="chat-toolbar-right">
+            <button type="button" onclick="clearHomeChat()" class="btn-outline" title="Sohbeti Temizle">＋ Yeni</button>
+            <button type="button" onclick="openInFullChat()" class="btn-outline" title="Tam ekran chat.synaxcode.com'da aç">↗ Tam Ekran</button>
           </div>
         </div>
-        <div class="e-card">
-          <img src="sculpture_10.jpg" alt="Context Vault" loading="lazy" />
-          <div class="e-body">
-            <div class="e-title">Context Vault</div>
-            <p class="e-desc">Zero-Trust korumalı kalıcı bellek, proje kararları ve doğrulanmış bilgi kapsülleri.</p>
+
+        <!-- Live Chat Messages Stream -->
+        <div id="homeChatMessages" class="chat-stream" aria-live="polite">
+          <div id="homeChatEmpty" class="chat-empty">
+            <div class="chat-empty-title">Düşünceden çalışan sisteme — hemen sorun.</div>
+            <div class="chat-empty-sub">Web &amp; PubMed araması, kod üretimi, klinik/akademik analiz ve çoklu ajan görevleri için aşağıya yazın.</div>
+            <div class="starter-row">
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('/web Güncel yapay zekâ ve tıp araştırmalarından kısa bir özet çıkar.')">🔎 Güncel Web Özeti</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('/kod Tek dosya modern bir HTML/JS zamanlayıcı kodu yaz.')">💻 Hızlı Kod Üret</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('Akademik makale yöntem bölümüm için kısa bir kontrol listesi hazırla.')">🩺 Akademik &amp; Klinik</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('/seyahat Hafta sonu için 2 günlük keyifli bir gezi planı öner.')">🌍 Planlama &amp; Yaşam</button>
+            </div>
           </div>
         </div>
-        <div class="e-card">
-          <img src="sculpture_9.jpg" alt="Biomedical AutoCal" loading="lazy" />
-          <div class="e-body">
-            <div class="e-title">Biomed AutoCal</div>
-            <p class="e-desc">EKG, ABP ve PPG dalga formları için Lyapunov kararlılıklı sıfır-sapma kalibrasyonu.</p>
+
+        <!-- Live Composer -->
+        <div class="chat-composer-wrap">
+          <div class="chat-composer">
+            <textarea
+              id="homeChatInput"
+              rows="2"
+              placeholder="Synax’a bir soru sorun, /web veya /kod komutu yazın… (Enter gönderir)"
+              aria-label="Synax ana sayfa sohbet kutusu"
+              onkeydown="handleHomeChatKeydown(event)"
+            ></textarea>
+            <button type="button" id="homeStopBtn" onclick="stopHomeChat()" class="btn-outline" style="display:none;color:#e11d48;border-color:rgba(225,29,72,0.4);">⏹ Durdur</button>
+            <button type="button" id="homeSendBtn" onclick="submitHomeChat()" class="btn-primary" title="Gönder (Enter)">Gönder ↑</button>
           </div>
-        </div>
-        <div class="e-card">
-          <img src="sculpture_11.jpg" alt="0-ULP Formal Prover" loading="lazy" />
-          <div class="e-body">
-            <div class="e-title">0-ULP Prover</div>
-            <p class="e-desc">Aralık soyut yorumlama ve 19-küme IEEE-754 kayan nokta doğrulama motoru.</p>
+          <div class="composer-foot">
+            <span>Enter ↵ gönderir · Shift+Enter yeni satır · Dosya/Canvas/Projeler için <a href="https://chat.synaxcode.com" style="color:var(--accent);font-weight:600;">chat.synaxcode.com ↗</a></span>
+            <button type="button" onclick="launchUniversePrompt('office')" class="btn-outline" style="padding:4px 9px;font-size:11px;">8 Ajana Gönder →</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. DAYLIGHT ARCHITECTURAL FINALE -->
-    <section class="daylight">
-      <div>
-        <div class="daylight-kicker">SYNAXCODE EKOSİSTEMİ</div>
-        <h2>Bir fikirden bir evrene.</h2>
-        <p>Araştırmanızı, kodunuzu ve uzman ajan iş akışlarınızı tek bir çatı altında anında başlatın.</p>
-        <div class="daylight-actions">
-          <a href="https://chat.synaxcode.com" class="btn-obsidian">Chat’te Başla →</a>
-          <a href="https://office.synaxcode.com" class="btn-stone">3D Ajan Ofisine Gir</a>
+    <!-- 2. COMPACT HORIZONTAL SCROLLABLE STRIP: 6 ECOSYSTEM PLATFORMS -->
+    <section class="strip-section" id="platformlar" aria-label="Synax Ekosistem Uygulamaları">
+      <div class="strip-head">
+        <div class="strip-title">
+          <span>Ekosistem Uygulamaları</span>
+          <span class="strip-kicker">6 Modül · Yatay Kaydır</span>
+        </div>
+        <div class="strip-controls">
+          <button type="button" class="scroll-btn" onclick="scrollStrip('platformsStrip', -1)" aria-label="Sola kaydır">‹</button>
+          <button type="button" class="scroll-btn" onclick="scrollStrip('platformsStrip', 1)" aria-label="Sağa kaydır">›</button>
         </div>
       </div>
-      <div class="daylight-img">
-        <img src="sculpture_12.jpg" alt="SynaxCode — Bir fikirden bir evrene" loading="lazy" />
+
+      <div id="platformsStrip" class="h-strip">
+        <a href="https://chat.synaxcode.com" class="mini-card">
+          <div class="mini-thumb">
+            <img src="sculpture_3.jpg" alt="Synax Chat Studio" loading="lazy" />
+            <span class="mini-badge">01 · CHAT</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-title">SYNAX Chat Studio</div>
+            <p class="mini-desc">Canlı Canvas, dallandırma, Projeler, Bellek, DeepThink ve PDF/DOCX çıktısı.</p>
+            <div class="mini-foot"><span>chat.synaxcode.com</span><span>→</span></div>
+          </div>
+        </a>
+
+        <a href="https://office.synaxcode.com" class="mini-card">
+          <div class="mini-thumb">
+            <img src="sculpture_2.jpg" alt="3D Ajan Ofisi" loading="lazy" />
+            <span class="mini-badge">02 · OFİS</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-title">3D Ajan Ofisi</div>
+            <p class="mini-desc">Tek görev verin; 8 uzman otonom ajan araştırma, mimari ve kodu birlikte yürütsün.</p>
+            <div class="mini-foot"><span>office.synaxcode.com</span><span>→</span></div>
+          </div>
+        </a>
+
+        <a href="https://terminal.synaxcode.com" class="mini-card">
+          <div class="mini-thumb">
+            <img src="sculpture_4.jpg" alt="Synax Terminal" loading="lazy" />
+            <span class="mini-badge">03 · TERMİNAL</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-title">SYNAX Terminal</div>
+            <p class="mini-desc">Otonom komut paleti, canlı ajan telemetrisi ve derleme akış kontrolü.</p>
+            <div class="mini-foot"><span>terminal.synaxcode.com</span><span>→</span></div>
+          </div>
+        </a>
+
+        <a href="https://synaxcode.online" class="mini-card">
+          <div class="mini-thumb">
+            <img src="sculpture_5.jpg" alt="Synax Studio" loading="lazy" />
+            <span class="mini-badge">04 · STUDIO</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-title">SYNAX Studio IDE</div>
+            <p class="mini-desc">Bulut IDE, AST görünümü ve gerçek zamanlı biyomedikal/teknik sinyal izleme.</p>
+            <div class="mini-foot"><span>synaxcode.online</span><span>→</span></div>
+          </div>
+        </a>
+
+        <a href="https://synaxcode.org" class="mini-card">
+          <div class="mini-thumb">
+            <img src="sculpture_6.jpg" alt="Synax Akademik" loading="lazy" />
+            <span class="mini-badge">05 · AKADEMİK</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-title">SYNAX Akademik</div>
+            <p class="mini-desc">PubMed, CrossRef, PRISMA 2020, biyoistatistik meta-analiz ve Q1 SCIE yazım.</p>
+            <div class="mini-foot"><span>synaxcode.org</span><span>→</span></div>
+          </div>
+        </a>
+
+        <a href="https://code.synaxcode.com" class="mini-card">
+          <div class="mini-thumb">
+            <img src="sculpture_7.jpg" alt="Synax Code" loading="lazy" />
+            <span class="mini-badge">06 · CODE</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-title">SYNAX Code</div>
+            <p class="mini-desc">.sx çekirdek geliştirme, E-Graph optimizasyonu ve ARM64 NEON / AVX2 hedefleri.</p>
+            <div class="mini-foot"><span>code.synaxcode.com</span><span>→</span></div>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. COMPACT HORIZONTAL SCROLLABLE STRIP: CORE ARCHITECTURE & VISUALS -->
+    <section class="strip-section" id="mimari" aria-label="Çekirdek Mimari ve Görseller">
+      <div class="strip-head">
+        <div class="strip-title">
+          <span>Çekirdek Mimari &amp; Altyapı</span>
+          <span class="strip-kicker">Küçük Görsel Şeridi</span>
+        </div>
+        <div class="strip-controls">
+          <button type="button" class="scroll-btn" onclick="scrollStrip('archStrip', -1)" aria-label="Sola kaydır">‹</button>
+          <button type="button" class="scroll-btn" onclick="scrollStrip('archStrip', 1)" aria-label="Sağa kaydır">›</button>
+        </div>
+      </div>
+
+      <div id="archStrip" class="h-strip">
+        <div class="micro-card">
+          <div class="micro-thumb"><img src="sculpture_1.jpg" alt="SynaxCode .SX Evreni" loading="lazy" /></div>
+          <div class="micro-body">
+            <div class="micro-title">SYNAX-OMNI Çekirdek</div>
+            <p class="micro-desc">Tek çekirdek üzerinde bütünleşik sohbet, ajan ve donanım derleyici evreni.</p>
+          </div>
+        </div>
+        <div class="micro-card">
+          <div class="micro-thumb"><img src="sculpture_8.jpg" alt="Token Shield" loading="lazy" /></div>
+          <div class="micro-body">
+            <div class="micro-title">Token Shield</div>
+            <p class="micro-desc">AST kod iskeletleri, log sıkıştırma ve akıllı bağlam önbelleği.</p>
+          </div>
+        </div>
+        <div class="micro-card">
+          <div class="micro-thumb"><img src="sculpture_10.jpg" alt="Context Vault" loading="lazy" /></div>
+          <div class="micro-body">
+            <div class="micro-title">Context Vault</div>
+            <p class="micro-desc">Zero-Trust korumalı kalıcı bellek ve doğrulanmış proje bilgi kapsülleri.</p>
+          </div>
+        </div>
+        <div class="micro-card">
+          <div class="micro-thumb"><img src="sculpture_9.jpg" alt="Biomedical AutoCal" loading="lazy" /></div>
+          <div class="micro-body">
+            <div class="micro-title">Biomed AutoCal</div>
+            <p class="micro-desc">EKG, ABP ve PPG dalga formları için Lyapunov kararlılıklı kalibrasyon.</p>
+          </div>
+        </div>
+        <div class="micro-card">
+          <div class="micro-thumb"><img src="sculpture_11.jpg" alt="0-ULP Formal Prover" loading="lazy" /></div>
+          <div class="micro-body">
+            <div class="micro-title">0-ULP Prover</div>
+            <p class="micro-desc">Aralık soyut yorumlama ve 19-küme IEEE-754 kayan nokta doğrulama.</p>
+          </div>
+        </div>
+        <a href="https://chat.synaxcode.com" class="micro-card">
+          <div class="micro-thumb"><img src="sculpture_12.jpg" alt="Bir fikirden bir evrene" loading="lazy" /></div>
+          <div class="micro-body">
+            <div class="micro-title">Bir Fikirden Evrene ↗</div>
+            <p class="micro-desc">Araştırma, kod ve uzman ajan iş akışlarını tam ekranda başlatın.</p>
+          </div>
+        </a>
       </div>
     </section>
 
     <!-- FOOTER -->
     <footer>
       <div class="foot-inner">
-        <div><strong style="color:#f8fafc;">SynaxCode</strong> · Dr. Ömer Faruk Aydın (@ofaemd-creator)</div>
+        <div><strong style="color:var(--ink);">SynaxCode</strong> · Dr. Ömer Faruk Aydın (@ofaemd-creator)</div>
         <div class="foot-links">
           <a href="https://chat.synaxcode.com">Chat</a>
           <a href="https://office.synaxcode.com">Ajan Ofisi</a>
@@ -870,17 +889,51 @@
   </main>
 
   <script>
-    function launchUniversePrompt(target) {
-      const inp = document.getElementById('universeQuickPrompt');
-      const q = (inp && inp.value ? inp.value : '').trim();
-      if (target === 'office') {
-        window.location.href = q ? `https://office.synaxcode.com/?mission=${encodeURIComponent(q)}` : 'https://office.synaxcode.com';
-      } else {
-        window.location.href = q ? `https://chat.synaxcode.com/?prompt=${encodeURIComponent(q)}` : 'https://chat.synaxcode.com';
-      }
+    let homeWebEnabled = true;
+    let homeThinkEnabled = false;
+    let homeMessages = [];
+    let homeAbort = null;
+
+    function syncHomeThemeBtn() {
+      const btn = document.getElementById('homeThemeBtn');
+      const isDark = document.documentElement.classList.contains('dark');
+      if (btn) btn.textContent = isDark ? '☀️' : '🌙';
     }
 
-    (function initHomePresence() {
+    function toggleHomeTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('synax_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+      syncHomeThemeBtn();
+    }
+
+    function scrollStrip(id, dir) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.scrollBy({ left: dir * 240, behavior: 'smooth' });
+    }
+
+    function toggleHomeWeb() {
+      homeWebEnabled = !homeWebEnabled;
+      document.getElementById('homeWebBtn')?.classList.toggle('active', homeWebEnabled);
+    }
+
+    function toggleHomeThink() {
+      homeThinkEnabled = !homeThinkEnabled;
+      document.getElementById('homeThinkBtn')?.classList.toggle('active', homeThinkEnabled);
+    }
+
+    function escapeHomeHtml(s) {
+      return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderHomeMd(text) {
+      if (window.marked && typeof window.marked.parse === 'function') {
+        try { return window.marked.parse(text || ''); } catch (_) {}
+      }
+      return escapeHomeHtml(text || '').replace(/\n/g, '<br/>');
+    }
+
+    function getHomeGuestId() {
       let vid = '';
       try {
         vid = localStorage.getItem('synax_guest_id') || '';
@@ -889,6 +942,180 @@
           localStorage.setItem('synax_guest_id', vid);
         }
       } catch (_) {}
+      return vid;
+    }
+
+    function renderHomeMessages() {
+      const box = document.getElementById('homeChatMessages');
+      const empty = document.getElementById('homeChatEmpty');
+      if (!box) return;
+      if (!homeMessages.length) {
+        if (empty) empty.style.display = '';
+        box.querySelectorAll('.msg-row').forEach(n => n.remove());
+        return;
+      }
+      if (empty) empty.style.display = 'none';
+      box.querySelectorAll('.msg-row').forEach(n => n.remove());
+      homeMessages.forEach((m) => {
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + (m.role === 'user' ? 'user' : 'ai');
+        if (m.role === 'user') {
+          row.innerHTML = `<div class="msg-bubble-user">${escapeHomeHtml(m.content)}</div>`;
+        } else {
+          const enc = encodeURIComponent(m.content || '');
+          const lat = m.latency_ms ? ` · ${(m.latency_ms / 1000).toFixed(1)}s` : '';
+          row.innerHTML = `
+            <div class="msg-meta"><span>✳ ${escapeHomeHtml(m.model || 'SYNAX')}${lat}</span></div>
+            <div class="msg-bubble-ai">${renderHomeMd(m.content)}</div>
+            <div class="msg-actions">
+              <button type="button" onclick="navigator.clipboard.writeText(decodeURIComponent('${enc}'))">📋 Kopyala</button>
+              <a href="https://chat.synaxcode.com">◫ Tam Ekran Canvas’ta Aç ↗</a>
+            </div>
+          `;
+        }
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearHomeChat() {
+      stopHomeChat();
+      homeMessages = [];
+      renderHomeMessages();
+      document.getElementById('homeChatInput')?.focus();
+    }
+
+    function stopHomeChat() {
+      if (homeAbort) {
+        homeAbort.abort();
+        homeAbort = null;
+      }
+      const stopBtn = document.getElementById('homeStopBtn');
+      const sendBtn = document.getElementById('homeSendBtn');
+      if (stopBtn) stopBtn.style.display = 'none';
+      if (sendBtn) sendBtn.style.display = '';
+      const typing = document.getElementById('homeTypingRow');
+      if (typing) typing.remove();
+    }
+
+    function sendHomeStarter(txt) {
+      const inp = document.getElementById('homeChatInput');
+      if (inp) inp.value = txt;
+      submitHomeChat();
+    }
+
+    function handleHomeChatKeydown(e) {
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitHomeChat();
+      }
+    }
+
+    function openInFullChat() {
+      const inp = document.getElementById('homeChatInput');
+      const q = (inp && inp.value ? inp.value : '').trim();
+      window.location.href = q
+        ? `https://chat.synaxcode.com/?prompt=${encodeURIComponent(q)}`
+        : 'https://chat.synaxcode.com';
+    }
+
+    function launchUniversePrompt(target) {
+      const inp = document.getElementById('homeChatInput');
+      const q = (inp && inp.value ? inp.value : '').trim();
+      if (target === 'office') {
+        window.location.href = q ? `https://office.synaxcode.com/?mission=${encodeURIComponent(q)}` : 'https://office.synaxcode.com';
+      } else {
+        openInFullChat();
+      }
+    }
+
+    async function submitHomeChat() {
+      if (homeAbort) return;
+      const inp = document.getElementById('homeChatInput');
+      const prompt = (inp && inp.value ? inp.value : '').trim();
+      if (!prompt) return;
+      inp.value = '';
+
+      homeMessages.push({ role: 'user', content: prompt });
+      renderHomeMessages();
+
+      const box = document.getElementById('homeChatMessages');
+      const typing = document.createElement('div');
+      typing.id = 'homeTypingRow';
+      typing.className = 'msg-row ai';
+      typing.innerHTML = `<div class="msg-meta"><span>✳ ${homeThinkEnabled ? 'DeepThink muhakeme yürütülüyor…' : 'SYNAX yanıt hazırlıyor…'}</span><span id="homeElapsed">0.0s</span></div>`;
+      box.appendChild(typing);
+      box.scrollTop = box.scrollHeight;
+
+      const stopBtn = document.getElementById('homeStopBtn');
+      const sendBtn = document.getElementById('homeSendBtn');
+      if (stopBtn) stopBtn.style.display = 'inline-flex';
+      if (sendBtn) sendBtn.style.display = 'none';
+
+      const ctrl = new AbortController();
+      homeAbort = ctrl;
+      const startedAt = Date.now();
+      const timer = setInterval(() => {
+        const el = document.getElementById('homeElapsed');
+        if (el) el.textContent = `${((Date.now() - startedAt) / 1000).toFixed(1)}s`;
+      }, 200);
+      const timeout = setTimeout(() => ctrl.abort(), 40000);
+
+      const modelSel = document.getElementById('homeModelSelect');
+      const userModel = modelSel ? modelSel.value : 'synax-omni-ultra';
+      try {
+        const resp = await fetch('api.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt,
+            messages: homeMessages.map(m => ({ role: m.role, content: m.content })),
+            user_model: userModel,
+            web_search: homeWebEnabled,
+            deep_think: homeThinkEnabled,
+            guest_id: getHomeGuestId()
+          })
+        });
+        const data = await resp.json();
+        if (homeAbort !== ctrl) return;
+        const reply = (data && typeof data.reply === 'string' && data.reply.trim())
+          ? data.reply
+          : (data && data.error ? data.error : `Yanıt alınamadı (HTTP ${resp.status}).`);
+        homeMessages.push({
+          role: 'assistant',
+          content: reply,
+          model: (data && data.model_label) || 'SYNAX',
+          latency_ms: (data && data.timing_ms && data.timing_ms.total) ? data.timing_ms.total : (Date.now() - startedAt)
+        });
+      } catch (err) {
+        if (homeAbort !== ctrl) return;
+        homeMessages.push({
+          role: 'assistant',
+          content: err && err.name === 'AbortError'
+            ? 'İstek durduruldu veya süre sınırına ulaştı. Tam ekran deneyim için chat.synaxcode.com adresini açabilirsiniz.'
+            : 'Ana sayfada API bağlantısı kurulamadı. Tam ekran sohbet için chat.synaxcode.com adresine geçebilirsiniz.',
+          model: 'SYNAX'
+        });
+      } finally {
+        clearInterval(timer);
+        clearTimeout(timeout);
+        if (homeAbort === ctrl) {
+          homeAbort = null;
+          if (stopBtn) stopBtn.style.display = 'none';
+          if (sendBtn) sendBtn.style.display = '';
+          const tRow = document.getElementById('homeTypingRow');
+          if (tRow) tRow.remove();
+          renderHomeMessages();
+        }
+      }
+    }
+
+    (function initHome() {
+      syncHomeThemeBtn();
+      const vid = getHomeGuestId();
       async function ping() {
         try {
           const r = await fetch('api.php?action=visitor_heartbeat', {
