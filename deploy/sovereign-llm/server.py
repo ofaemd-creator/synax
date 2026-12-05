@@ -77,6 +77,9 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
         role = str(m.get("role", "")).strip()
         content = str(m.get("content", "")).strip()
         if role in ("system", "user", "assistant") and content:
+            # Keep system prompt compact because synax-core Modelfile already bakes SYNAX identity
+            if role == "system" and len(content) > 450:
+                content = content[:450]
             clean_msgs.append({"role": role, "content": content[:24000]})
     if not clean_msgs:
         raise ValueError("No valid messages provided.")
