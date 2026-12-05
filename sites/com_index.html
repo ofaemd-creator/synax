@@ -93,17 +93,17 @@
       flex-shrink: 0;
     }
     .brand-mark {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #ffffff;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #18323D;
+      color: #8EE2DB;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 800;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Manrope', sans-serif;
     }
     html.dark .brand-mark { color: #050912; }
     .nav-links { display: flex; align-items: center; gap: 2px; }
@@ -631,7 +631,7 @@
     <div class="nav-inner">
       <a href="https://synaxcode.com" class="brand">
         <span class="brand-mark">SX</span>
-        <span>SynaxCode</span>
+        <span style="font-size:19px;letter-spacing:-0.04em;">synax</span>
       </a>
 
       <nav class="nav-links" aria-label="Ana gezinme">
@@ -648,7 +648,7 @@
           <span class="live-dot"></span>
           <span id="homeVisitorText">1 çevrimiçi</span>
         </span>
-        <button type="button" id="homeThemeBtn" onclick="toggleHomeTheme()" class="btn-outline" style="padding:6px 9px;" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
+        <button type="button" id="homeThemeBtn" onclick="toggleHomeTheme()" class="btn-outline" style="padding:7px 9px;" title="Açık / Koyu Tema" aria-label="Tema Değiştir"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></button>
         <a href="https://chat.synaxcode.com" class="btn-primary">Tam Ekran Chat ↗</a>
       </div>
     </div>
@@ -664,8 +664,8 @@
           <p>Doğrudan ana sayfadan sohbet edin veya tam ekran Canvas, Projeler ve Bellek için <strong>chat.synaxcode.com</strong>’a geçin.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a href="https://chat.synaxcode.com" class="btn-primary">◫ Tam Ekran Chat &amp; Canvas ↗</a>
-          <a href="https://office.synaxcode.com" class="btn-outline">🏢 3D Ajan Ofisi</a>
+          <a href="https://chat.synaxcode.com" class="btn-primary">Tam Ekran Chat &amp; Canvas ↗</a>
+          <a href="https://office.synaxcode.com" class="btn-outline">3D Ajan Ofisi</a>
         </div>
       </div>
 
@@ -674,30 +674,30 @@
         <div class="chat-toolbar">
           <div class="chat-toolbar-left">
             <select id="homeModelSelect" class="model-select" aria-label="Model seçimi">
-              <option value="synax-omni-ultra">⚡ SYNAX-OMNI 1.5 Ultra</option>
-              <option value="synax-med-scholar">🩺 SYNAX-Med &amp; Q1 Scholar</option>
-              <option value="synax-silicon-code">🔩 SYNAX-Silicon &amp; Code</option>
-              <option value="synax-turbo-flash">🚀 SYNAX-Turbo 1.5 Flash</option>
+              <option value="synax-omni-ultra">SYNAX-OMNI 1.5 Ultra</option>
+              <option value="synax-med-scholar">SYNAX-Med &amp; Q1 Scholar</option>
+              <option value="synax-silicon-code">SYNAX-Silicon &amp; Code</option>
+              <option value="synax-turbo-flash">SYNAX-Turbo 1.5 Flash</option>
             </select>
-            <button type="button" id="homeWebBtn" onclick="toggleHomeWeb()" class="btn-outline active">🌐 Canlı Web</button>
-            <button type="button" id="homeThinkBtn" onclick="toggleHomeThink()" class="btn-outline">🧠 DeepThink</button>
+            <button type="button" id="homeWebBtn" onclick="toggleHomeWeb()" class="btn-outline active">Web araması</button>
+            <button type="button" id="homeThinkBtn" onclick="toggleHomeThink()" class="btn-outline">Derin düşün</button>
           </div>
           <div class="chat-toolbar-right">
-            <button type="button" onclick="clearHomeChat()" class="btn-outline" title="Sohbeti Temizle">＋ Yeni</button>
-            <button type="button" onclick="openInFullChat()" class="btn-outline" title="Tam ekran chat.synaxcode.com'da aç">↗ Tam Ekran</button>
+            <button type="button" onclick="clearHomeChat()" class="btn-outline" title="Sohbeti Temizle">+ Yeni</button>
+            <button type="button" onclick="openInFullChat()" class="btn-outline" title="Tam ekran chat.synaxcode.com'da aç">Tam Ekran ↗</button>
           </div>
         </div>
 
         <!-- Live Chat Messages Stream -->
         <div id="homeChatMessages" class="chat-stream" aria-live="polite">
           <div id="homeChatEmpty" class="chat-empty">
-            <div class="chat-empty-title">Düşünceden çalışan sisteme — hemen sorun.</div>
-            <div class="chat-empty-sub">Web &amp; PubMed araması, kod üretimi, klinik/akademik analiz ve çoklu ajan görevleri için aşağıya yazın.</div>
+            <div class="chat-empty-title">Bugün ne üzerinde çalışalım?</div>
+            <div class="chat-empty-sub">Web ve PubMed araması, kod üretimi, klinik/akademik analiz ve çoklu ajan görevleri için aşağıya yazın.</div>
             <div class="starter-row">
-              <button type="button" class="starter-chip" onclick="sendHomeStarter('/web Güncel yapay zekâ ve tıp araştırmalarından kısa bir özet çıkar.')">🔎 Güncel Web Özeti</button>
-              <button type="button" class="starter-chip" onclick="sendHomeStarter('/kod Tek dosya modern bir HTML/JS zamanlayıcı kodu yaz.')">💻 Hızlı Kod Üret</button>
-              <button type="button" class="starter-chip" onclick="sendHomeStarter('Akademik makale yöntem bölümüm için kısa bir kontrol listesi hazırla.')">🩺 Akademik &amp; Klinik</button>
-              <button type="button" class="starter-chip" onclick="sendHomeStarter('/seyahat Hafta sonu için 2 günlük keyifli bir gezi planı öner.')">🌍 Planlama &amp; Yaşam</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('/web Güncel yapay zekâ ve tıp araştırmalarından kısa bir özet çıkar.')">Güncel Web Özeti</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('/kod Tek dosya modern bir HTML/JS zamanlayıcı kodu yaz.')">Hızlı Kod Üret</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('Akademik makale yöntem bölümüm için kısa bir kontrol listesi hazırla.')">Akademik &amp; Klinik</button>
+              <button type="button" class="starter-chip" onclick="sendHomeStarter('/seyahat Hafta sonu için 2 günlük keyifli bir gezi planı öner.')">Planlama &amp; Yaşam</button>
             </div>
           </div>
         </div>
@@ -897,7 +897,9 @@
     function syncHomeThemeBtn() {
       const btn = document.getElementById('homeThemeBtn');
       const isDark = document.documentElement.classList.contains('dark');
-      if (btn) btn.textContent = isDark ? '☀️' : '🌙';
+      if (btn) btn.innerHTML = isDark
+        ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+        : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
     }
 
     function toggleHomeTheme() {

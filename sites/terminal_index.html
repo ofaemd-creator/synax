@@ -78,110 +78,115 @@
   </style>
   <script>
     (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
+    const SX_MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+    const SX_SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
     function toggleSynaxTheme() {
       var isDark = document.documentElement.classList.toggle("dark");
       try { localStorage.setItem("synax_theme", isDark ? "dark" : "light"); } catch(_){}
       var b = document.getElementById("sxThemeBtn");
-      if (b) b.textContent = isDark ? "☀️" : "🌙";
+      if (b) b.innerHTML = isDark ? SX_SUN : SX_MOON;
     }
     document.addEventListener("DOMContentLoaded", function(){
       var b = document.getElementById("sxThemeBtn");
-      if (b) b.textContent = document.documentElement.classList.contains("dark") ? "☀️" : "🌙";
+      if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
     });
   </script>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden bg-[#02050b]">
 
-  <!-- COMPACT MOBILE + DESKTOP TOP NAVIGATION BAR -->
-  <header class="sx-topbar min-h-[56px] backdrop-blur-md px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-40 sticky top-0 font-sans">
+  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS) -->
+  <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2 shrink-0 text-decoration-none">
-        <span class="sx-brand-mark w-8 h-8 rounded-lg inline-flex items-center justify-center font-mono font-extrabold text-xs">SX</span>
-        <span class="font-display font-extrabold text-[15px] tracking-tight whitespace-nowrap">SynaxCode</span>
+      <a href="https://synaxcode.com" class="flex items-center gap-2.5 shrink-0 text-decoration-none">
+        <span class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] inline-flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</span>
+        <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] whitespace-nowrap">synax</span>
       </a>
-      <span class="hidden sm:inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--soft)] text-[var(--accent)] border border-[var(--line)] whitespace-nowrap">Terminal</span>
-      <nav class="hidden lg:flex items-center gap-1 ml-1" aria-label="SynaxCode Ekosistemi">
-        <a href="https://chat.synaxcode.com" class="sx-nav-link">💬 Chat Studio</a>
-        <a href="https://office.synaxcode.com" class="sx-nav-link">🏢 Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="sx-nav-active">⌨️ Terminal</a>
-        <a href="https://synaxcode.online" class="sx-nav-link">⚡ Studio</a>
-        <a href="https://synaxcode.org" class="sx-nav-link">🎓 Akademik</a>
-        <a href="https://code.synaxcode.com" class="sx-nav-link">💻 Code</a>
+      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">terminal</span>
+      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="SynaxCode Ekosistemi">
+        <a href="https://chat.synaxcode.com" class="sx-nav-link">Chat Studio</a>
+        <a href="https://office.synaxcode.com" class="sx-nav-link">Ajan Ofisi</a>
+        <a href="https://terminal.synaxcode.com" class="sx-nav-active">Terminal</a>
+        <a href="https://synaxcode.online" class="sx-nav-link">Studio</a>
+        <a href="https://synaxcode.org" class="sx-nav-link">Akademik</a>
+        <a href="https://code.synaxcode.com" class="sx-nav-link">Code</a>
       </nav>
     </div>
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      
-      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-lg inline-flex items-center justify-center text-sm shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
-      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-lg text-xs font-bold">☰</button>
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir"></button>
+      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-[8px] text-xs font-semibold">☰</button>
     </div>
   </header>
   <nav id="sxMobileNav" class="hidden lg:hidden sx-surface border-b px-3 py-2.5 grid grid-cols-2 gap-1.5 z-30 shrink-0 font-sans">
-    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🌐 Ana Sayfa</a>
-    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💬 Chat Studio</a>
-    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🏢 Ajan Ofisi</a>
-    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">⌨️ Terminal</a>
-    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">⚡ Studio</a>
-    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🎓 Akademik</a>
-    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💻 Code</a>
+    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ana Sayfa</a>
+    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Chat Studio</a>
+    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ajan Ofisi</a>
+    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">Terminal</a>
+    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Studio</a>
+    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Akademik</a>
+    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Code</a>
   </nav>
 
-  <!-- QUICK COMMAND PALETTE BAR -->
-  <div class="bg-[#060c1a] border-b border-slate-800 px-3 sm:px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs shrink-0">
-    <span class="text-slate-400 font-bold shrink-0">⚡ Komutlar:</span>
-    <button onclick="runCmd('help')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 shrink-0">help</button>
-    <button onclick="runCmd('status')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/30 shrink-0">status</button>
-    <button onclick="runCmd('agents')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/30 shrink-0">agents</button>
-    <button onclick="runCmd('step')" class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 font-bold shrink-0">🤖 step</button>
-    <button onclick="runCmd('evolve')" class="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 font-bold shrink-0">🧬 evolve</button>
-    <button onclick="runCmd('prove')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-purple-300 border border-purple-500/30 shrink-0">🛡️ prove</button>
-    <button onclick="runCmd('compile lyapunov_ecg.sx')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-pink-300 border border-pink-500/30 shrink-0">🔩 compile</button>
-    <button onclick="runCmd('q1 Yoğun bakım EKG sıfır-sapmalı Lyapunov kalibrasyonu')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-sky-300 border border-sky-500/30 shrink-0">🎓 q1</button>
-    <button onclick="runCmd('ls')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 shrink-0">ls</button>
-    <button onclick="runCmd('clear')" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-500/30 shrink-0">clear</button>
+  <!-- CLEAN UNIFORM COMMAND PALETTE BAR (ZERO RAINBOW GRADIENTS / EMOJIS) -->
+  <div class="sx-surface border-b px-4 py-2 flex items-center gap-1.5 overflow-x-auto text-xs shrink-0 font-sans">
+    <span class="text-[var(--muted)] font-medium mr-1 shrink-0">Komutlar</span>
+    <button onclick="runCmd('help')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">help</button>
+    <button onclick="runCmd('status')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">status</button>
+    <button onclick="runCmd('agents')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">agents</button>
+    <button onclick="runCmd('step')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] font-semibold text-[var(--accent)] shrink-0">step</button>
+    <button onclick="runCmd('evolve')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] font-semibold text-[var(--accent)] shrink-0">evolve</button>
+    <button onclick="runCmd('prove')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">prove</button>
+    <button onclick="runCmd('compile lyapunov_ecg.sx')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">compile</button>
+    <button onclick="runCmd('q1 Yoğun bakım EKG sıfır-sapmalı Lyapunov kalibrasyonu')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">q1</button>
+    <button onclick="runCmd('ls')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] shrink-0">ls</button>
+    <button onclick="runCmd('clear')" class="sx-btn-outline px-2.5 py-1 rounded-[7px] font-mono text-[11px] text-[var(--muted)] shrink-0">clear</button>
   </div>
 
   <!-- SPLIT TERMINAL & LIVE TELEMETRY -->
-  <div class="flex-1 grid grid-cols-12 overflow-hidden">
-    <!-- LEFT/MAIN: INTERACTIVE SHELL -->
-    <main class="col-span-12 lg:col-span-8 flex flex-col h-full bg-[#02050b] overflow-hidden" onclick="document.getElementById('cmdInput').focus()">
-      <div id="termOutput" class="flex-1 overflow-y-auto overflow-x-auto p-3 sm:p-4 space-y-2 text-[11px] sm:text-[13px] leading-relaxed select-text"></div>
-      <div class="p-2.5 sm:p-3 bg-[#050a15] border-t border-slate-800 flex items-center gap-2">
-        <span class="text-emerald-400 font-bold shrink-0 hidden sm:inline">dr.aydin@synax-os:~#</span>
-        <span class="text-emerald-400 font-bold shrink-0 sm:hidden">~#</span>
+  <div class="flex-1 grid grid-cols-12 overflow-hidden p-3 sm:p-4 gap-3 sm:gap-4 bg-[var(--bg)]">
+    <!-- LEFT/MAIN: REFINED SLATE-TEAL CONSOLE -->
+    <main class="col-span-12 lg:col-span-8 flex flex-col h-full rounded-[16px] border border-[var(--line)] overflow-hidden shadow-sm" style="background:#10232B;" onclick="document.getElementById('cmdInput').focus()">
+      <div class="px-4 py-2.5 flex items-center justify-between border-b border-white/10 text-[11px] font-sans" style="background:#142B35;color:#9FB6BF;">
+        <span class="font-medium text-white/90">SYNAX-OS Shell · 0-ULP Runtime</span>
+        <span class="font-mono text-[#7DD3CC]">terminal.synaxcode.com</span>
+      </div>
+      <div id="termOutput" class="flex-1 overflow-y-auto overflow-x-auto p-4 space-y-2 text-[12px] sm:text-[13px] leading-relaxed select-text text-[#E2F0F2]"></div>
+      <div class="p-3 border-t border-white/10 flex items-center gap-2" style="background:#142B35;">
+        <span class="text-[#7DD3CC] font-semibold shrink-0 hidden sm:inline">dr.aydin@synax:~#</span>
+        <span class="text-[#7DD3CC] font-semibold shrink-0 sm:hidden">~#</span>
         <input id="cmdInput" type="text" autofocus autocomplete="off" spellcheck="false"
           placeholder="Komut yazın (status, step, evolve, q1, help)..."
           onkeydown="handleKey(event)"
-          class="flex-1 min-w-0 bg-transparent text-amber-300 font-bold text-base sm:text-[13px] focus:outline-none" />
-        <button onclick="submitCmd()" class="px-3 py-1.5 rounded bg-emerald-500 text-slate-950 font-black text-xs shrink-0">Çalıştır ↵</button>
+          class="flex-1 min-w-0 bg-transparent text-white font-mono text-[13px] placeholder:text-white/40 focus:outline-none" />
+        <button onclick="submitCmd()" class="sx-btn-primary px-3.5 py-1.5 rounded-[8px] font-sans font-semibold text-xs shrink-0">Çalıştır ↵</button>
       </div>
     </main>
 
-    <!-- RIGHT: LIVE 8-AGENT & DAEMON MONITOR -->
-    <aside class="hidden lg:flex lg:col-span-4 bg-[#050914] border-l border-slate-800/90 flex-col h-full overflow-hidden p-4 space-y-4 text-xs">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <span class="font-bold text-cyan-400">📡 CANLI 7/24 AJAN OFİSİ TELEMETRİSİ</span>
-        <span class="flex items-center gap-1.5 text-emerald-400 font-bold"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> ONLINE</span>
+    <!-- RIGHT: CLEAN SYNAX TELEMETRY SIDEBAR -->
+    <aside class="hidden lg:flex lg:col-span-4 sx-surface rounded-[16px] flex-col h-full overflow-hidden p-4 space-y-4 text-xs font-sans">
+      <div class="flex items-center justify-between border-b border-[var(--line)] pb-2.5">
+        <span class="font-display font-bold text-[13px]">Canlı Ajan Telemetrisi</span>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--accent)]"><span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>Çevrimiçi</span>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div class="p-2.5 rounded-xl bg-[#091224] border border-slate-800">
-          <div class="text-[10px] text-slate-400">Otonom Evrim Epoch</div>
-          <div id="tMetricEpoch" class="text-base font-black text-emerald-400 mt-0.5">Epoch #3018</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
+          <div class="text-[11px] text-[var(--muted)]">Evrim Epoch</div>
+          <div id="tMetricEpoch" class="font-display text-base font-bold text-[var(--accent)] mt-0.5">Epoch #3018</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-[#091224] border border-slate-800">
-          <div class="text-[10px] text-slate-400">Aktif Beceri Sayısı</div>
-          <div id="tMetricSkills" class="text-base font-black text-amber-300 mt-0.5">46+ Beceri</div>
+        <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
+          <div class="text-[11px] text-[var(--muted)]">Aktif Beceri</div>
+          <div id="tMetricSkills" class="font-display text-base font-bold mt-0.5">46+ Beceri</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-[#091224] border border-slate-800">
-          <div class="text-[10px] text-slate-400">0-ULP &amp; Lyapunov</div>
-          <div class="text-sm font-black text-cyan-300 mt-0.5">19/19 VERIFIED</div>
+        <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
+          <div class="text-[11px] text-[var(--muted)]">0-ULP &amp; Lyapunov</div>
+          <div class="font-display text-sm font-bold text-[var(--accent)] mt-0.5">19/19 Verified</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-[#091224] border border-slate-800">
-          <div class="text-[10px] text-slate-400">Token Shield</div>
-          <div class="text-sm font-black text-purple-300 mt-0.5">-%88.4 AST</div>
+        <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
+          <div class="text-[11px] text-[var(--muted)]">Token Shield</div>
+          <div class="font-display text-sm font-bold mt-0.5">-%88.4 AST</div>
         </div>
       </div>
 
-      <div class="font-bold text-amber-300 border-b border-slate-800 pb-1">🏢 8 Uzman Ajan Masası (Canlı Durum)</div>
+      <div class="text-[12px] font-semibold text-[var(--muted)] border-b border-[var(--line)] pb-1.5">8 Uzman Ajan Masası</div>
       <div id="tAgentsBox" class="flex-1 overflow-y-auto space-y-1.5 text-[11px]"></div>
     </aside>
   </div>
@@ -426,15 +431,20 @@
     document.addEventListener('DOMContentLoaded', () => {
       renderSideAgents();
       printTerm(
-        `╔══════════════════════════════════════════════════════════════════════════════╗\n` +
-        `║  SYNAX-OS v6.5 — 7/24 AUTONOMOUS MULTI-AGENT & 0-ULP SILICON TERMINAL        ║\n` +
-        `║  Host: terminal.synaxcode.com · Kernel: SYNAX-OMNI 6.5.0-arm64-neon          ║\n` +
-        `║  Active Agents: 8 Specialist Desks · Skills: 46+ (21 Q1 SCIE + Evolved)      ║\n` +
-        `╚══════════════════════════════════════════════════════════════════════════════╝\n` +
-        `Komut listesi için 'help', canlı vardiya için 'step', yeni beceri evrimi için 'evolve' yazın.`,
-        'text-emerald-400 font-bold'
+        `SYNAX-OS v6.5 — Otonom Çoklu Ajan & 0-ULP Silikon Terminali\n` +
+        `──────────────────────────────────────────────────────────────────────\n` +
+        `Ana bilgisayar : terminal.synaxcode.com\n` +
+        `Çekirdek       : SYNAX-Core (Tier-0 Sovereign) + SYNAX-OMNI 1.5\n` +
+        `Aktif ajanlar  : 8 uzman masa · 19/19 IEEE-754 0-ULP doğrulandı\n\n` +
+        `Hazır. Komut listesi için 'help', canlı durum için 'status', yeni vardiya için 'step' yazın.`,
+        'text-[#8EE2DB]'
       );
-      runCmd('status');
+      fetch('api.php?action=automation_status').then(r => r.json()).then(d => {
+        if (d && d.evolution_epoch) {
+          document.getElementById('tMetricEpoch').textContent = `Epoch #${d.evolution_epoch}`;
+          document.getElementById('tMetricSkills').textContent = `${d.total_installed_skills} Beceri`;
+        }
+      }).catch(() => {});
       setInterval(() => {
         fetch('api.php?action=automation_status').then(r => r.json()).then(d => {
           if (d && d.evolution_epoch) {

@@ -78,85 +78,86 @@
   </style>
   <script>
     (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
+    const SX_MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+    const SX_SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
     function toggleSynaxTheme() {
       var isDark = document.documentElement.classList.toggle("dark");
       try { localStorage.setItem("synax_theme", isDark ? "dark" : "light"); } catch(_){}
       var b = document.getElementById("sxThemeBtn");
-      if (b) b.textContent = isDark ? "☀️" : "🌙";
+      if (b) b.innerHTML = isDark ? SX_SUN : SX_MOON;
     }
     document.addEventListener("DOMContentLoaded", function(){
       var b = document.getElementById("sxThemeBtn");
-      if (b) b.textContent = document.documentElement.classList.contains("dark") ? "☀️" : "🌙";
+      if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
     });
   </script>
 </head>
 <body class="min-h-screen flex flex-col bg-[#040711] text-slate-100 overflow-x-hidden">
 
-  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (56px, Mobile + Desktop Responsive) -->
-  <header class="sx-topbar min-h-[56px] backdrop-blur-md px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-40 sticky top-0 font-sans">
+  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS, CALM PROTOTYPE TOKENS) -->
+  <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2 shrink-0 text-decoration-none">
-        <span class="sx-brand-mark w-8 h-8 rounded-lg inline-flex items-center justify-center font-mono font-extrabold text-xs">SX</span>
-        <span class="font-display font-extrabold text-[15px] tracking-tight whitespace-nowrap">SynaxCode</span>
+      <a href="https://synaxcode.com" class="flex items-center gap-2.5 shrink-0 text-decoration-none">
+        <span class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] inline-flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</span>
+        <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] whitespace-nowrap">synax</span>
       </a>
-      <span class="hidden sm:inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--soft)] text-[var(--accent)] border border-[var(--line)] whitespace-nowrap">Akademik</span>
-      <nav class="hidden lg:flex items-center gap-1 ml-1" aria-label="SynaxCode Ekosistemi">
-        <a href="https://chat.synaxcode.com" class="sx-nav-link">💬 Chat Studio</a>
-        <a href="https://office.synaxcode.com" class="sx-nav-link">🏢 Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="sx-nav-link">⌨️ Terminal</a>
-        <a href="https://synaxcode.online" class="sx-nav-link">⚡ Studio</a>
-        <a href="https://synaxcode.org" class="sx-nav-active">🎓 Akademik</a>
-        <a href="https://code.synaxcode.com" class="sx-nav-link">💻 Code</a>
+      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">akademik</span>
+      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="SynaxCode Ekosistemi">
+        <a href="https://chat.synaxcode.com" class="sx-nav-link">Chat Studio</a>
+        <a href="https://office.synaxcode.com" class="sx-nav-link">Ajan Ofisi</a>
+        <a href="https://terminal.synaxcode.com" class="sx-nav-link">Terminal</a>
+        <a href="https://synaxcode.online" class="sx-nav-link">Studio</a>
+        <a href="https://synaxcode.org" class="sx-nav-active">Akademik</a>
+        <a href="https://code.synaxcode.com" class="sx-nav-link">Code</a>
       </nav>
     </div>
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <span id="globalEvoPill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-[var(--soft)] border border-[var(--line)] text-[var(--accent)] font-mono text-[11px] font-semibold whitespace-nowrap">● Q1 SCIE · 21 Beceri</span>
-      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-lg inline-flex items-center justify-center text-sm shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
-      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-lg text-xs font-bold">☰</button>
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="globalEvoPill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--soft)] text-[var(--accent)] text-[11px] font-medium whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>Q1 SCIE · 21 Beceri</span>
+      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir"></button>
+      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-[8px] text-xs font-semibold">☰</button>
     </div>
   </header>
   <nav id="sxMobileNav" class="hidden lg:hidden sx-surface border-b px-3 py-2.5 grid grid-cols-2 gap-1.5 z-30 shrink-0 font-sans">
-    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🌐 Ana Sayfa</a>
-    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💬 Chat Studio</a>
-    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🏢 Ajan Ofisi</a>
-    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">⌨️ Terminal</a>
-    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">⚡ Studio</a>
-    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">🎓 Akademik</a>
-    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💻 Code</a>
+    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ana Sayfa</a>
+    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Chat Studio</a>
+    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ajan Ofisi</a>
+    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Terminal</a>
+    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Studio</a>
+    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">Akademik</a>
+    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Code</a>
   </nav>
 
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-7">
 
-    <!-- HERO INSPIRED BY VISUAL #6: "SYNAX AKADEMİK — Sor. Tara. Analiz et." -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center p-6 sm:p-8 rounded-3xl bg-[#050914] border border-cyan-500/30 shadow-2xl">
+    <!-- HERO: CALM SYNAX EDITORIAL -->
+    <section class="sx-surface grid grid-cols-1 lg:grid-cols-12 gap-7 items-center p-6 sm:p-8 rounded-[20px]">
       <div class="lg:col-span-6 space-y-4">
-        <div class="text-xs font-bold tracking-[0.22em] text-slate-300 uppercase">S Y N A X &nbsp; A K A D E M İ K</div>
-        <h1 class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.05]">Sor. Tara.<br/>Analiz et.</h1>
-        <p class="text-base sm:text-lg text-slate-300 font-medium">Literatür, analiz ve bilimsel yazım bir arada.</p>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs font-bold text-slate-100">
-          <div class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-2"><span class="text-cyan-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg></span><span>| PubMed &amp; CrossRef</span></div>
-          <div class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-2"><span class="text-cyan-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><line x1="10.5" y1="7" x2="7" y2="16.5"/><line x1="13.5" y1="7" x2="17" y2="16.5"/></svg></span><span>| PRISMA</span></div>
-          <div class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-2"><span class="text-cyan-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>| Biyoistatistik</span></div>
-          <div class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex items-center gap-2"><span class="text-cyan-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg></span><span>| Bilimsel yazım</span></div>
+        <div class="text-[11px] font-semibold tracking-[0.16em] text-[var(--accent)] uppercase">SYNAX AKADEMİK</div>
+        <h1 class="font-display text-4xl sm:text-[44px] font-bold tracking-[-0.04em] leading-[1.08]">Sor. Tara.<br/>Analiz et.</h1>
+        <p class="text-[15px] text-[var(--muted)] leading-relaxed">Literatür, biyoistatistik ve bilimsel yazım tek çalışma alanında.</p>
+        <div class="grid grid-cols-2 gap-2 pt-1 text-[12px] font-medium">
+          <div class="px-3 py-2 rounded-[10px] bg-[var(--bg)] border border-[var(--line)] flex items-center gap-2"><span class="text-[var(--accent)]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg></span><span>PubMed &amp; CrossRef</span></div>
+          <div class="px-3 py-2 rounded-[10px] bg-[var(--bg)] border border-[var(--line)] flex items-center gap-2"><span class="text-[var(--accent)]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><line x1="10.5" y1="7" x2="7" y2="16.5"/><line x1="13.5" y1="7" x2="17" y2="16.5"/></svg></span><span>PRISMA 2020</span></div>
+          <div class="px-3 py-2 rounded-[10px] bg-[var(--bg)] border border-[var(--line)] flex items-center gap-2"><span class="text-[var(--accent)]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Biyoistatistik</span></div>
+          <div class="px-3 py-2 rounded-[10px] bg-[var(--bg)] border border-[var(--line)] flex items-center gap-2"><span class="text-[var(--accent)]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></span><span>Bilimsel yazım</span></div>
         </div>
-        <div class="flex items-center gap-4 pt-2 flex-wrap">
-          <a href="https://chat.synaxcode.com" style="background:linear-gradient(135deg,#c6ceda 0%,#f4f7fb 30%,#9ba6b8 65%,#e2e8f0 100%);color:#050811;" class="px-6 py-3 rounded-full font-extrabold text-sm shadow-lg border border-white/80 hover:brightness-105 transition">Araştırmayı keşfet →</a>
-          <span class="text-slate-500">|</span>
-          <a href="https://office.synaxcode.com" class="text-sm font-bold text-cyan-300 hover:underline">office.synaxcode.com →</a>
+        <div class="flex items-center gap-3 pt-2 flex-wrap">
+          <a href="https://chat.synaxcode.com" class="sx-btn-primary px-5 py-2.5 rounded-[10px] font-semibold text-[13px] transition">Araştırmayı keşfet →</a>
+          <a href="https://office.synaxcode.com" class="sx-btn-outline px-4 py-2.5 rounded-[10px] font-medium text-[13px] transition">3D Ajan Ofisi →</a>
         </div>
       </div>
-      <div class="lg:col-span-6 rounded-2xl overflow-hidden border border-cyan-500/30 bg-[#04070e]">
+      <div class="lg:col-span-6 rounded-[16px] overflow-hidden border border-[var(--line)]">
         <img src="https://synaxcode.com/sculpture_6.jpg" alt="SYNAX AKADEMİK — Sor. Tara. Analiz et." class="w-full h-auto block" />
       </div>
     </section>
 
     <!-- CLEAN INTERACTIVE 21-SKILL RUNNER -->
-    <section class="p-5 rounded-2xl bg-[#080f20] border border-slate-800 space-y-4">
+    <section class="sx-surface p-5 sm:p-6 rounded-[16px] space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
         <div class="lg:col-span-4">
-          <label class="block text-[11px] font-mono text-cyan-400 font-bold mb-1">1. Akademik Beceri Seçin (21+14 Beceri):</label>
-          <select id="orgSkillSelect" class="w-full bg-[#040812] border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white">
+          <label class="block text-[11px] font-medium text-[var(--muted)] mb-1.5">1. Akademik beceri seçin (21+14 beceri)</label>
+          <select id="orgSkillSelect" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[10px] px-3 py-2 text-xs">
             <option value="academic-publication-pipeline">20. academic-publication-pipeline (21-Beceri Tam Q1 Paket)</option>
             <option value="scientific-writing">01. scientific-writing (IMRaD Makale Yazımı)</option>
             <option value="scientific-critical-thinking">02. scientific-critical-thinking (RoB-2 &amp; Nedensellik)</option>
@@ -181,27 +182,30 @@
           </select>
         </div>
         <div class="lg:col-span-5">
-          <label class="block text-[11px] font-mono text-emerald-400 font-bold mb-1">2. Araştırma Konusu veya Makale Taslağı:</label>
-          <input id="orgSkillInput" type="text" value="Yoğun bakım EKG ve invaziv kan basıncı (IBP) monitörizasyonunda sıfır-sapmalı Lyapunov kalibrasyonu" class="w-full bg-[#040812] border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white" />
+          <label class="block text-[11px] font-medium text-[var(--muted)] mb-1.5">2. Araştırma konusu veya makale taslağı</label>
+          <input id="orgSkillInput" type="text" value="Yoğun bakım EKG ve invaziv kan basıncı (IBP) monitörizasyonunda sıfır-sapmalı Lyapunov kalibrasyonu" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[10px] px-3 py-2 text-xs" />
         </div>
         <div class="lg:col-span-3 flex items-end gap-2">
-          <button onclick="runOrgSkill()" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-mono font-black text-xs">⚡ Beceriyi Çalıştır</button>
-          <button onclick="evolveOrgSkill()" class="py-2 px-3 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono font-bold text-xs">🧬 +1 Evrim</button>
+          <button onclick="runOrgSkill()" class="sx-btn-primary flex-1 py-2 px-3.5 rounded-[10px] font-semibold text-xs transition">Beceriyi Çalıştır</button>
+          <button onclick="evolveOrgSkill()" class="sx-btn-outline py-2 px-3 rounded-[10px] font-medium text-xs transition">+1 Evrim</button>
         </div>
       </div>
 
-      <div class="bg-[#040711] border border-slate-800 rounded-xl p-4 font-mono text-xs space-y-2 max-h-80 overflow-y-auto">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-          <span id="orgOutTitle" class="text-emerald-400 font-bold">✅ Q1 SCIE Akademik Motor Hazır (100/100 UNCONDITIONAL_ACCEPT_READY)</span>
-          <span id="orgOutBadge" class="text-amber-300 text-[11px]">Canlı PubMed + DerSimonian-Laird</span>
+      <div class="bg-[var(--bg)] border border-[var(--line)] rounded-[12px] p-4 font-mono text-xs space-y-2 max-h-80 overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-[var(--line)] pb-2">
+          <span id="orgOutTitle" class="text-[var(--accent)] font-semibold">Q1 SCIE Akademik Motor Hazır · 100/100</span>
+          <span id="orgOutBadge" class="text-[var(--muted)] text-[11px]">Canlı PubMed + DerSimonian-Laird</span>
         </div>
-        <pre id="orgOutBody" class="whitespace-pre-wrap text-slate-300 leading-relaxed">Yukarıdan bir beceri seçip "⚡ Beceriyi Çalıştır" butonuna tıklayın veya aşağıdaki 21 beceri kartından herhangi birine tıklayın.</pre>
+        <pre id="orgOutBody" class="whitespace-pre-wrap text-[var(--muted)] leading-relaxed font-sans text-[12.5px]">Yukarıdan bir beceri seçip "Beceriyi Çalıştır" butonuna tıklayın veya aşağıdaki 21 beceri kartından herhangi birini başlatın.</pre>
       </div>
     </section>
 
     <!-- 21 SKILLS CLEAN 3-COLUMN GRID -->
     <section class="space-y-3">
-      <h2 class="text-base font-black text-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg> 21 Bilimsel Makale Becerisi Kataloğu (Çalıştırmak İçin Tıklayın)</h2>
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold tracking-tight">21 Bilimsel Makale Becerisi</h2>
+        <span class="text-xs text-[var(--muted)]">Çalıştırmak için bir karta tıklayın</span>
+      </div>
       <div id="orgSkillsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
     </section>
 

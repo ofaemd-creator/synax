@@ -227,96 +227,124 @@
     })();
   </script>
 </head>
-<body class="h-[100dvh] flex overflow-hidden">
+  <body class="h-[100dvh] flex overflow-hidden">
+  <!-- Crisp Minimal SVG Icon Sprite (Prototype-Faithful 1.7px Stroke) -->
+  <svg style="display:none" aria-hidden="true"><defs>
+    <symbol id="sx-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="sx-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="sx-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="3" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="14" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="14" y="14" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="sx-book" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sx-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sx-chart" viewBox="0 0 24 24"><path d="M4 3v17h17M8 15v-4m5 4V6m5 9V9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sx-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="sx-clip" viewBox="0 0 24 24"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7L13 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sx-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 4v16" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="sx-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sx-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="sx-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="sx-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="sx-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="sx-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="sx-memory" viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.4 4.7 3.5 5.9V19a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-3.1A7 7 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="sx-spark" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="sx-shield" viewBox="0 0 24 24"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6l8-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs></svg>
 
   <!-- MOBILE SIDEBAR BACKDROP -->
   <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-40 lg:hidden"></div>
 
   <!-- ===================================================================== -->
-  <!-- 1. SYNAX LEFT SIDEBAR (CLEAN 250px LAYOUT + ORIGINAL SYNAX BRAND)     -->
+  <!-- 1. SYNAX LEFT SIDEBAR (CALM 250px PROTOTYPE-FAITHFUL LAYOUT)          -->
   <!-- ===================================================================== -->
-  <aside id="leftSidebar" class="sx-sidebar hidden lg:flex fixed lg:static inset-y-0 left-0 w-[264px] flex-col h-full shrink-0 transition-all duration-200 z-50 lg:z-30 shadow-2xl lg:shadow-none">
-    <div class="px-4 pt-5 pb-3 space-y-3">
+  <aside id="leftSidebar" class="sx-sidebar hidden lg:flex fixed lg:static inset-y-0 left-0 w-[250px] flex-col h-full shrink-0 transition-all duration-200 z-50 lg:z-30 shadow-2xl lg:shadow-none">
+    <div class="px-4 pt-6 pb-3 space-y-3.5">
       <div class="flex items-center justify-between px-1">
         <a href="https://synaxcode.com" class="flex items-center gap-2.5 text-decoration-none">
-          <div class="w-8 h-8 rounded-lg sx-brand-badge flex items-center justify-center font-black text-xs">SX</div>
+          <div class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</div>
           <div class="flex items-baseline gap-1.5">
-            <span class="font-display font-extrabold text-base tracking-tight sx-ink">SynaxCode</span>
-            <span class="sx-accent font-mono text-[11px] font-bold">Chat</span>
+            <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] sx-ink">synax</span>
+            <span class="sx-muted text-[11px] font-medium">chat</span>
           </div>
         </a>
         <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg sx-muted hover:sx-ink text-sm" title="Menüyü Gizle">✕</button>
       </div>
 
-      <button onclick="createNewChatThread()" class="sx-btn-primary w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-between shadow-sm">
-        <span class="flex items-center gap-2"><span class="text-base leading-none">＋</span> <span>Yeni Sohbet</span></span>
-        <kbd class="text-[10px] font-mono bg-black/15 px-1.5 py-0.5 rounded">⌘K</kbd>
+      <button onclick="createNewChatThread()" class="sx-paper w-full py-2.5 px-3 rounded-[10px] font-semibold text-[13px] sx-ink flex items-center justify-between hover:border-[var(--accent)] transition">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4"><use href="#sx-plus"/></svg>
+          <span>Yeni sohbet</span>
+        </span>
+        <kbd class="text-[11px] sx-muted font-sans">⌘K</kbd>
       </button>
 
       <!-- Instant Thread Search Box -->
       <div class="relative">
-        <input type="text" id="threadSearchInput" oninput="renderThreadsSidebar()" placeholder="🔍 Sohbetlerde ara..." class="sx-input w-full rounded-xl px-3 py-1.5 text-xs transition" />
+        <svg class="w-3.5 h-3.5 sx-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"><use href="#sx-search"/></svg>
+        <input type="text" id="threadSearchInput" oninput="renderThreadsSidebar()" placeholder="Sohbetlerde ara..." class="sx-input w-full rounded-[9px] pl-8 pr-3 py-1.5 text-[12px] transition" />
       </div>
 
-      <!-- ChatGPT / Claude Projects & Folders Strip -->
+      <!-- Projects & Folders Strip -->
       <div class="space-y-1.5">
-        <div class="flex items-center justify-between px-0.5">
-          <span class="text-[10px] font-mono uppercase tracking-wider sx-muted font-bold">📁 Projeler</span>
-          <button type="button" onclick="openProjectModal()" class="text-[10px] font-semibold sx-accent hover:underline">+ Yeni</button>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] sx-muted font-medium">Çalışma alanları</span>
+          <button type="button" onclick="openProjectModal()" class="text-[11px] font-semibold sx-accent hover:underline">+ Yeni</button>
         </div>
         <div id="projectsStrip" class="flex flex-wrap gap-1"></div>
       </div>
     </div>
 
-    <div class="px-4 pt-1 pb-1.5 flex items-center justify-between">
-      <span class="text-[10px] font-mono uppercase tracking-wider sx-muted font-bold flex items-center gap-1.5">
-        <span>Sohbet Geçmişi</span>
-        <span id="threadSyncPill" class="px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent text-[9px] font-mono">● Kayıtlı</span>
-      </span>
-      <button onclick="clearAllThreads()" class="text-[10px] sx-muted hover:text-rose-500 transition">Temizle</button>
+    <div class="px-5 pt-2 pb-1.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-[11px] sx-muted font-medium whitespace-nowrap">Son sohbetler</span>
+        <span id="threadSyncPill" class="px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent text-[9px] font-medium whitespace-nowrap shrink-0">Kayıtlı</span>
+      </div>
+      <button onclick="clearAllThreads()" class="text-[11px] sx-muted hover:text-rose-500 transition shrink-0">Temizle</button>
     </div>
-    <div id="threadsListBox" class="flex-1 overflow-y-auto px-3 space-y-1 text-xs"></div>
+    <div id="threadsListBox" class="flex-1 overflow-y-auto px-3 space-y-0.5 text-xs"></div>
 
-    <!-- Specialist Agents, Persistent Memory & Skills Footer -->
-    <div class="sx-sidebar-foot px-3.5 py-3 space-y-2.5">
-      <!-- Persistent Memory (ChatGPT Memory) -->
-      <button type="button" onclick="openLocalMemoryModal()" class="sx-btn-outline w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition">
-        <span class="flex items-center gap-1.5"><span>🧠</span><span>Kalıcı Bellek</span></span>
-        <span id="localMemoryCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-bold">0</span>
+    <!-- Clean Minimal Sidebar Footer -->
+    <div class="sx-sidebar-foot px-3.5 py-3 space-y-2">
+      <button type="button" onclick="openLocalMemoryModal()" class="sx-btn-outline w-full py-2 px-3 rounded-[9px] text-[12px] font-medium flex items-center justify-between transition">
+        <span class="flex items-center gap-2"><svg class="w-4 h-4 sx-muted"><use href="#sx-memory"/></svg><span>Kalıcı Bellek</span></span>
+        <span id="localMemoryCountBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-semibold">0</span>
       </button>
 
-      <div class="sx-adv-only">
-        <label class="block text-[10px] font-mono uppercase sx-muted font-bold mb-1">🎭 Uzman Ajan Masası</label>
-        <select id="agentPersonaSelect" class="sx-input w-full rounded-lg px-2.5 py-1.5 text-xs">
-          <option value="synax-llm">✨ SYNAX Evrensel Asistan (Tüm Alanlar)</option>
-          <option value="agent-scholar">📚 Dr. Scholar (Bilim, Sağlık &amp; Akademi)</option>
-          <option value="agent-biostat">📊 Dr. Biostat (Veri &amp; İstatistik)</option>
-          <option value="biomed-autocal">🩺 Dr. Lyapunov (Biyomedikal)</option>
-          <option value="egraph-prover">🛡️ Chief E-Graph (Doğrulama &amp; Mantık)</option>
-          <option value="silicon-studio">🔩 Chief Silicon (Yazılım &amp; Donanım)</option>
-        </select>
+      <div class="sx-adv-only space-y-2">
+        <div>
+          <label class="block text-[11px] sx-muted font-medium mb-1 px-0.5">Uzman seçimi</label>
+          <select id="agentPersonaSelect" class="sx-input w-full rounded-[9px] px-2.5 py-1.5 text-xs">
+            <option value="synax-llm">SYNAX Evrensel Asistan</option>
+            <option value="agent-scholar">Dr. Scholar · Bilim &amp; Akademi</option>
+            <option value="agent-biostat">Dr. Biostat · Veri &amp; İstatistik</option>
+            <option value="biomed-autocal">Dr. Lyapunov · Biyomedikal</option>
+            <option value="egraph-prover">Chief E-Graph · Doğrulama</option>
+            <option value="silicon-studio">Chief Silicon · Yazılım &amp; Kod</option>
+          </select>
+        </div>
+
+        <button type="button" onclick="openSkillHubModal()" class="sx-btn-outline w-full py-2 px-3 rounded-[9px] text-[12px] font-medium flex items-center justify-between transition">
+          <span id="sidebarSkillCountLabel">600+ Yetkinlik</span>
+          <kbd class="text-[10px] sx-muted">⌘/</kbd>
+        </button>
+
+        <details class="group">
+          <summary class="sx-btn-outline cursor-pointer list-none flex items-center justify-between px-3 py-1.5 rounded-[9px] text-[12px] font-medium">
+            <span>Hızlı Beceri Listesi</span>
+            <span class="text-[10px] sx-muted group-open:rotate-180 transition">▾</span>
+          </summary>
+          <div id="skillsAccordionList" class="mt-1.5 max-h-40 overflow-y-auto space-y-1 pr-1"></div>
+        </details>
       </div>
 
-      <button type="button" onclick="openSkillHubModal()" class="sx-adv-only sx-btn-outline w-full py-2 px-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition">
-        <span class="flex items-center gap-1.5"><span>⚡</span><span id="sidebarSkillCountLabel">600+ SYNAX Yetkinlik</span></span>
-        <kbd class="text-[10px] font-mono bg-[var(--soft)] sx-accent px-1.5 py-0.5 rounded">⌘/</kbd>
-      </button>
-
-      <details class="sx-adv-only group">
-        <summary class="sx-btn-outline cursor-pointer list-none flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold">
-          <span>🎓 Hızlı Beceri Listesi</span>
-          <span class="text-[10px] sx-muted group-open:rotate-180 transition">▼</span>
-        </summary>
-        <div id="skillsAccordionList" class="mt-1.5 max-h-40 overflow-y-auto space-y-1 pr-1"></div>
-      </details>
-
-      <div class="pt-2 flex items-center gap-2.5 border-t border-[var(--line)]">
-        <div class="w-8 h-8 rounded-full bg-[var(--soft)] border border-[var(--accent)]/30 sx-accent flex items-center justify-center font-bold text-[11px] shrink-0">ÖF</div>
+      <div class="pt-2.5 flex items-center gap-2.5 border-t border-[var(--line)]">
+        <div class="w-8 h-8 rounded-full bg-[#D2E4E7] text-[#18323D] flex items-center justify-center font-bold text-[11px] shrink-0">ÖF</div>
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold sx-ink truncate">SYNAX Çalışma Alanı</div>
+          <div class="text-[12px] font-semibold sx-ink truncate">SYNAX Çalışma Alanı</div>
           <div class="text-[10px] sx-muted truncate">Dr. Ömer Faruk Aydın</div>
         </div>
-        <button onclick="openModelSettingsModal()" class="p-1.5 rounded-lg sx-muted hover:sx-accent text-sm shrink-0 transition" title="Model Ayarları">⚙️</button>
+        <button onclick="openModelSettingsModal()" class="p-1.5 rounded-lg sx-muted hover:sx-accent shrink-0 transition" title="Yanıt Tercihleri">
+          <svg class="w-4 h-4"><use href="#sx-settings"/></svg>
+        </button>
       </div>
     </div>
   </aside>
@@ -326,187 +354,163 @@
   <!-- ===================================================================== -->
   <div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0">
 
-    <!-- Clean Minimal Topbar (Zero Wrap, Zero Overflow on 320px+) -->
-    <header class="sx-topbar h-16 px-3 sm:px-6 backdrop-blur-md flex items-center justify-between shrink-0 z-20 gap-2">
-      <div class="flex items-center gap-2 min-w-0 flex-nowrap">
-        <button id="openSidebarBtn" onclick="toggleSidebar()" class="lg:hidden sx-btn-outline inline-flex items-center justify-center h-9 w-9 rounded-[9px] text-sm shrink-0" title="Menüyü Aç">☰</button>
+    <!-- Serene Minimal Topbar (Matches Prototype) -->
+    <header class="sx-topbar h-[68px] px-4 sm:px-8 backdrop-blur-md flex items-center justify-between shrink-0 z-20 gap-3">
+      <div class="flex items-center gap-2.5 min-w-0 flex-nowrap">
+        <button id="openSidebarBtn" onclick="toggleSidebar()" class="lg:hidden sx-btn-outline inline-flex items-center justify-center h-9 w-9 rounded-[8px] text-sm shrink-0" title="Menüyü Aç">☰</button>
 
-        <div class="flex items-center gap-1.5 min-w-0">
-          <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="sx-input w-[136px] sm:w-auto max-w-[136px] sm:max-w-[245px] truncate rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold cursor-pointer">
-            <option value="synax-omni-ultra">⚡ SYNAX-OMNI 1.5 Ultra</option>
-            <option value="synax-core-1.5">🧬 SYNAX-Core 1.5</option>
-            <option value="synax-med-scholar">🩺 SYNAX-Med &amp; Q1 Scholar</option>
-            <option value="synax-silicon-code">🔩 SYNAX-Silicon &amp; Code</option>
-            <option value="synax-biostat-lyapunov">📊 SYNAX-Biostat &amp; Lyapunov</option>
-            <option value="synax-turbo-flash">🚀 SYNAX-Turbo 1.5 Flash</option>
+        <div class="flex items-center gap-2 min-w-0">
+          <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="bg-transparent border-0 text-[14px] font-semibold sx-ink focus:outline-none cursor-pointer max-w-[160px] sm:max-w-[235px] truncate">
+            <option value="synax-omni-ultra">SYNAX-OMNI 1.5</option>
+            <option value="synax-core-1.5">SYNAX-Core 1.5</option>
+            <option value="synax-med-scholar">SYNAX-Med &amp; Q1 Scholar</option>
+            <option value="synax-silicon-code">SYNAX-Silicon &amp; Code</option>
+            <option value="synax-biostat-lyapunov">SYNAX-Biostat &amp; Lyapunov</option>
+            <option value="synax-turbo-flash">SYNAX-Turbo 1.5 Flash</option>
           </select>
-          <span class="hidden lg:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Pro</span>
+          <span class="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Ultra</span>
         </div>
 
         <!-- Founder-Only Compact Control Group -->
-        <div id="founderOnlyControls" class="hidden items-center gap-1.5 shrink-0 flex-nowrap">
-          <button onclick="openCortexModal('tabOverview')" class="h-8 px-2.5 rounded-lg bg-[var(--soft)] border border-[var(--accent)]/35 sx-accent text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Korteks, Bellek & API">
-            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse shrink-0"></span>
+        <div id="founderOnlyControls" class="hidden items-center gap-1.5 shrink-0 flex-nowrap ml-1">
+          <button onclick="openCortexModal('tabOverview')" class="h-8 px-2.5 rounded-[8px] bg-[var(--soft)] border border-[var(--accent)]/30 sx-accent text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Korteks, Bellek &amp; API">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"></span>
             <span>Korteks</span>
             <span id="topCortexCounter" class="hidden 2xl:inline font-mono text-[10px]">Aktif</span>
           </button>
-          <button onclick="openCortexModal('tabPersonalize')" class="sx-btn-outline h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition" title="Kişiselleştirme">
-            <span>🎛️</span><span class="hidden xl:inline">Kişiselleştir</span>
+          <button onclick="openCortexModal('tabPersonalize')" class="sx-btn-outline h-8 px-2.5 rounded-[8px] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition" title="Kişiselleştirme">
+            <span>Kişiselleştir</span>
           </button>
-          <button onclick="openTechInfoModal()" class="sx-btn-outline h-8 w-8 rounded-lg text-xs inline-flex items-center justify-center shrink-0 transition" title="Teknik Mimari">ℹ️</button>
+          <button onclick="openTechInfoModal()" class="sx-btn-outline h-8 px-2 rounded-[8px] text-[11px] font-medium inline-flex items-center justify-center shrink-0 transition" title="Teknik Mimari">Bilgi</button>
         </div>
-
-        <button id="founderLoginBtn" onclick="founderBtnClick()" class="sx-btn-outline h-8 px-2 sm:px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition" title="Kurucu Girişi">🔐 <span class="hidden md:inline">Kurucu</span></button>
-        <button onclick="openModelSettingsModal()" class="hidden sm:inline-flex sx-btn-outline h-8 w-8 rounded-lg text-xs items-center justify-center shrink-0 transition" title="Yanıt Tercihleri">⚙️</button>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 text-xs shrink-0 flex-nowrap">
-        <!-- Light / Dark Theme Switch -->
-        <button type="button" id="themeToggleBtn" onclick="toggleThemeMode()" class="sx-btn-outline h-9 w-9 rounded-[9px] inline-flex items-center justify-center text-sm shrink-0 transition" title="Açık / Koyu Tema Değiştir" aria-label="Tema Değiştir">🌙</button>
-
-        <!-- Simple / Advanced Mode Segmented Switch -->
-        <div class="inline-flex items-center p-0.5 rounded-xl bg-[var(--sidebar)] border border-[var(--line)] text-[11px] font-bold shrink-0" role="group" aria-label="Arayüz Modu">
-          <button type="button" id="btnModeSimple" onclick="setChatUiMode('simple')" class="px-2.5 py-1 rounded-[9px] sx-btn-primary transition">Basit</button>
-          <button type="button" id="btnModeAdvanced" onclick="setChatUiMode('advanced')" class="px-2.5 py-1 rounded-[9px] sx-muted hover:sx-ink transition">Gelişmiş</button>
-        </div>
-        <span id="visitorCountPill" class="sx-adv-only inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-[var(--soft)] border border-[var(--accent)]/25 text-[11px] font-mono sx-accent whitespace-nowrap shrink-0" title="Anlık aktif ziyaretçi sayısı (son 5 dk)">
-          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse"></span>
+      <div class="flex items-center gap-2 sm:gap-2.5 text-xs shrink-0 flex-nowrap">
+        <span id="visitorCountPill" class="sx-adv-only inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--soft)] text-[11px] sx-accent whitespace-nowrap shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
           <span id="visitorCountText">1 çevrimiçi</span>
         </span>
-        <button type="button" onclick="openSkillHubModal()" class="sx-adv-only hidden xl:inline-flex sx-btn-outline h-8 px-2.5 rounded-lg text-[11px] font-bold items-center gap-1 whitespace-nowrap shrink-0 transition" title="602 Yerleşik SYNAX Yetkinliği (⌘/)">
-          <span>⚡</span><span>Yetkinlikler</span>
-        </button>
-        <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Günlük 50 Hediye Kredi">
-          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
-          <span>🎁 50/50 Kredi</span>
+        <span id="headerQuotaPill" class="hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0" title="Çalışma kredisi">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
+          <span>50/50 Kredi</span>
         </span>
-        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--soft)] sx-accent border border-[var(--accent)]/40 text-[11px] font-bold transition whitespace-nowrap shrink-0" title="Günlük 1 kez ücretsiz +50 kredi yenileme hakkı">🔄 +50 Kredi Yenile</button>
+        <button id="guestQuotaResetBtn" onclick="resetGuestQuotaOnce()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--soft)] sx-accent border border-[var(--accent)]/40 text-[11px] font-semibold transition whitespace-nowrap shrink-0">+50 Kredi Yenile</button>
 
-        <!-- Ecosystem Apps Dropdown -->
+        <!-- Clean Subtle Mode Switch -->
+        <div class="hidden xl:inline-flex items-center p-0.5 rounded-[8px] bg-[var(--sidebar)] border border-[var(--line)] text-[11px] font-medium shrink-0" role="group" aria-label="Arayüz Modu">
+          <button type="button" id="btnModeSimple" onclick="setChatUiMode('simple')" class="px-2.5 py-1 rounded-[6px] sx-paper sx-ink font-semibold transition">Basit</button>
+          <button type="button" id="btnModeAdvanced" onclick="setChatUiMode('advanced')" class="px-2.5 py-1 rounded-[6px] sx-muted hover:sx-ink transition">Gelişmiş</button>
+        </div>
+
+        <button id="founderLoginBtn" onclick="founderBtnClick()" class="sx-btn-outline h-8 px-2.5 rounded-[8px] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition" title="Kurucu Girişi">
+          <span class="hidden md:inline">Kurucu</span>
+        </button>
+
+        <!-- Ecosystem Apps Dropdown (Zero Emojis) -->
         <div class="relative inline-block shrink-0">
-          <button onclick="toggleExportMenu('ecosystemAppsMenu')" class="sx-btn-outline h-9 px-2.5 sm:px-3 rounded-[9px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Synax Uygulamaları">
-            <span>⊞</span><span class="hidden sm:inline">Uygulamalar</span>
+          <button onclick="toggleExportMenu('ecosystemAppsMenu')" class="sx-btn-outline h-8 px-3 rounded-[8px] text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Synax Uygulamaları">
+            <svg class="w-3.5 h-3.5"><use href="#sx-grid"/></svg>
+            <span class="hidden sm:inline">Uygulamalar</span>
           </button>
-          <div id="ecosystemAppsMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-56 rounded-xl shadow-2xl p-1.5 z-50 text-xs space-y-0.5">
-            <a href="https://synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🌐 Ana Sayfa</a>
-            <a href="https://chat.synaxcode.com" class="block px-2.5 py-2 rounded-lg bg-[var(--soft)] sx-accent font-bold">💬 Chat Studio (Aktif)</a>
-            <a href="https://office.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🏢 Ajan Ofisi (3D)</a>
-            <a href="https://terminal.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⌨️ Terminal</a>
-            <a href="https://synaxcode.online" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⚡ Studio IDE</a>
-            <a href="https://synaxcode.org" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🎓 Akademik</a>
-            <a href="https://code.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">💻 Code</a>
+          <div id="ecosystemAppsMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-52 rounded-xl shadow-xl p-1.5 z-50 text-[12px] space-y-0.5">
+            <a href="https://synaxcode.com" class="block px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Ana Sayfa</a>
+            <a href="https://chat.synaxcode.com" class="block px-3 py-2 rounded-lg bg-[var(--soft)] sx-accent font-semibold">Chat Studio</a>
+            <a href="https://office.synaxcode.com" class="block px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Ajan Ofisi (3D)</a>
+            <a href="https://terminal.synaxcode.com" class="block px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Terminal</a>
+            <a href="https://synaxcode.online" class="block px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Studio IDE</a>
+            <a href="https://synaxcode.org" class="block px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Akademik</a>
+            <a href="https://code.synaxcode.com" class="block px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Code</a>
             <div class="sm:hidden border-t border-[var(--line)] my-1 pt-1 space-y-0.5">
-              <button onclick="openModelSettingsModal();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⚙️ Yanıt Tercihleri</button>
-              <button onclick="toggleCanvasDrawer();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">◫ Canvas</button>
+              <button onclick="openModelSettingsModal();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Yanıt Tercihleri</button>
+              <button onclick="toggleCanvasDrawer();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">Çalışma alanı</button>
             </div>
           </div>
         </div>
 
+        <button onclick="toggleCanvasDrawer()" id="canvasToggleBtn" class="hidden sm:inline-flex sx-btn-outline h-8 px-3 rounded-[8px] text-[12px] font-medium items-center gap-1.5 whitespace-nowrap shrink-0 transition">
+          <svg class="w-3.5 h-3.5"><use href="#sx-panel"/></svg>
+          <span class="hidden md:inline">Çalışma alanı</span>
+        </button>
+
         <div class="relative inline-block shrink-0">
-          <button onclick="toggleExportMenu('headerExportMenu')" class="sx-btn-outline h-9 px-2.5 rounded-[9px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition" title="Sohbeti İndir">⬇️ <span class="hidden xl:inline">İndir</span></button>
-          <div id="headerExportMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-44 rounded-xl shadow-2xl p-1.5 z-50 text-xs font-mono space-y-0.5">
-            <div class="px-2 py-1 text-[10px] sx-muted uppercase font-bold border-b border-[var(--line)] mb-1">Sohbeti İndir</div>
-            <button onclick="exportCurrentThreadAs('pdf')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📕 PDF (.pdf)</button>
-            <button onclick="exportCurrentThreadAs('docx')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📘 Word (.docx)</button>
-            <button onclick="exportCurrentThreadAs('doc')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📄 Word (.doc)</button>
-            <button onclick="exportCurrentThreadAs('md')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📝 Markdown (.md)</button>
-            <button onclick="exportCurrentThreadAs('txt')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📃 Metin (.txt)</button>
+          <button onclick="toggleExportMenu('headerExportMenu')" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0 transition" title="Sohbeti İndir">
+            <svg class="w-3.5 h-3.5"><use href="#sx-download"/></svg>
+          </button>
+          <div id="headerExportMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-44 rounded-xl shadow-xl p-1.5 z-50 text-[12px] space-y-0.5">
+            <div class="px-2.5 py-1 text-[10px] sx-muted uppercase font-semibold border-b border-[var(--line)] mb-1">Dışa Aktar</div>
+            <button onclick="exportCurrentThreadAs('pdf')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">PDF (.pdf)</button>
+            <button onclick="exportCurrentThreadAs('docx')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">Word (.docx)</button>
+            <button onclick="exportCurrentThreadAs('doc')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">Word (.doc)</button>
+            <button onclick="exportCurrentThreadAs('md')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">Markdown (.md)</button>
+            <button onclick="exportCurrentThreadAs('txt')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">Metin (.txt)</button>
           </div>
         </div>
-        <button onclick="toggleCanvasDrawer()" id="canvasToggleBtn" class="hidden sm:inline-flex sx-btn-outline h-9 px-3 rounded-[9px] font-medium items-center gap-1.5 whitespace-nowrap shrink-0 transition">
-          <span>◫</span><span class="hidden md:inline">Canvas</span>
+
+        <button type="button" id="themeToggleBtn" onclick="toggleThemeMode()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0 transition" title="Açık / Koyu Tema Değiştir" aria-label="Tema Değiştir">
+          <svg class="w-3.5 h-3.5"><use href="#sx-moon"/></svg>
         </button>
       </div>
     </header>
 
     <!-- Scrollable Editorial Stream -->
-    <main id="mainScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 sm:py-8">
-      <div class="max-w-[780px] mx-auto">
+    <main id="mainScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col">
+      <div class="w-full max-w-[780px] mx-auto my-auto">
 
-        <!-- SYNAX Studio Clean Editorial Welcome Hero -->
-        <div id="emptyHeroState" class="py-5 sm:py-8 space-y-6 msg-enter">
-          <div class="sx-hero relative rounded-2xl p-5 sm:p-7 overflow-hidden">
-            <div class="relative space-y-4">
-              <div class="flex items-center justify-between flex-wrap gap-2">
-                <div class="inline-flex items-center gap-2.5">
-                  <div class="w-10 h-10 rounded-xl bg-[var(--accent)] flex items-center justify-center font-black text-sm text-white dark:text-slate-950 shadow-sm">SX</div>
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="font-display font-extrabold text-sm tracking-tight sx-ink">SYNAX Studio</span>
-                      <span class="px-2 py-0.5 rounded-full sx-titanium-pill text-[10px] font-bold tracking-wide">PRO · 5-IN-1</span>
-                    </div>
-                    <div class="inline-flex items-center gap-1.5 text-[11px] font-mono sx-accent mt-0.5">
-                      <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse"></span>
-                      <span id="heroActiveModelPill">Canlı Canvas · Dallandırma · DeepThink · Projeler · Bellek</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="openLocalMemoryModal()" class="sx-btn-outline px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition">🧠 Bellek</button>
-                  <button type="button" onclick="openSkillHubModal()" class="sx-btn-outline px-3 py-1.5 rounded-full text-[11px] font-mono font-bold transition">⚡ Yetkinlikler (⌘/)</button>
-                </div>
-              </div>
-
-              <h1 class="font-display text-[26px] sm:text-[38px] font-extrabold tracking-tight leading-[1.12] break-words sx-ink">
-                Düşünceyi koda,<br class="hidden sm:inline" /> veriyi keşfe dönüştür.
-              </h1>
-              <p class="text-sm sm:text-[15px] sx-muted leading-relaxed max-w-2xl">
-                Canlı düzenlenebilir Canvas &amp; HTML/Mermaid önizleme, mesaj sürüm/dallandırma, proje klasörleri, kalıcı bellek, DeepThink muhakeme zinciri ve çoklu belge analizi tek çalışma alanında.
-              </p>
-
-              <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium sx-muted">
-                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">◫ Canlı Artifacts &amp; Canvas</span>
-                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">🌿 Sürüm &amp; Dallandırma</span>
-                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">🧠 DeepThink &amp; Bellek</span>
-                <span class="px-2.5 py-1 rounded-lg bg-[var(--soft)] sx-accent font-semibold">📎 Çoklu PDF / DOCX / Kod</span>
-              </div>
+        <!-- Calm Prototype-Faithful Welcome View (Zero Clutter, Zero Overlap) -->
+        <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
+          <div class="space-y-3">
+            <div class="inline-flex items-center gap-2 text-[12px] font-semibold sx-accent">
+              <span class="text-[18px] leading-none">✳</span>
+              <span>Düşünmek, araştırmak, üretmek için.</span>
+              <span id="heroActiveModelPill" class="hidden">SYNAX Studio</span>
             </div>
+            <h1 class="font-display text-[30px] sm:text-[42px] font-bold tracking-[-0.04em] leading-[1.18] sx-ink">
+              Bugün ne üzerinde çalışalım?
+            </h1>
+            <p class="text-[14px] sm:text-[15px] sx-muted leading-relaxed">
+              Bir soru sorun, bir dosya ekleyin ya da fikrinizi birlikte geliştirelim.
+            </p>
           </div>
 
-          <!-- 6 Balanced All-Domain Starter Cards -->
+          <!-- 3 Calm Suggestion Cards (Exact Prototype Palette & Proportions) -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-            <button onclick="sendStarterPrompt('/web Güncel kanıtlarla net bir literatür ve kaynak özeti hazırlayalım. Hangi konuyu araştırmak istersin?')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">🔎</div>
+            <button onclick="sendStarterPrompt('Bir sistematik derleme veya literatür araştırması planlamak istiyorum. Araştırma sorumu yapılandırmama yardım et.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-8 h-8 rounded-[9px] bg-[#EAF0F5] text-[#4D6E8A] flex items-center justify-center shrink-0 sm:mb-3.5">
+                <svg class="w-4 h-4"><use href="#sx-book"/></svg>
+              </div>
               <div>
-                <div class="text-[13px] font-bold sx-ink mb-0.5">Derin Araştırma &amp; Web</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Doğrulanmış kaynak kartları, PubMed, ArXiv ve güncel analiz.</div>
+                <div class="text-[13px] font-semibold sx-ink mb-1">Literatürü araştır</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Bir sorudan kaynaklı bir araştırma planına.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/kod Modern, tek dosya HTML/CSS/JS etkileşimli bir hesaplayıcı veya dashboard prototipi oluştur ve canlı önizle.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">💻</div>
+            <button onclick="sendStarterPrompt('/kod Temiz, çalışan bir araç veya etkileşimli bileşen geliştirmek istiyorum. Önce gereksinimleri netleştirelim.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-8 h-8 rounded-[9px] bg-[#E8F3EF] text-[#40846F] flex items-center justify-center shrink-0 sm:mb-3.5">
+                <svg class="w-4 h-4"><use href="#sx-code"/></svg>
+              </div>
               <div>
-                <div class="text-[13px] font-bold sx-ink mb-0.5">Canlı Kod &amp; Artifacts</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">HTML, SVG, Mermaid diyagramı ve düzenlenebilir Canvas.</div>
+                <div class="text-[13px] font-semibold sx-ink mb-1">Birlikte kod yaz</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Fikrini çalışan bir çözüme dönüştür.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('Sağlık, bilim veya akademik makalem için yapılandırılmış değerlendirme, yöntem kontrolü ve yol haritası çıkaralım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">🩺</div>
+            <button onclick="sendStarterPrompt('Veri setimi analiz etmek istiyorum. Uygun istatistiksel yöntemi seçmeme ve görselleştirmeme yardım et.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+              <div class="w-8 h-8 rounded-[9px] bg-[#EFEDF7] text-[#8071A6] flex items-center justify-center shrink-0 sm:mb-3.5">
+                <svg class="w-4 h-4"><use href="#sx-chart"/></svg>
+              </div>
               <div>
-                <div class="text-[13px] font-bold sx-ink mb-0.5">Bilim, Sağlık &amp; Akademi</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">PRISMA, biyoistatistik, 5-hakem ve PDF/DOCX inceleme.</div>
+                <div class="text-[13px] font-semibold sx-ink mb-1">Veriyi anlamlandır</div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Analiz et, görselleştir ve bulgularını yorumla.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/iletisim Hem samimi hem profesyonel tonda etkili bir e-posta veya sunum metni hazırlamama yardım et.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">✍️</div>
-              <div>
-                <div class="text-[13px] font-bold sx-ink mb-0.5">Belge &amp; İletişim</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Canvas'ta canlı düzenle, PDF veya Word (.docx) indir.</div>
-              </div>
-            </button>
-            <button onclick="sendStarterPrompt('/seyahat Hafta sonu için keyifli, bütçe dostu ve yerel lezzetlerle dolu 3 günlük bir gezi rotası planlayalım.')" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--soft)] sx-accent flex items-center justify-center text-base shrink-0 sm:mb-3">🌍</div>
-              <div>
-                <div class="text-[13px] font-bold sx-ink mb-0.5">Planlama &amp; Yaşam</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Rota, günlük rutin, kültür, kitap ve film önerileri.</div>
-              </div>
-            </button>
-            <button onclick="openSkillHubModal()" class="sx-card p-4 rounded-2xl text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--accent)] text-white dark:text-slate-950 flex items-center justify-center text-base shrink-0 sm:mb-3 font-black">⚡</div>
-              <div>
-                <div class="text-[13px] font-bold sx-accent mb-0.5">600+ Yetkinliği Keşfet →</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Slash komutları, uzman ajanlar ve beceri zincirleme.</div>
-              </div>
-            </button>
+          </div>
+
+          <div class="pt-1 flex items-center gap-3 text-[11px] sx-muted">
+            <span class="shrink-0">Hızlı araçlar</span>
+            <span class="h-px bg-[var(--line)] flex-1"></span>
+            <button type="button" onclick="toggleCanvasDrawer()" class="hover:sx-accent font-medium transition">Canvas</button>
+            <span class="opacity-40">·</span>
+            <button type="button" onclick="openLocalMemoryModal()" class="hover:sx-accent font-medium transition">Bellek</button>
+            <span class="opacity-40">·</span>
+            <button type="button" onclick="openSkillHubModal()" class="hover:sx-accent font-medium transition">600+ Yetkinlik (⌘/)</button>
           </div>
         </div>
 
@@ -517,40 +521,40 @@
     </main>
 
     <!-- Bottom Centered Editorial Composer -->
-    <div class="px-3 sm:px-6 pb-3 pt-2 shrink-0">
+    <div class="px-4 sm:px-8 pb-4 pt-2 shrink-0">
       <div class="max-w-[780px] mx-auto">
-        <!-- 1-Time Guest Quota Reset Banner (Shown when guest hits 0/50 and has 1 free reset) -->
-        <div id="guestQuotaResetBanner" class="hidden mb-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs items-center justify-between gap-2 flex-wrap">
-          <span class="text-emerald-200 font-semibold">⏳ Günlük 50 hediye krediniz doldu. Ücretsiz <strong>1 kez +50 kredi yenileme</strong> hakkınızı hemen kullanabilirsiniz.</span>
-          <button onclick="resetGuestQuotaOnce()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs hover:brightness-110 transition whitespace-nowrap">🔄 +50 Hediye Kredi Yenile</button>
+        <!-- 1-Time Guest Quota Reset Banner -->
+        <div id="guestQuotaResetBanner" class="hidden mb-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/35 text-xs items-center justify-between gap-2 flex-wrap">
+          <span class="sx-ink font-medium">Günlük 50 hediye krediniz doldu. Ücretsiz <strong>1 kez +50 kredi yenileme</strong> hakkınızı kullanabilirsiniz.</span>
+          <button onclick="resetGuestQuotaOnce()" class="sx-btn-primary px-3 py-1.5 rounded-lg font-semibold text-xs transition whitespace-nowrap">+50 Kredi Yenile</button>
         </div>
 
         <!-- Active Project Context Pill -->
-        <div id="activeProjectBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-[11px] items-center justify-between gap-2 flex-wrap">
+        <div id="activeProjectBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/25 text-[11px] items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span id="activeProjectBarLabel" class="font-semibold sx-accent truncate">📁 Proje aktif</span>
+            <span id="activeProjectBarLabel" class="font-semibold sx-accent truncate">Proje aktif</span>
           </div>
-          <button type="button" onclick="selectProject('all')" class="text-[10px] font-mono sx-muted hover:text-rose-500 transition shrink-0">Projeden Çık</button>
+          <button type="button" onclick="selectProject('all')" class="text-[10px] sx-muted hover:text-rose-500 transition shrink-0">Projeden Çık</button>
         </div>
 
-        <!-- Active SYNAX Skills Chips Bar (Multi-skill chaining) -->
-        <div id="activeSkillsBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-[11px] items-center justify-between gap-2 flex-wrap">
+        <!-- Active SYNAX Skills Chips Bar -->
+        <div id="activeSkillsBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/25 text-[11px] items-center justify-between gap-2 flex-wrap">
           <div id="activeSkillsChips" class="flex items-center gap-1.5 flex-wrap"></div>
-          <button type="button" onclick="clearActiveSkills()" class="text-[10px] font-mono sx-muted hover:text-rose-500 transition shrink-0">Temizle</button>
+          <button type="button" onclick="clearActiveSkills()" class="text-[10px] sx-muted hover:text-rose-500 transition shrink-0">Temizle</button>
         </div>
 
-        <!-- Multi-File & Image Attachment Queue Bar (Qwen + ChatGPT style) -->
-        <div id="attachedFilePill" class="hidden mb-2 px-3 py-2 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/30 text-xs font-mono sx-accent flex-col gap-1.5">
+        <!-- Multi-File & Image Attachment Queue Bar -->
+        <div id="attachedFilePill" class="hidden mb-2 px-3 py-2 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/25 text-xs sx-accent flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span id="attachedFileName" class="truncate font-semibold">📎 dosya.txt</span>
-            <button type="button" onclick="clearAttachedFile()" class="sx-muted hover:text-rose-500 ml-3 font-bold shrink-0">✕ Kaldır</button>
+            <span id="attachedFileName" class="truncate font-semibold">dosya.txt</span>
+            <button type="button" onclick="clearAttachedFile()" class="sx-muted hover:text-rose-500 ml-3 font-semibold shrink-0">✕ Kaldır</button>
           </div>
           <div id="attachedFilesQueue" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <div id="composerBox" class="sx-composer relative rounded-2xl px-4 pt-3.5 pb-2.5 transition-all duration-200">
+        <div id="composerBox" class="sx-composer relative rounded-[16px] px-4 pt-3.5 pb-3 transition-all duration-200">
           <!-- Slash Command Palette Popup -->
-          <div id="slashCommandMenu" class="sx-paper hidden absolute bottom-full left-0 right-0 mb-2 rounded-2xl shadow-2xl p-1.5 z-40 max-h-60 overflow-y-auto space-y-0.5"></div>
+          <div id="slashCommandMenu" class="sx-paper hidden absolute bottom-full left-0 right-0 mb-2 rounded-2xl shadow-xl p-1.5 z-40 max-h-60 overflow-y-auto space-y-0.5"></div>
 
           <textarea
             id="chatInputBox"
@@ -558,45 +562,52 @@
             placeholder="Aklınızdakini Synax’a anlatın…"
             oninput="handleComposerInput(this)"
             onkeydown="handleComposerKeydown(event)"
-            class="w-full bg-transparent text-[15px] placeholder:text-[var(--muted)] focus:outline-none resize-none leading-relaxed max-h-52 overflow-y-auto"
+            class="w-full bg-transparent text-[15px] placeholder:text-[#8C9BA2] focus:outline-none resize-none leading-relaxed max-h-52 overflow-y-auto"
           ></textarea>
 
-          <!-- Clean Editorial Tools Row (Single Scrollable Row on Mobile) -->
-          <div class="flex items-center justify-between pt-2 mt-1 gap-2">
-            <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto min-w-0 pb-0.5">
+          <!-- Clean Prototype Tools Row (SVG Only, Zero Emoji Clutter) -->
+          <div class="flex items-center justify-between pt-2.5 mt-1 gap-2">
+            <div class="flex items-center gap-1.5 flex-nowrap overflow-x-auto min-w-0">
               <input type="file" id="fileUploadInput" multiple accept=".pdf,.docx,.txt,.md,.tex,.csv,.json,.py,.sx,.c,.h,.js,.ts,.tsx,.html,.xml,.yaml,.yml,.sql,.png,.jpg,.jpeg,.webp" class="hidden" onchange="handleFileUpload(event)" />
-              <button type="button" onclick="document.getElementById('fileUploadInput').click()" class="sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-medium transition shrink-0 whitespace-nowrap" title="Çoklu dosya veya görsel ekle">
-                📎 <span class="hidden sm:inline">Dosya ekle</span>
+              <button type="button" onclick="document.getElementById('fileUploadInput').click()" class="sx-btn-outline px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Dosya veya görsel ekle">
+                <svg class="w-3.5 h-3.5"><use href="#sx-clip"/></svg>
+                <span class="hidden sm:inline">Dosya ekle</span>
               </button>
-              <button type="button" id="pillWebRag" onclick="toggleWebRag()" class="sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap" title="Web araması">
-                <span>🌐</span><span class="hidden sm:inline">Canlı Web</span>
+              <button type="button" id="pillWebRag" onclick="toggleWebRag()" class="sx-pill-active px-2.5 py-1.5 rounded-[7px] text-[11px] transition inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Web araması">
+                <svg class="w-3.5 h-3.5"><use href="#sx-globe"/></svg>
+                <span class="hidden sm:inline">Web araması</span>
               </button>
-              <button type="button" id="pillDeepThink" onclick="toggleDeepThink()" class="sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap" title="Derin düşün">
-                <span>🧠</span><span class="hidden sm:inline">DeepThink</span>
+              <button type="button" id="pillDeepThink" onclick="toggleDeepThink()" class="sx-btn-outline px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Derin düşün">
+                <svg class="w-3.5 h-3.5"><use href="#sx-spark"/></svg>
+                <span class="hidden sm:inline">Derin düşün</span>
               </button>
-              <select id="webSearchModeSelect" class="sx-btn-outline rounded-[8px] px-2 py-1.5 text-[11px] font-medium focus:outline-none cursor-pointer shrink-0" title="Arama Kapsamı">
-                <option value="all">🔎 Tümü</option>
-                <option value="web_news">📰 Web</option>
-                <option value="academic">🎓 PubMed</option>
-                <option value="tech_code">💻 Kod</option>
+              <select id="webSearchModeSelect" class="sx-btn-outline rounded-[7px] px-2 py-1.5 text-[11px] font-medium focus:outline-none cursor-pointer shrink-0" title="Arama Kapsamı">
+                <option value="all">Tümü</option>
+                <option value="web_news">Web</option>
+                <option value="academic">PubMed</option>
+                <option value="tech_code">Kod</option>
               </select>
-              <button type="button" onclick="promptLiveUrlReader()" class="sx-btn-outline px-2 py-1.5 rounded-[8px] text-[11px] transition shrink-0" title="URL Oku">🔗</button>
-              <button type="button" onclick="startVoiceDictation()" id="voiceBtn" class="sx-btn-outline px-2 py-1.5 rounded-[8px] text-[11px] transition shrink-0" title="Sesli Dikte">🎤</button>
+              <button type="button" onclick="promptLiveUrlReader()" class="sx-btn-outline h-7 w-7 rounded-[7px] inline-flex items-center justify-center transition shrink-0" title="URL Oku">
+                <svg class="w-3.5 h-3.5"><use href="#sx-link"/></svg>
+              </button>
+              <button type="button" onclick="startVoiceDictation()" id="voiceBtn" class="sx-btn-outline h-7 w-7 rounded-[7px] inline-flex items-center justify-center transition shrink-0" title="Sesli Dikte">
+                <svg class="w-3.5 h-3.5"><use href="#sx-mic"/></svg>
+              </button>
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-              <button type="button" id="stopGenBtn" onclick="stopActiveGeneration()" class="hidden px-2.5 py-1.5 rounded-[9px] bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs transition">
-                ⏹ Durdur
+              <button type="button" id="stopGenBtn" onclick="stopActiveGeneration()" class="hidden px-2.5 py-1.5 rounded-[8px] bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 border border-rose-500/30 font-semibold text-xs transition">
+                Durdur
               </button>
-              <button type="button" id="sendBtn" onclick="submitChatMessage()" class="sx-btn-primary w-9 h-9 rounded-[10px] font-black text-base shadow-sm inline-flex items-center justify-center shrink-0" title="Gönder (Enter)">
+              <button type="button" id="sendBtn" onclick="submitChatMessage()" style="background:#18323D;color:#FFFFFF;" class="hover:opacity-90 w-9 h-9 rounded-[9px] font-bold text-base inline-flex items-center justify-center shrink-0 transition" title="Gönder (Enter)">
                 ↑
               </button>
             </div>
           </div>
         </div>
-        <div class="flex items-center justify-between text-[10px] sx-muted mt-2 px-1">
-          <span id="composerCharBadge">Enter ↵ · / 32 komut · ⌘/ Yetkinlik · ⌘. Canvas</span>
-          <span class="hidden sm:inline">Synax yanılabilir. Önemli bilgileri ve kaynakları doğrulayın.</span>
+        <div class="flex items-center justify-between text-[10px] text-[#87979F] mt-2.5 px-1">
+          <span id="composerCharBadge">Enter ile gönder · Shift + Enter ile yeni satır</span>
+          <span class="hidden sm:inline-flex items-center gap-1.5"><svg class="w-3 h-3"><use href="#sx-shield"/></svg>Synax yanılabilir. Önemli bilgileri ve kaynakları doğrulayın.</span>
         </div>
       </div>
     </div>
@@ -1146,13 +1157,13 @@
       const btn = document.getElementById('founderLoginBtn');
       const qp = document.getElementById('headerQuotaPill');
       if (box) { box.classList.toggle('hidden', !on); box.classList.toggle('flex', on); }
-      if (btn) btn.innerHTML = on ? '🔓 <span class="hidden md:inline">Çıkış</span>' : '🔐 <span class="hidden md:inline">Kurucu</span>';
+      if (btn) btn.innerHTML = on ? '<span class="hidden md:inline">Çıkış</span>' : '<span class="hidden md:inline">Kurucu</span>';
       if (qp && on) {
-        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Kurucu · Sınırsız</span>';
-        qp.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[11px] font-mono text-amber-300 whitespace-nowrap shrink-0';
+        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span><span>Kurucu · Sınırsız</span>';
+        qp.className = 'hidden md:inline-flex items-center gap-1.5 text-[11px] sx-accent font-medium whitespace-nowrap shrink-0';
       } else if (qp && !on) {
-        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>🎁 50/50 Kredi</span>';
-        qp.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 whitespace-nowrap shrink-0';
+        qp.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span><span>50/50 Kredi</span>';
+        qp.className = 'hidden md:inline-flex items-center gap-1.5 text-[11px] sx-muted whitespace-nowrap shrink-0';
       }
     }
     function founderBtnClick() { if (founderToken) founderLogout(); else openFounderLogin(); }
@@ -2258,7 +2269,9 @@
       const isDark = document.documentElement.classList.contains('dark');
       const btn = document.getElementById('themeToggleBtn');
       if (btn) {
-        btn.textContent = isDark ? '☀️' : '🌙';
+        btn.innerHTML = isDark
+          ? '<svg class="w-3.5 h-3.5"><use href="#sx-sun"/></svg>'
+          : '<svg class="w-3.5 h-3.5"><use href="#sx-moon"/></svg>';
         btn.title = isDark ? 'Açık Turkuaz Temaya Geç' : 'Koyu Temaya Geç';
       }
       const link = document.getElementById('hljsThemeLink');
@@ -2278,10 +2291,10 @@
 
     /* ==================== PROJECTS / FOLDERS (ChatGPT & Claude Projects) ==================== */
     const DEFAULT_PROJECTS = [
-      { id: 'all', name: 'Tümü', icon: '✨', instruction: '' },
-      { id: 'proj-klinik', name: 'Klinik', icon: '🩺', instruction: 'Klinik ve tıbbi konularda güncel kılavuzlara dayalı, net ve yapılandırılmış yanıtlar ver.' },
-      { id: 'proj-akademi', name: 'Akademi', icon: '📚', instruction: 'Akademik yazım ve araştırmada Q1 SCIE standartlarına, şeffaf metodolojiye ve kanıt düzeyine odaklan.' },
-      { id: 'proj-yazilim', name: 'Yazılım', icon: '💻', instruction: 'Yazılım ve mimari görevlerde temiz, test edilebilir, doğrudan çalıştırılabilir kod üret.' }
+      { id: 'all', name: 'Tümü', icon: '', instruction: '' },
+      { id: 'proj-klinik', name: 'Klinik', icon: '', instruction: 'Klinik ve tıbbi konularda güncel kılavuzlara dayalı, net ve yapılandırılmış yanıtlar ver.' },
+      { id: 'proj-akademi', name: 'Akademi', icon: '', instruction: 'Akademik yazım ve araştırmada Q1 SCIE standartlarına, şeffaf metodolojiye ve kanıt düzeyine odaklan.' },
+      { id: 'proj-yazilim', name: 'Yazılım', icon: '', instruction: 'Yazılım ve mimari görevlerde temiz, test edilebilir, doğrudan çalıştırılabilir kod üret.' }
     ];
     let projectsList = (() => {
       try {
@@ -2310,9 +2323,8 @@
       const barLabel = document.getElementById('activeProjectBarLabel');
       if (strip) {
         strip.innerHTML = projectsList.map(p => `
-          <button type="button" onclick="selectProject('${p.id}')" class="px-2 py-1 rounded-lg text-[11px] transition inline-flex items-center gap-1 ${p.id === activeProjectId ? 'sx-pill-active' : 'sx-btn-outline'}">
-            <span>${escapeHtml(p.icon || '📁')}</span>
-            <span class="truncate max-w-[82px]">${escapeHtml(p.name)}</span>
+          <button type="button" onclick="selectProject('${p.id}')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 ${p.id === activeProjectId ? 'sx-pill-active' : 'sx-btn-outline'}">
+            <span class="truncate max-w-[84px]">${escapeHtml(p.name)}</span>
           </button>
         `).join('');
       }
@@ -2466,7 +2478,7 @@
       try {
         localStorage.setItem('synax_chat_threads_v67', JSON.stringify(toStore));
         if (activeThreadId) localStorage.setItem('synax_active_thread_id', activeThreadId);
-        setSyncPill(founderToken ? '☁️ Bulut + Yerel' : '● Yerel Kayıtlı');
+        setSyncPill(founderToken ? 'Bulut' : 'Kayıtlı');
       } catch (e) {
         // QuotaExceededError fallback: strip heavy source snippets & retry so history is NEVER lost!
         try {
@@ -3691,14 +3703,14 @@
       const bA = document.getElementById('btnModeAdvanced');
       if (bS && bA) {
         if (m === 'simple') {
-          bS.className = 'px-2.5 py-1 rounded-[9px] sx-btn-primary transition';
-          bA.className = 'px-2.5 py-1 rounded-[9px] sx-muted hover:sx-ink transition';
+          bS.className = 'px-2.5 py-1 rounded-[6px] sx-paper sx-ink font-semibold transition';
+          bA.className = 'px-2.5 py-1 rounded-[6px] sx-muted hover:sx-ink transition';
         } else {
-          bA.className = 'px-2.5 py-1 rounded-[9px] sx-btn-primary transition';
-          bS.className = 'px-2.5 py-1 rounded-[9px] sx-muted hover:sx-ink transition';
+          bA.className = 'px-2.5 py-1 rounded-[6px] sx-paper sx-ink font-semibold transition';
+          bS.className = 'px-2.5 py-1 rounded-[6px] sx-muted hover:sx-ink transition';
         }
       }
-      if (notify) showToast(m === 'simple' ? '✨ Basit Mod — Sade sohbet görünümü' : '⚡ Gelişmiş Mod — 602 yetkinlik ve profesyonel araçlar açık');
+      if (notify) showToast(m === 'simple' ? 'Basit görünüm etkinleştirildi' : 'Gelişmiş çalışma araçları açıldı');
     }
 
     document.addEventListener('DOMContentLoaded', () => {

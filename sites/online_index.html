@@ -78,118 +78,120 @@
   </style>
   <script>
     (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
+    const SX_MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+    const SX_SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
     function toggleSynaxTheme() {
       var isDark = document.documentElement.classList.toggle("dark");
       try { localStorage.setItem("synax_theme", isDark ? "dark" : "light"); } catch(_){}
       var b = document.getElementById("sxThemeBtn");
-      if (b) b.textContent = isDark ? "☀️" : "🌙";
+      if (b) b.innerHTML = isDark ? SX_SUN : SX_MOON;
     }
     document.addEventListener("DOMContentLoaded", function(){
       var b = document.getElementById("sxThemeBtn");
-      if (b) b.textContent = document.documentElement.classList.contains("dark") ? "☀️" : "🌙";
+      if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
     });
   </script>
 </head>
 <body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden bg-[#040711] text-slate-100 overflow-x-hidden">
 
-  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (56px, Mobile + Desktop Responsive) -->
-  <header class="sx-topbar min-h-[56px] backdrop-blur-md px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-40 sticky top-0 font-sans">
+  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS) -->
+  <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2 shrink-0 text-decoration-none">
-        <span class="sx-brand-mark w-8 h-8 rounded-lg inline-flex items-center justify-center font-mono font-extrabold text-xs">SX</span>
-        <span class="font-display font-extrabold text-[15px] tracking-tight whitespace-nowrap">SynaxCode</span>
+      <a href="https://synaxcode.com" class="flex items-center gap-2.5 shrink-0 text-decoration-none">
+        <span class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] inline-flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</span>
+        <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] whitespace-nowrap">synax</span>
       </a>
-      <span class="hidden sm:inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--soft)] text-[var(--accent)] border border-[var(--line)] whitespace-nowrap">Studio IDE</span>
-      <nav class="hidden lg:flex items-center gap-1 ml-1" aria-label="SynaxCode Ekosistemi">
-        <a href="https://chat.synaxcode.com" class="sx-nav-link">💬 Chat Studio</a>
-        <a href="https://office.synaxcode.com" class="sx-nav-link">🏢 Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="sx-nav-link">⌨️ Terminal</a>
-        <a href="https://synaxcode.online" class="sx-nav-active">⚡ Studio</a>
-        <a href="https://synaxcode.org" class="sx-nav-link">🎓 Akademik</a>
-        <a href="https://code.synaxcode.com" class="sx-nav-link">💻 Code</a>
+      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">studio</span>
+      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="SynaxCode Ekosistemi">
+        <a href="https://chat.synaxcode.com" class="sx-nav-link">Chat Studio</a>
+        <a href="https://office.synaxcode.com" class="sx-nav-link">Ajan Ofisi</a>
+        <a href="https://terminal.synaxcode.com" class="sx-nav-link">Terminal</a>
+        <a href="https://synaxcode.online" class="sx-nav-active">Studio</a>
+        <a href="https://synaxcode.org" class="sx-nav-link">Akademik</a>
+        <a href="https://code.synaxcode.com" class="sx-nav-link">Code</a>
       </nav>
     </div>
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <select id="presetSelect" onchange="loadCodePreset(this.value)" class="sx-btn-outline max-w-[130px] sm:max-w-[210px] truncate rounded-lg px-2 py-1.5 text-xs font-mono">
-        <option value="lyapunov_ecg">Şablon 1: Lyapunov EKG (.sx)</option>
-        <option value="septic_ibp">Şablon 2: Septik Şok IBP (.sx)</option>
-        <option value="shock_index">Şablon 3: Şok İndeksi (.sx)</option>
-        <option value="token_shield">Şablon 4: Token Shield (.sx)</option>
+    <div class="flex items-center gap-2 shrink-0">
+      <select id="presetSelect" onchange="loadCodePreset(this.value)" class="sx-btn-outline max-w-[140px] sm:max-w-[205px] truncate rounded-[8px] px-2.5 py-1.5 text-xs font-medium">
+        <option value="lyapunov_ecg">Lyapunov EKG (.sx)</option>
+        <option value="septic_ibp">Septik Şok IBP (.sx)</option>
+        <option value="shock_index">Şok İndeksi (.sx)</option>
+        <option value="token_shield">Token Shield (.sx)</option>
       </select>
-      <button onclick="compileAndRunSx()" class="sx-btn-primary px-3 py-1.5 rounded-lg font-mono text-xs whitespace-nowrap">▶ DERLE</button>
-      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-lg inline-flex items-center justify-center text-sm shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
-      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-lg text-xs font-bold">☰</button>
+      <button onclick="compileAndRunSx()" class="sx-btn-primary px-3.5 py-1.5 rounded-[8px] font-semibold text-xs whitespace-nowrap">Derle &amp; Çalıştır</button>
+      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir"></button>
+      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-[8px] text-xs font-semibold">☰</button>
     </div>
   </header>
   <nav id="sxMobileNav" class="hidden lg:hidden sx-surface border-b px-3 py-2.5 grid grid-cols-2 gap-1.5 z-30 shrink-0 font-sans">
-    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🌐 Ana Sayfa</a>
-    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💬 Chat Studio</a>
-    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🏢 Ajan Ofisi</a>
-    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">⌨️ Terminal</a>
-    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">⚡ Studio</a>
-    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🎓 Akademik</a>
-    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💻 Code</a>
+    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ana Sayfa</a>
+    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Chat Studio</a>
+    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ajan Ofisi</a>
+    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Terminal</a>
+    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">Studio</a>
+    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Akademik</a>
+    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Code</a>
   </nav>
 
-  <!-- SYNAX STUDIO TITANIUM MODULE KEYS (FROM VISUAL #5: SYNAPSE · IMMUNE · AXON · TYCON · MYELIN) -->
-  <div class="bg-[#050a14] border-b border-cyan-500/25 px-3 sm:px-5 py-2 flex items-center justify-between gap-3 overflow-x-auto shrink-0">
-    <div class="flex items-center gap-2 shrink-0">
-      <span class="text-[11px] font-bold tracking-[0.2em] text-cyan-300 uppercase">S Y N A X &nbsp; S T U D I O</span>
-      <span class="text-slate-600">|</span>
-      <span class="text-xs font-extrabold text-white">Kod ve sinyal. Aynı çalışma alanı.</span>
+  <!-- SYNAX STUDIO MODULE BAR -->
+  <div class="sx-surface border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-x-auto shrink-0 font-sans">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <span class="text-[11px] font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">SYNAX STUDIO</span>
+      <span class="text-[var(--line)]">·</span>
+      <span class="text-[12.5px] font-medium text-[var(--muted)]">Kod ve biyomedikal sinyal laboratuvarı</span>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold">
-      <button onclick="loadCodePreset('lyapunov_ecg')" class="sx-btn-outline px-3 py-1 rounded-lg">SYNAPSE</button>
-      <button onclick="loadCodePreset('septic_ibp')" class="sx-btn-outline px-3 py-1 rounded-lg">IMMUNE</button>
-      <button onclick="loadCodePreset('shock_index')" class="sx-btn-outline px-3 py-1 rounded-lg">AXON</button>
-      <button onclick="loadCodePreset('token_shield')" class="sx-btn-outline px-3 py-1 rounded-lg">TYCON</button>
-      <button onclick="compileAndRunSx()" class="sx-btn-primary px-3 py-1 rounded-lg">MYELIN</button>
+    <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-semibold">
+      <button onclick="loadCodePreset('lyapunov_ecg')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">SYNAPSE</button>
+      <button onclick="loadCodePreset('septic_ibp')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">IMMUNE</button>
+      <button onclick="loadCodePreset('shock_index')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">AXON</button>
+      <button onclick="loadCodePreset('token_shield')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">TYCON</button>
+      <button onclick="compileAndRunSx()" class="sx-btn-primary px-2.5 py-1 rounded-[7px]">MYELIN</button>
     </div>
   </div>
 
-  <!-- CLEAN RESPONSIVE 2-COLUMN IDE WORKSPACE (STACKS CLEANLY ON MOBILE) -->
-  <div class="flex-1 grid grid-cols-12 lg:overflow-hidden">
+  <!-- CLEAN PADDED 2-COLUMN IDE WORKSPACE -->
+  <div class="flex-1 grid grid-cols-12 lg:overflow-hidden p-3 sm:p-4 gap-3 sm:gap-4 bg-[var(--bg)]">
 
     <!-- LEFT (5 COLS): .SX EDITOR & SIGNAL VECTORS -->
-    <section class="col-span-12 lg:col-span-5 bg-[#060b16] border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col lg:h-full lg:overflow-hidden">
-      <div class="px-3 sm:px-4 py-2 bg-[#080f20] border-b border-slate-800 flex items-center justify-between text-xs font-mono gap-2">
-        <span id="activeFileName" class="text-amber-300 font-bold truncate">📄 kernels/lyapunov_ecg_zero_drift.sx</span>
-        <span class="text-emerald-400 whitespace-nowrap shrink-0">0-ULP Guard</span>
+    <section class="col-span-12 lg:col-span-5 sx-surface rounded-[16px] flex flex-col lg:h-full lg:overflow-hidden overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-[var(--line)] flex items-center justify-between text-xs font-mono gap-2">
+        <span id="activeFileName" class="text-[var(--ink)] font-semibold truncate">kernels/lyapunov_ecg_zero_drift.sx</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--soft)] text-[var(--accent)] text-[10px] font-semibold whitespace-nowrap shrink-0">0-ULP Guard</span>
       </div>
-      <textarea id="sxEditor" spellcheck="false" class="flex-1 min-h-[240px] lg:min-h-0 w-full p-3 sm:p-4 bg-[#040711] text-cyan-100 font-mono text-sm sm:text-xs leading-relaxed focus:outline-none resize-none"></textarea>
-      <div class="p-3 bg-[#080f20] border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+      <textarea id="sxEditor" spellcheck="false" style="background:#10232B;color:#E2F0F2;" class="flex-1 min-h-[240px] lg:min-h-0 w-full p-4 font-mono text-[12.5px] leading-relaxed focus:outline-none resize-none"></textarea>
+      <div class="p-3.5 border-t border-[var(--line)] grid grid-cols-1 gap-2.5 text-xs font-sans">
         <div>
-          <label class="text-[10px] text-slate-400 block mb-1">Kanal A (Ham Sensör Sinyali f32[])</label>
-          <input id="vecA" type="text" value="1.20, 1.45, -0.35, 1.85, 0.15, 0.30, -0.10, 1.25" class="w-full bg-[#040711] border border-slate-700 rounded px-2 py-1.5 text-white text-sm sm:text-xs" />
+          <label class="text-[11px] font-medium text-[var(--muted)] block mb-1">Kanal A · Ham Sensör Sinyali (f32[])</label>
+          <input id="vecA" type="text" value="1.20, 1.45, -0.35, 1.85, 0.15, 0.30, -0.10, 1.25" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[8px] px-3 py-1.5 font-mono text-xs" />
         </div>
         <div>
-          <label class="text-[10px] text-slate-400 block mb-1">Kanal B (Bazal Kayma / Drift f32[])</label>
-          <input id="vecB" type="text" value="0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11" class="w-full bg-[#040711] border border-slate-700 rounded px-2 py-1.5 text-white text-sm sm:text-xs" />
+          <label class="text-[11px] font-medium text-[var(--muted)] block mb-1">Kanal B · Bazal Kayma / Drift (f32[])</label>
+          <input id="vecB" type="text" value="0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[8px] px-3 py-1.5 font-mono text-xs" />
         </div>
       </div>
     </section>
 
     <!-- RIGHT (7 COLS): 60 FPS OSCILLOSCOPE & 4 CLEAN OUTPUT TABS -->
-    <section class="col-span-12 lg:col-span-7 bg-[#040711] flex flex-col lg:h-full lg:overflow-hidden">
+    <section class="col-span-12 lg:col-span-7 sx-surface rounded-[16px] flex flex-col lg:h-full lg:overflow-hidden overflow-hidden">
       <!-- Oscilloscope -->
-      <div class="p-3 border-b border-slate-800 bg-[#060b16]">
-        <div class="flex items-center justify-between text-xs font-mono mb-1.5 flex-wrap gap-1">
-          <span class="font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Canlı Biyomedikal Osiloskop (60 FPS)</span>
-          <span id="oscStats" class="text-cyan-300">Lyapunov Bastırma: %99.98 · 18.4 µs</span>
+      <div class="p-4 border-b border-[var(--line)]">
+        <div class="flex items-center justify-between text-xs font-sans mb-2 flex-wrap gap-1">
+          <span class="font-semibold flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#24978a]"></span> Canlı Biyomedikal Osiloskop (60 FPS)</span>
+          <span id="oscStats" class="font-mono text-[11px] text-[var(--accent)] font-medium">Lyapunov Bastırma: %99.98 · 18.4 µs</span>
         </div>
-        <canvas id="oscCanvas" class="w-full h-36 rounded-xl bg-[#02040a] border border-slate-800 block"></canvas>
+        <canvas id="oscCanvas" style="background:#10232B;" class="w-full h-36 rounded-[12px] border border-[var(--line)] block"></canvas>
       </div>
 
-      <!-- 4 Clean Output Tabs (Horizontally Scrollable on Mobile) -->
-      <div class="px-3 py-2 bg-[#080f20] border-b border-slate-800 flex items-center gap-2 font-mono text-xs overflow-x-auto whitespace-nowrap">
-        <button onclick="switchCodeTab('console')" id="cTab-console" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black shrink-0">💻 1. Yürütme &amp; 0-ULP Kanıt</button>
-        <button onclick="switchCodeTab('hardware')" id="cTab-hardware" class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white font-bold shrink-0">🔩 2. C11 / ARM64 NEON / AVX2</button>
-        <button onclick="switchCodeTab('ast')" id="cTab-ast" class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white font-bold shrink-0">🌳 3. E-Graph &amp; AST</button>
-        <button onclick="switchCodeTab('python')" id="cTab-python" class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white font-bold shrink-0">🐍 4. Python + Pytest TDD</button>
+      <!-- 4 Clean Compact Output Tabs (Fits 100% Without Clipping) -->
+      <div class="px-4 py-2.5 border-b border-[var(--line)] flex items-center gap-1.5 font-sans text-[11.5px] overflow-x-auto whitespace-nowrap">
+        <button onclick="switchCodeTab('console')" id="cTab-console" class="px-3 py-1.5 rounded-[8px] bg-cyan-500 text-slate-950 font-semibold shrink-0">1. Yürütme &amp; 0-ULP</button>
+        <button onclick="switchCodeTab('hardware')" id="cTab-hardware" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">2. C11 / NEON / AVX2</button>
+        <button onclick="switchCodeTab('ast')" id="cTab-ast" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">3. E-Graph &amp; AST</button>
+        <button onclick="switchCodeTab('python')" id="cTab-python" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">4. Python TDD</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-3 sm:p-4 font-mono text-xs min-h-[240px]">
-        <pre id="codeOutputPane" class="whitespace-pre-wrap break-words leading-relaxed text-slate-200"></pre>
+      <div class="flex-1 overflow-y-auto p-4 font-mono text-xs min-h-[220px]">
+        <pre id="codeOutputPane" style="background:#10232B;color:#E2F0F2;" class="whitespace-pre-wrap break-words leading-relaxed p-4 rounded-[12px]"></pre>
       </div>
     </section>
 
