@@ -95,10 +95,39 @@
     .sx-input:focus { border-color: var(--accent); outline: none; }
     .sx-composer { background: var(--composer-bg); border: 1.5px solid var(--composer-border); box-shadow: var(--shadow-soft); }
     .sx-composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft), var(--shadow-soft); }
-    .sx-hero { background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
-    html.dark .sx-hero { background: linear-gradient(180deg, rgba(13,22,41,0.96), rgba(8,14,28,0.96)); border-color: rgba(56,189,248,0.25); }
+    .sx-hero {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F4FAF9 100%);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 40px rgba(24, 50, 61, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    html.dark .sx-hero {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(9, 14, 28, 0.96));
+      border-color: rgba(56, 189, 248, 0.24);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
     .sx-card { background: var(--card-bg); border: 1px solid var(--line); color: var(--ink); transition: background 0.16s, border-color 0.16s, transform 0.16s, box-shadow 0.16s; }
-    .sx-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(8, 127, 131, 0.12); }
+    .sx-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(8, 127, 131, 0.11); }
+    .sx-assistant-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 1.15rem;
+      padding: 1.15rem 1.35rem;
+      box-shadow: 0 4px 18px rgba(24, 50, 61, 0.04);
+    }
+    html.dark .sx-assistant-card {
+      background: rgba(15, 21, 35, 0.78);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+    }
+    .sx-brand-badge {
+      background: linear-gradient(135deg, #087F83 0%, #0A999E 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(8, 127, 131, 0.28);
+    }
+    html.dark .sx-brand-badge {
+      background: linear-gradient(135deg, #38bdf8 0%, #22d3ee 100%);
+      color: #050810;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28);
+    }
     .sx-btn-primary { background: var(--accent); color: #ffffff; border: 1px solid transparent; transition: filter 0.15s, transform 0.15s; }
     .sx-btn-primary:hover { filter: brightness(1.06); }
     html.dark .sx-btn-primary { color: #050810; }
@@ -178,10 +207,10 @@
     <div class="px-4 pt-5 pb-3 space-y-3">
       <div class="flex items-center justify-between px-1">
         <a href="https://synaxcode.com" class="flex items-center gap-2.5 text-decoration-none">
-          <div class="w-8 h-8 rounded-lg bg-[var(--accent)] flex items-center justify-center font-black text-xs text-white dark:text-slate-950 shadow-sm">SX</div>
+          <div class="w-8 h-8 rounded-lg sx-brand-badge flex items-center justify-center font-black text-xs">SX</div>
           <div class="flex items-baseline gap-1.5">
-            <span class="font-display font-extrabold text-base tracking-tight sx-ink">SYNAX</span>
-            <span class="sx-accent font-mono text-xs font-bold">Studio</span>
+            <span class="font-display font-extrabold text-base tracking-tight sx-ink">SynaxCode</span>
+            <span class="sx-accent font-mono text-[11px] font-bold">Chat</span>
           </div>
         </a>
         <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg sx-muted hover:sx-ink text-sm" title="Menüyü Gizle">✕</button>
@@ -326,14 +355,17 @@
           <button onclick="toggleExportMenu('ecosystemAppsMenu')" class="sx-btn-outline h-9 px-2.5 sm:px-3 rounded-[9px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Synax Uygulamaları">
             <span>⊞</span><span class="hidden sm:inline">Uygulamalar</span>
           </button>
-          <div id="ecosystemAppsMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-52 rounded-xl shadow-2xl p-1.5 z-50 text-xs space-y-0.5">
-            <a href="https://synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🌐 Ana Portal</a>
-            <a href="https://office.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🏢 3D Ajan Ofisi</a>
-            <a href="https://code.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">💻 Kod IDE Stüdyosu</a>
-            <a href="https://terminal.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⌨️ Otonom Terminal</a>
+          <div id="ecosystemAppsMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-56 rounded-xl shadow-2xl p-1.5 z-50 text-xs space-y-0.5">
+            <a href="https://synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🌐 Ana Sayfa</a>
+            <a href="https://chat.synaxcode.com" class="block px-2.5 py-2 rounded-lg bg-[var(--soft)] sx-accent font-bold">💬 Chat Studio (Aktif)</a>
+            <a href="https://office.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🏢 Ajan Ofisi (3D)</a>
+            <a href="https://terminal.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⌨️ Terminal</a>
+            <a href="https://synaxcode.online" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⚡ Studio IDE</a>
+            <a href="https://synaxcode.org" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">🎓 Akademik</a>
+            <a href="https://code.synaxcode.com" class="block px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">💻 Code</a>
             <div class="sm:hidden border-t border-[var(--line)] my-1 pt-1 space-y-0.5">
               <button onclick="openModelSettingsModal();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">⚙️ Yanıt Tercihleri</button>
-              <button onclick="toggleCanvasDrawer();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">✨ Çalışma Alanı</button>
+              <button onclick="toggleCanvasDrawer();toggleExportMenu('ecosystemAppsMenu')" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--soft)] font-medium">◫ Canvas</button>
             </div>
           </div>
         </div>
@@ -3236,9 +3268,9 @@
                </span>`
             : '';
           return `
-            <div class="py-1 msg-enter">
-              <div class="flex items-center gap-2 text-xs font-bold sx-accent mb-2 flex-wrap">
-                <span>✳</span>
+            <div class="sx-assistant-card msg-enter">
+              <div class="flex items-center gap-2 text-xs font-bold sx-accent mb-2.5 flex-wrap">
+                <span class="w-5 h-5 rounded-md sx-brand-badge inline-flex items-center justify-center text-[10px] font-black">SX</span>
                 <span>${escapeHtml(cleanModelLabel)}</span>
                 ${latencyTag}
                 ${skillsTag}

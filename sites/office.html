@@ -3,35 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNAX-OMNI 1.5 — 3D Pixar-Tycoon Ajan Ofisi &amp; Komuta Merkezi</title>
-  <link rel="icon" type="image/jpeg" href="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQABLAEsAAD/4QCARXhpZgAATU0AKgAAAAgABAEaAAUAAAABAAAAPgEbAAUAAAABAAAARgEoAAMAAAABAAIAAIdpAAQAAAABAAAATgAAAAAAAAEsAAAAAQAAASwAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAGCgAwAEAAAAAQAAAGAAAAAA/+0AOFBob3Rvc2hvcCAzLjAAOEJJTQQEAAAAAAAAOEJJTQQlAAAAAAAQ1B2M2Y8AsgTpgAmY7PhCfv/AABEIAGAAYAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2wBDAAEBAQEBAQIBAQIDAgICAwQDAwMDBAYEBAQEBAYHBgYGBgYGBwcHBwcHBwcICAgICAgJCQkJCQsLCwsLCwsLCwv/2wBDAQICAgMDAwUDAwULCAYICwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwv/3QAEAAb/2gAMAwEAAhEDEQA/AP4VUXOMVbjjzTIkFakEWTyK0OcijhzwKtrb+1e1fBb4CfFj4/eLovAvwg0G717VJcHybVM7F/vOxwqL/tMQK/SBP+CN37R2k2qt478Q+EfD9yRlra51dJZU9m8kOFPsTkVSi3sgPx3+zn0ppt89a/W69/4JU/ECwXNz8QfBQx/1Em/+NVwWp/8ABObxNp2fO+Ifgzj01Bv/AI3Veyl2C6PzGeDHUVXeH2r9BdR/Yev7EkTfELwecel+3/xuuD1f9lJ9LBJ8c+Fpcf8APO9Y/wDtOl7OXYV13PiySL2qjJHXvfiD4RahpU62tjqmm6k7naBa3AbJ/wCBAVyvxC+EfxI+F9xb23xB0S80hryPzrY3MRRJ4z/FG33XX3UkVD0dmUk2ro8ikQdaqSIOlaciYPNU3BAxQI//0P4Z4I84Feu/Cj4X+Lvi142sPAXgi0e91HUHKxxxruICgszHHZVBYn0FeW2aA4r98/8AgiZ4P0lNd+NfxeuYle+8G/DTV7qxZhkpNePDZlh6MFnbB7Gic7bEU4X1Z0nwKd/gF4FfwH4HuTatdY/tC5gO17hvQsOSg5xzg/SvQZdYa8iMkr7ieeTkkmvmK28SCOUgt36V9ufswfs0fF39pvVjD4LtlttNg5utUvG8mygXvukPUj+6uT+HNevzRhHyORJyeh8z+KLO9vm8m0QuznCqoySTX0R4R/4J26tZeFE+Ln7WGqf8ID4alUyW1nKu7V9RA5229v8AeGRj5mUnkfL3r+gp/wBmT4F/8E/PhJH8QtFv/Dt545lhLRa/4rnVIbVsdbSz/iOfuu568k/w1+bnwg+HOl/tnfFq78T/ABl+I1pfXUUhuLxrqY77i1jOWS2YYjAI4EabdoOaMHCWLqckJKK7sjF1I4aHPNX8kfzN+OPA+n6tZSeLPhTqKeINGJJ3Rf8AHxCD/DLH94MO/H4V8s6ixLMrDGDX1tJ8CPG954513xV+z7bzaQLW7k2WryZDIWJWPc4CyHsA2M9ueKwfFGlWXiu3S0+Jmjv4Z8SYbdMi7I5SmAfMjPKHJH3sex7VWNpTws+Sq/mjLBYujir+xeq3XVHxrdg7s19ZeD/20vG1r8AdW/ZY+KsEPi3wXfr5mnR6h+8udFvF+5PYzHLxDs8YOx16ivnDxb4V1jw1IRfLvjJwsqcof8D7GvL7tsnBrjnGNRanbGUoPQ5i9R7W5e1m+8hwf8fxqhIQelfQv7Sng228IL4D163AU+JvC9rqL4/viWWAn8fKzXzmJMjiuYpn/9H+HSydQwFfv/8A8EddWTT/AIYftN5OM/C66x/4MLKv587WTDjNftX/AMEs/EI0z4a/tIx7sGT4Y3Sjn/p/s6mrHb1X5hSlueM/8JGpuSQ3ev6GvD/xWK+O/BPg3XdRaLwt4T8DWniSLSoj5VvNfQqcNKi48wE7Sd2cEe5z/LIniX9/nd+tfoh4v+IWs69+0n4B0PS9Q+wrfeFrOweQ5ZNm1twYDqDxmvUVGdacacN3scbqxpwlOWyP0r/Za+HXgz9qrWp/j3+1vq7eL/EHiJlube085vIaGRj5cTNg+TAuNgjRSWIJO0DJ+KP2sPB958EfjUfFf7P0b6RYRyKJNCBZPJxg5jyS6nn5dzM6nqSDgeHw+LPHv7NvimPwxo2+0gsGDRwsBLLaszFgwB3b4WJypQ8cnBr94v2DPhdH/wAFSPiTo+s/GXRTpV/4OltrrVfENqgSx1LTomB2T9EE/G1JEPzA4K/LmuvMs4hhKPsZUlyrSy0kpfrd79jycLlNSvifrSqu+/eLj/mfz+fCr4j+N1+KdtpHw6gluW1u5VZNOZWkEolfaVKnBLBsg45DDBr9aPG3wc+FfxP0PV/DvxaskSfRIdmoX5YCawlTlYY2IIkhUAsfMyuRlRwrH2H9rH9iWP8AZW/aJt7r4JxXdveeNLqXUvD+ttbMsVh9pkIi24zndkQXZYAqNsgBwc+CfHv4W+OPB2u6V+x9HDKviiK1GreJo1xI81ydkpt2Zcb8bhJI+NpGxBwDXxkM/WOqqFZ8qXR7+r9D6GtkVPBQliqEby7r8vmfz13cunaNrfibwZMrXz21rdypPLI7BUw3lfK3QsPmIJ+XI75r4ktb1ry3WZhywya/TT46+BtV8P8A7Q3xQ0y/gaKe0gmDKVwVCxPxj2r8w9LhItYwOmBX0FNxu+R3Xc5ouUoRlNWk1qj6+/brt/svgz4DyKMeb8Pbdv8AyfvK+FoJspzX6Ff8FDbZbf4f/s7so5f4a27H/wAGN9X5027/ACCueLubTVrH/9L+FqB8Gv1K/wCCe+uHTPAP7QCbsGb4cXSf+T1ma/KiGQ8Zr7+/Yw1U2Xg740R5x5/gS5T6/wCl2p/pVtXsZQep82LrMolznvX314Q1TwPr/wAbtGv/AB1ql3pv9iaBHcwfZIFnedgAPLwzptwOQeee1fmWLs5wTzXvGl+PNL1/xBa61pE62Ot2VulqIrjBSaJQMhW/hJIzkc9sd67Y1Z0pxqU3ZpmLpxnGUJ6pn3zrPw2+J/7Qnj/Q/EHhOXzF1e1ha3lL5byyzY3lMqjqMZDMoB4zX3x+yZ+2jqv7Dv7RZ+FOnXlj4v0u2lWDUL+3Utb3lu21riFM8EMgaOU4IZgGGcAn89P2Wvi14g03VT8OYEF5pmqTYnTeqz2ofhxEHZEKkH++rKemc1778e/2fPDvwovfN+HEkmq6lfhp4ba3YPdxLISZZXKkhUXIGeQoHVia58ywcs1qupVlzOX2Utb97/kPC4mOXUuWKtFfab0t2P1a+PH7fq/tBfERNRiax07xlrNxLB4fuCwS1sLJZCLaOdidu22wDGVAD3BwwIQ18e/B79or4yfAf9q7TfiX8fdNl13VdJiu9Nv7uZvOlvLGQFJEMnR7m2zuibnzIxs/hBr139h7/gl3pHjDwdYftCftHeIbbRPD1u5nWCKdWuZPsrFSDuOy2ijIKkyHcDkkBjXo37ef7VnwJ+IXw1vvgF+y34WXW20uaK4bVopPIW0lt/kW7W5cBppCvylpMKyt8ofg14WbcLPBwWl1LS3VfPt5dzz+HuP6Oc4uphsNB8tPeVvddunr+h+Xf7V3irwx8Rf2zvjb4k0GSGew1DRbu8tpYWDRsptwVII47/h0Nfg1pcYNpH9BX2pdfFLRvg7b+IbLxjt1PXtUs7qxha2kJcR3KsPnU8cMd244OOAO9fGGnKYrCMOOcCvUwFL2VKNPsrHtYmfPUcu59q/8FHUKfDz9nHI6/DO3/wDTjfV+aVucxiv0e/4KI363fgD9neNTnyPhtbofY/2hemvzdtmwoWqhsTUP/9P+EKKTgGvo/wCAXjuDwnb+M9FlOD4h8O3Onpn+9vjlH57K+YInweKuR3Utu4mhYqy+nWtEYI2Bc/N1qO48q6GJeo/OrOq6Pc2NhaayjpLbXqlkaNgdrL95WHVSPesdLjHWuqMlJXRLi09TstI8X61pEqtcSSTIowJUcpOo9mBBOO3f3r60/Zy/aI+IPwk8f2njLwpeL4jtWmRrvTNVYyxXSDhopckFlZflIJBI9cV836H4JsNX+G+peOBdMLjTpgjW+0BfLO35t7EZJLY2jkYzjFadn4C0eLXLSHS/EEcEs9hLqBnKFY4gF3RRyc/ebHz8ELkdecOnXlSlz0nZk1qEKsPZ1FdM/VT4nftNeNNehvdV/aQ8Ttpmi3Ny94nh3TZcB5nO4l9pYBjnkLuceqd/iX4mftk+PPH+lr4G+F9snhfw5CSEWAbZnz1JOTgt3Ykue7V4LJ8K9T17UNf1LxJrkU9zpLCODzZFP2uUKXZIvmxhVBxtyCSAOuat6h4Qs9A8Fab4mF4sk9+ebRQN8KAHDSYYkb8fIMcgEnHGZq4iVafNVd2Z4XA0cNDkw8FFeWhw8ej2sJaZyZJW5Z3OWJPcmo7jC8L0qdrrcdo5r62/Zr/Zq0f4raRr3xc+LGuW/hT4feD7drnUtRuWAkupgCYrKzjJ3S3E7DaAuQoyTisqlSMFdnZCDk7Hz/8AtXfEa28bwfDzw9bHd/wi3hS10x/94zTTkf8AkWvlWHheO1aXinV4Nd8Q3mrWsZhhnlZooyclI8/KpPchcAmsqIjb8tYIclof/9T+CcHuKl8wHrVNWI5FSq2Rk1oc5XmaWP5oSRg5x2zXZaP4/wBHsYhFq/h+0vnH8ZeSMn67Wx+lclJg1nzwBuRSfkXF9Ge0xfF3wPENp8E2TfW4m5/8eqz/AMLk8Cd/Ath/4Ez/AONeAtE68YpDG56ilqaaHvx+MngfHy+B7FcdMXM/+NVpvjB4Tk5j8IWiE+lxMf614RtbqRRhs59aV2Fkema18RrLUIDDpmjW9kT/ABK8jn/x44/SuO1LxT4h1jT4NJ1K8lltLYkxQFj5SE9SF6An1xmsQAjjHWk2sOMUmMQkYwKmhYBTTAjEY6CpYxsXLcGqiJn/2Q==" />
+  <title>SynaxCode Ajan Ofisi (office.synaxcode.com) — 3D Çoklu Ajan Komuta Merkezi</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-deep: #040711;
-      --bg-glass: rgba(11, 17, 34, 0.90);
-      --bg-card: rgba(17, 25, 48, 0.94);
-      --border-cyan: rgba(56, 189, 248, 0.30);
-      --cyan: #06b6d4;
+      --bg-deep: #F7F9FA;
+      --bg-glass: rgba(255, 255, 255, 0.94);
+      --bg-card: #FFFFFF;
+      --border-cyan: #E2E9EC;
+      --cyan: #087F83;
+      --sky: #087F83;
+      --emerald: #087F83;
+      --amber: #d97706;
+      --violet: #087F83;
+      --indigo: #087F83;
+      --blue: #087F83;
+      --pink: #087F83;
+      --text-main: #18323D;
+      --text-muted: #697D86;
+      --sx-soft: #E8F4F3;
+      --sx-sidebar: #EDF2F4;
+      --sx-topbar: rgba(247, 249, 250, 0.95);
+    }
+    html.dark {
+      --bg-deep: #07090f;
+      --bg-glass: rgba(11, 17, 34, 0.92);
+      --bg-card: rgba(15, 21, 35, 0.95);
+      --border-cyan: rgba(148, 163, 184, 0.20);
+      --cyan: #38bdf8;
       --sky: #38bdf8;
-      --emerald: #10b981;
+      --emerald: #34d399;
       --amber: #f59e0b;
       --violet: #a855f7;
       --indigo: #818cf8;
       --blue: #3b82f6;
       --pink: #ec4899;
-      --text-main: #f8fafc;
+      --text-main: #f1f5f9;
       --text-muted: #94a3b8;
+      --sx-soft: rgba(56, 189, 248, 0.14);
+      --sx-sidebar: #06090f;
+      --sx-topbar: rgba(8, 12, 21, 0.96);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 25% 15%, #101d42 0%, #050915 58%, #02040a 100%);
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-deep);
       color: var(--text-main);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
+      transition: background-color 0.2s, color 0.2s;
     }
+    html.dark body {
+      background: radial-gradient(circle at 25% 15%, #101d42 0%, #050915 58%, #02040a 100%);
+    }
+    .sx-office-header {
+      height: 56px; padding: 0 16px;
+      background: var(--sx-topbar);
+      border-bottom: 1px solid var(--border-cyan);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: nowrap; position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(16px);
+    }
+    .sx-office-brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #087F83 0%, #0A999E 100%);
+      color: #fff; font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 11px;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(8, 127, 131, 0.28);
+    }
+    html.dark .sx-office-brand-mark {
+      background: linear-gradient(135deg, #38bdf8 0%, #22d3ee 100%); color: #050810;
+    }
+    .sx-office-btn {
+      background: var(--bg-card); color: var(--text-main);
+      border: 1px solid var(--border-cyan); border-radius: 8px;
+      padding: 5px 10px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .sx-office-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--sx-soft); }
+    .sx-office-btn-accent {
+      background: var(--cyan); color: #fff; border: 1px solid transparent;
+      border-radius: 8px; padding: 5px 10px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: filter 0.15s;
+    }
+    html.dark .sx-office-btn-accent { color: #050810; }
+    .sx-office-btn-accent:hover { filter: brightness(1.07); }
+    html:not(.dark) .nav-dropdown-menu { background: #FFFFFF !important; border-color: #E2E9EC !important; box-shadow: 0 14px 34px rgba(24,50,61,0.12) !important; }
+    html:not(.dark) .nav-dropdown-menu a { color: #18323D !important; }
+    html:not(.dark) .nav-dropdown-menu a:hover, html:not(.dark) .nav-dropdown-menu a.active-link { background: #E8F4F3 !important; color: #087F83 !important; }
     header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 10px 20px;
@@ -635,31 +696,46 @@
   </style>
 </head>
 <body>
-  <!-- SINGLE UNIFIED 56PX TOP NAVIGATION BAR (ZERO WRAP / ZERO OVERFLOW) -->
-  <header style="height:56px;padding:0 16px;background:rgba(6,11,22,0.97);border-bottom:1px solid rgba(56,189,248,0.25);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;position:sticky;top:0;z-index:50;">
+  <!-- SINGLE UNIFIED 56PX TOP NAVIGATION BAR (SYNAX BRAND SYSTEM) -->
+  <script>
+    (function(){ try { if (localStorage.getItem('synax_theme') === 'dark') document.documentElement.classList.add('dark'); } catch(_){} })();
+    function toggleOfficeTheme(){
+      var isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('synax_theme', isDark ? 'dark' : 'light'); } catch(_){}
+      var b = document.getElementById('officeThemeBtn');
+      if (b) b.textContent = isDark ? '☀️' : '🌙';
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+      var b = document.getElementById('officeThemeBtn');
+      if (b) b.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+    });
+  </script>
+  <header class="sx-office-header">
     <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-      <a href="https://synaxcode.com" style="display:flex;align-items:center;gap:9px;text-decoration:none;white-space:nowrap;">
-        <div class="brand-logo" style="width:32px;height:32px;border-radius:9px;"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQABLAEsAAD/4QCARXhpZgAATU0AKgAAAAgABAEaAAUAAAABAAAAPgEbAAUAAAABAAAARgEoAAMAAAABAAIAAIdpAAQAAAABAAAATgAAAAAAAAEsAAAAAQAAASwAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAGCgAwAEAAAAAQAAAGAAAAAA/+0AOFBob3Rvc2hvcCAzLjAAOEJJTQQEAAAAAAAAOEJJTQQlAAAAAAAQ1B2M2Y8AsgTpgAmY7PhCfv/AABEIAGAAYAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2wBDAAEBAQEBAQIBAQIDAgICAwQDAwMDBAYEBAQEBAYHBgYGBgYGBwcHBwcHBwcICAgICAgJCQkJCQsLCwsLCwsLCwv/2wBDAQICAgMDAwUDAwULCAYICwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwv/3QAEAAb/2gAMAwEAAhEDEQA/AP4VUXOMVbjjzTIkFakEWTyK0OcijhzwKtrb+1e1fBb4CfFj4/eLovAvwg0G717VJcHybVM7F/vOxwqL/tMQK/SBP+CN37R2k2qt478Q+EfD9yRlra51dJZU9m8kOFPsTkVSi3sgPx3+zn0ppt89a/W69/4JU/ECwXNz8QfBQx/1Em/+NVwWp/8ABObxNp2fO+Ifgzj01Bv/AI3Veyl2C6PzGeDHUVXeH2r9BdR/Yev7EkTfELwecel+3/xuuD1f9lJ9LBJ8c+Fpcf8APO9Y/wDtOl7OXYV13PiySL2qjJHXvfiD4RahpU62tjqmm6k7naBa3AbJ/wCBAVyvxC+EfxI+F9xb23xB0S80hryPzrY3MRRJ4z/FG33XX3UkVD0dmUk2ro8ikQdaqSIOlaciYPNU3BAxQI//0P4Z4I84Feu/Cj4X+Lvi142sPAXgi0e91HUHKxxxruICgszHHZVBYn0FeW2aA4r98/8AgiZ4P0lNd+NfxeuYle+8G/DTV7qxZhkpNePDZlh6MFnbB7Gic7bEU4X1Z0nwKd/gF4FfwH4HuTatdY/tC5gO17hvQsOSg5xzg/SvQZdYa8iMkr7ieeTkkmvmK28SCOUgt36V9ufswfs0fF39pvVjD4LtlttNg5utUvG8mygXvukPUj+6uT+HNevzRhHyORJyeh8z+KLO9vm8m0QuznCqoySTX0R4R/4J26tZeFE+Ln7WGqf8ID4alUyW1nKu7V9RA5229v8AeGRj5mUnkfL3r+gp/wBmT4F/8E/PhJH8QtFv/Dt545lhLRa/4rnVIbVsdbSz/iOfuu568k/w1+bnwg+HOl/tnfFq78T/ABl+I1pfXUUhuLxrqY77i1jOWS2YYjAI4EabdoOaMHCWLqckJKK7sjF1I4aHPNX8kfzN+OPA+n6tZSeLPhTqKeINGJJ3Rf8AHxCD/DLH94MO/H4V8s6ixLMrDGDX1tJ8CPG954513xV+z7bzaQLW7k2WryZDIWJWPc4CyHsA2M9ueKwfFGlWXiu3S0+Jmjv4Z8SYbdMi7I5SmAfMjPKHJH3sex7VWNpTws+Sq/mjLBYujir+xeq3XVHxrdg7s19ZeD/20vG1r8AdW/ZY+KsEPi3wXfr5mnR6h+8udFvF+5PYzHLxDs8YOx16ivnDxb4V1jw1IRfLvjJwsqcof8D7GvL7tsnBrjnGNRanbGUoPQ5i9R7W5e1m+8hwf8fxqhIQelfQv7Sng228IL4D163AU+JvC9rqL4/viWWAn8fKzXzmJMjiuYpn/9H+HSydQwFfv/8A8EddWTT/AIYftN5OM/C66x/4MLKv587WTDjNftX/AMEs/EI0z4a/tIx7sGT4Y3Sjn/p/s6mrHb1X5hSlueM/8JGpuSQ3ev6GvD/xWK+O/BPg3XdRaLwt4T8DWniSLSoj5VvNfQqcNKi48wE7Sd2cEe5z/LIniX9/nd+tfoh4v+IWs69+0n4B0PS9Q+wrfeFrOweQ5ZNm1twYDqDxmvUVGdacacN3scbqxpwlOWyP0r/Za+HXgz9qrWp/j3+1vq7eL/EHiJlube085vIaGRj5cTNg+TAuNgjRSWIJO0DJ+KP2sPB958EfjUfFf7P0b6RYRyKJNCBZPJxg5jyS6nn5dzM6nqSDgeHw+LPHv7NvimPwxo2+0gsGDRwsBLLaszFgwB3b4WJypQ8cnBr94v2DPhdH/wAFSPiTo+s/GXRTpV/4OltrrVfENqgSx1LTomB2T9EE/G1JEPzA4K/LmuvMs4hhKPsZUlyrSy0kpfrd79jycLlNSvifrSqu+/eLj/mfz+fCr4j+N1+KdtpHw6gluW1u5VZNOZWkEolfaVKnBLBsg45DDBr9aPG3wc+FfxP0PV/DvxaskSfRIdmoX5YCawlTlYY2IIkhUAsfMyuRlRwrH2H9rH9iWP8AZW/aJt7r4JxXdveeNLqXUvD+ttbMsVh9pkIi24zndkQXZYAqNsgBwc+CfHv4W+OPB2u6V+x9HDKviiK1GreJo1xI81ydkpt2Zcb8bhJI+NpGxBwDXxkM/WOqqFZ8qXR7+r9D6GtkVPBQliqEby7r8vmfz13cunaNrfibwZMrXz21rdypPLI7BUw3lfK3QsPmIJ+XI75r4ktb1ry3WZhywya/TT46+BtV8P8A7Q3xQ0y/gaKe0gmDKVwVCxPxj2r8w9LhItYwOmBX0FNxu+R3Xc5ouUoRlNWk1qj6+/brt/svgz4DyKMeb8Pbdv8AyfvK+FoJspzX6Ff8FDbZbf4f/s7so5f4a27H/wAGN9X5027/ACCueLubTVrH/9L+FqB8Gv1K/wCCe+uHTPAP7QCbsGb4cXSf+T1ma/KiGQ8Zr7+/Yw1U2Xg740R5x5/gS5T6/wCl2p/pVtXsZQep82LrMolznvX314Q1TwPr/wAbtGv/AB1ql3pv9iaBHcwfZIFnedgAPLwzptwOQeee1fmWLs5wTzXvGl+PNL1/xBa61pE62Ot2VulqIrjBSaJQMhW/hJIzkc9sd67Y1Z0pxqU3ZpmLpxnGUJ6pn3zrPw2+J/7Qnj/Q/EHhOXzF1e1ha3lL5byyzY3lMqjqMZDMoB4zX3x+yZ+2jqv7Dv7RZ+FOnXlj4v0u2lWDUL+3Utb3lu21riFM8EMgaOU4IZgGGcAn89P2Wvi14g03VT8OYEF5pmqTYnTeqz2ofhxEHZEKkH++rKemc1778e/2fPDvwovfN+HEkmq6lfhp4ba3YPdxLISZZXKkhUXIGeQoHVia58ywcs1qupVlzOX2Utb97/kPC4mOXUuWKtFfab0t2P1a+PH7fq/tBfERNRiax07xlrNxLB4fuCwS1sLJZCLaOdidu22wDGVAD3BwwIQ18e/B79or4yfAf9q7TfiX8fdNl13VdJiu9Nv7uZvOlvLGQFJEMnR7m2zuibnzIxs/hBr139h7/gl3pHjDwdYftCftHeIbbRPD1u5nWCKdWuZPsrFSDuOy2ijIKkyHcDkkBjXo37ef7VnwJ+IXw1vvgF+y34WXW20uaK4bVopPIW0lt/kW7W5cBppCvylpMKyt8ofg14WbcLPBwWl1LS3VfPt5dzz+HuP6Oc4uphsNB8tPeVvddunr+h+Xf7V3irwx8Rf2zvjb4k0GSGew1DRbu8tpYWDRsptwVII47/h0Nfg1pcYNpH9BX2pdfFLRvg7b+IbLxjt1PXtUs7qxha2kJcR3KsPnU8cMd244OOAO9fGGnKYrCMOOcCvUwFL2VKNPsrHtYmfPUcu59q/8FHUKfDz9nHI6/DO3/wDTjfV+aVucxiv0e/4KI363fgD9neNTnyPhtbofY/2hemvzdtmwoWqhsTUP/9P+EKKTgGvo/wCAXjuDwnb+M9FlOD4h8O3Onpn+9vjlH57K+YInweKuR3Utu4mhYqy+nWtEYI2Bc/N1qO48q6GJeo/OrOq6Pc2NhaayjpLbXqlkaNgdrL95WHVSPesdLjHWuqMlJXRLi09TstI8X61pEqtcSSTIowJUcpOo9mBBOO3f3r60/Zy/aI+IPwk8f2njLwpeL4jtWmRrvTNVYyxXSDhopckFlZflIJBI9cV836H4JsNX+G+peOBdMLjTpgjW+0BfLO35t7EZJLY2jkYzjFadn4C0eLXLSHS/EEcEs9hLqBnKFY4gF3RRyc/ebHz8ELkdecOnXlSlz0nZk1qEKsPZ1FdM/VT4nftNeNNehvdV/aQ8Ttpmi3Ny94nh3TZcB5nO4l9pYBjnkLuceqd/iX4mftk+PPH+lr4G+F9snhfw5CSEWAbZnz1JOTgt3Ykue7V4LJ8K9T17UNf1LxJrkU9zpLCODzZFP2uUKXZIvmxhVBxtyCSAOuat6h4Qs9A8Fab4mF4sk9+ebRQN8KAHDSYYkb8fIMcgEnHGZq4iVafNVd2Z4XA0cNDkw8FFeWhw8ej2sJaZyZJW5Z3OWJPcmo7jC8L0qdrrcdo5r62/Zr/Zq0f4raRr3xc+LGuW/hT4feD7drnUtRuWAkupgCYrKzjJ3S3E7DaAuQoyTisqlSMFdnZCDk7Hz/8AtXfEa28bwfDzw9bHd/wi3hS10x/94zTTkf8AkWvlWHheO1aXinV4Nd8Q3mrWsZhhnlZooyclI8/KpPchcAmsqIjb8tYIclof/9T+CcHuKl8wHrVNWI5FSq2Rk1oc5XmaWP5oSRg5x2zXZaP4/wBHsYhFq/h+0vnH8ZeSMn67Wx+lclJg1nzwBuRSfkXF9Ge0xfF3wPENp8E2TfW4m5/8eqz/AMLk8Cd/Ath/4Ez/AONeAtE68YpDG56ilqaaHvx+MngfHy+B7FcdMXM/+NVpvjB4Tk5j8IWiE+lxMf614RtbqRRhs59aV2Fkema18RrLUIDDpmjW9kT/ABK8jn/x44/SuO1LxT4h1jT4NJ1K8lltLYkxQFj5SE9SF6An1xmsQAjjHWk2sOMUmMQkYwKmhYBTTAjEY6CpYxsXLcGqiJn/2Q==" alt="SYNAX" /></div>
-        <span style="font-size:15px;font-weight:900;color:#fff;letter-spacing:0.2px;">SYNAX-OMNI <span style="color:#38bdf8;font-size:12px;font-family:monospace;">1.5</span></span>
+      <a href="https://synaxcode.com" style="display:flex;align-items:center;gap:9px;text-decoration:none;white-space:nowrap;color:var(--text-main);">
+        <span class="sx-office-brand-mark">SX</span>
+        <span style="font-family:'Manrope',sans-serif;font-size:15px;font-weight:800;letter-spacing:-0.02em;">SynaxCode <span style="color:var(--cyan);font-size:11px;font-family:'JetBrains Mono',monospace;">Ajan Ofisi</span></span>
       </a>
       <div class="nav-dropdown-wrap">
-        <button onclick="document.getElementById('appsDropdownMenu').classList.toggle('open')" style="padding:6px 12px;border-radius:9px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">🧭 Uygulamalar ▾</button>
+        <button onclick="document.getElementById('appsDropdownMenu').classList.toggle('open')" class="sx-office-btn">⊞ Uygulamalar ▾</button>
         <div id="appsDropdownMenu" class="nav-dropdown-menu">
           <a href="https://synaxcode.com">🌐 Ana Sayfa</a>
-          <a href="https://office.synaxcode.com" class="active-link">🏢 3D Ajan Ofisi (Aktif)</a>
-          <a href="https://chat.synaxcode.com">💬 SYNAX-OMNI 1.5 Sohbet</a>
-          <a href="https://code.synaxcode.com">💻 Kod Stüdyosu</a>
+          <a href="https://chat.synaxcode.com">💬 Chat Studio</a>
+          <a href="https://office.synaxcode.com" class="active-link">🏢 Ajan Ofisi (Aktif)</a>
           <a href="https://terminal.synaxcode.com">⌨️ Terminal</a>
-          <a href="https://synaxcode.org">🎓 Akademik &amp; Q1 SCIE</a>
+          <a href="https://synaxcode.online">⚡ Studio IDE</a>
+          <a href="https://synaxcode.org">🎓 Akademik</a>
+          <a href="https://code.synaxcode.com">💻 Code</a>
         </div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
-      <span id="synaxEvoStatusBadge" style="font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34d399;white-space:nowrap;">● SYNAX-OMNI 1.5 · 8 Ajan Aktif</span>
-      <button id="autoLoopToggleBtn" onclick="toggleAutonomousLoop()" style="background:rgba(16,185,129,0.18);color:#34d399;border:1px solid #10b981;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">▶️ Otonom</button>
-      <button class="mobile-hide-btn" onclick="triggerAutonomousOfficeShift(false)" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#030712;border:none;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;">🤖 Vardiya</button>
-      <button class="mobile-hide-btn" onclick="triggerSelfEvolutionCycle()" style="background:rgba(168,85,247,0.2);color:#e9d5ff;border:1px solid rgba(168,85,247,0.45);border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">🧬 +1 Evrim</button>
-      <button onclick="openAccountHubModal()" id="connectedAccountBadge" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">🔑 Hesap</button>
+      <span id="synaxEvoStatusBadge" style="font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--sx-soft);border:1px solid var(--border-cyan);color:var(--cyan);white-space:nowrap;">● SYNAX · 8 Ajan Aktif</span>
+      <button id="autoLoopToggleBtn" onclick="toggleAutonomousLoop()" class="sx-office-btn">▶️ Otonom</button>
+      <button class="mobile-hide-btn sx-office-btn-accent" onclick="triggerAutonomousOfficeShift(false)">🤖 Vardiya</button>
+      <button class="mobile-hide-btn sx-office-btn" onclick="triggerSelfEvolutionCycle()">🧬 +1 Evrim</button>
+      <button onclick="openAccountHubModal()" id="connectedAccountBadge" class="sx-office-btn">🔑 Hesap</button>
+      <button type="button" id="officeThemeBtn" onclick="toggleOfficeTheme()" class="sx-office-btn" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
     </div>
   </header>
 
@@ -1787,6 +1863,11 @@
         }
       } catch (_) {}
       const demoInvCode = localStorage.getItem('synax_demo_invite') || '';
+      let officeGuestId = localStorage.getItem('synax_guest_id') || '';
+      if (!officeGuestId) {
+        officeGuestId = 'gst_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        try { localStorage.setItem('synax_guest_id', officeGuestId); } catch (_) {}
+      }
 
       const reqPayload = JSON.stringify({
         prompt: promptText,
@@ -1797,7 +1878,8 @@
         user_model: userConnectedModel || selectedModel || 'SYNAX-OMNI 1.5 Ultra',
         custom_system_prompt: customSysPrompt || '',
         web_search: true,
-        invite_code: demoInvCode
+        invite_code: demoInvCode,
+        guest_id: officeGuestId
       });
 
       let workData = null;

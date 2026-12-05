@@ -1,53 +1,124 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SYNAX Code Studio (code.synaxcode.com) — .SX Derleyici, ARM64 NEON / AVX2 &amp; Canlı Osiloskop</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; background: #040711; color: #f8fafc; }
-    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+    :root {
+      --bg: #F7F9FA;
+      --paper: #FFFFFF;
+      --sidebar: #EDF2F4;
+      --ink: #18323D;
+      --muted: #697D86;
+      --line: #E2E9EC;
+      --accent: #087F83;
+      --soft: #E8F4F3;
+      --topbar: rgba(247, 249, 250, 0.94);
+      --console-bg: #0B1220;
+      --console-ink: #E2E8F0;
+    }
+    html.dark {
+      --bg: #07090F;
+      --paper: #0F1523;
+      --sidebar: #06090F;
+      --ink: #F1F5F9;
+      --muted: #94A3B8;
+      --line: rgba(148, 163, 184, 0.16);
+      --accent: #38BDF8;
+      --soft: rgba(56, 189, 248, 0.14);
+      --topbar: rgba(8, 12, 21, 0.94);
+      --console-bg: #050811;
+      --console-ink: #E2E8F0;
+    }
+    body { font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg) !important; color: var(--ink) !important; transition: background-color 0.2s, color 0.2s; }
+    .font-display { font-family: "Manrope", "DM Sans", sans-serif; }
+    code, pre, .font-mono { font-family: "JetBrains Mono", monospace; }
+    .sx-topbar { background: var(--topbar) !important; border-bottom: 1px solid var(--line) !important; color: var(--ink) !important; }
+    .sx-surface { background: var(--paper) !important; border-color: var(--line) !important; color: var(--ink) !important; }
+    .sx-subtle { background: var(--sidebar) !important; border-color: var(--line) !important; color: var(--ink) !important; }
+    .sx-brand-mark { background: linear-gradient(135deg, #087F83 0%, #0A999E 100%); color: #fff; box-shadow: 0 3px 10px rgba(8,127,131,0.26); }
+    html.dark .sx-brand-mark { background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 100%); color: #050810; }
+    .sx-nav-link { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--muted); transition: all 0.15s; white-space: nowrap; }
+    .sx-nav-link:hover { color: var(--ink); background: var(--soft); }
+    .sx-nav-active { padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--soft); border: 1px solid var(--accent); white-space: nowrap; }
+    .sx-btn-outline { background: var(--paper); border: 1px solid var(--line); color: var(--ink); transition: all 0.15s; }
+    .sx-btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
+    .sx-btn-primary { background: var(--accent); color: #ffffff; border: 1px solid transparent; font-weight: 700; transition: filter 0.15s; }
+    html.dark .sx-btn-primary { color: #050810; }
+    .sx-btn-primary:hover { filter: brightness(1.07); }
+    .sx-console { background: var(--console-bg) !important; color: var(--console-ink) !important; }
+    /* Harmonize legacy dark Tailwind utilities in Light mode so every card/input reads crisply */
+    html:not(.dark) [class*="bg-[#0"] { background-color: var(--paper) !important; }
+    html:not(.dark) main[class*="bg-[#02050b]"], html:not(.dark) #termOutput, html:not(.dark) #sxEditor, html:not(.dark) #oscCanvas, html:not(.dark) #codeOutputPane { background-color: var(--console-bg) !important; color: var(--console-ink) !important; }
+    html:not(.dark) [class*="bg-slate-900"], html:not(.dark) [class*="bg-slate-800"] { background-color: var(--sidebar) !important; color: var(--ink) !important; }
+    html:not(.dark) [class*="border-slate-800"], html:not(.dark) [class*="border-slate-700"], html:not(.dark) [class*="border-cyan-500"], html:not(.dark) [class*="border-emerald-500"] { border-color: var(--line) !important; }
+    html:not(.dark) .text-white, html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200 { color: var(--ink) !important; }
+    html:not(.dark) .text-slate-300, html:not(.dark) .text-slate-400 { color: var(--muted) !important; }
+    html:not(.dark) .text-cyan-300, html:not(.dark) .text-cyan-400, html:not(.dark) .text-emerald-300, html:not(.dark) .text-emerald-400 { color: var(--accent) !important; }
+    html:not(.dark) #termOutput .text-slate-200, html:not(.dark) #termOutput .text-white, html:not(.dark) #codeOutputPane { color: #E2E8F0 !important; }
+    html:not(.dark) #termOutput .text-emerald-400, html:not(.dark) #termOutput .text-cyan-300 { color: #38BDF8 !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(105,125,134,0.28); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
   </style>
+  <script>
+    (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
+    function toggleSynaxTheme() {
+      var isDark = document.documentElement.classList.toggle("dark");
+      try { localStorage.setItem("synax_theme", isDark ? "dark" : "light"); } catch(_){}
+      var b = document.getElementById("sxThemeBtn");
+      if (b) b.textContent = isDark ? "☀️" : "🌙";
+    }
+    document.addEventListener("DOMContentLoaded", function(){
+      var b = document.getElementById("sxThemeBtn");
+      if (b) b.textContent = document.documentElement.classList.contains("dark") ? "☀️" : "🌙";
+    });
+  </script>
 </head>
 <body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden bg-[#040711] text-slate-100 overflow-x-hidden">
 
   <!-- UNIFIED SYNAX TOP NAVIGATION BAR (56px, Mobile + Desktop Responsive) -->
-  <header class="min-h-[56px] bg-[#060b16]/95 backdrop-blur border-b border-slate-800/90 px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0 z-40 sticky top-0">
-    <div class="flex items-center gap-3 sm:gap-5 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2 text-decoration-none shrink-0">
-        <img src="data:image/jpeg;base64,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" alt="SX" class="w-8 h-8 rounded-lg object-cover shadow-[0_0_12px_rgba(56,189,248,0.45)]" />
-        <span class="w-[1.5px] h-5 bg-slate-600/70"></span>
-        <span class="font-extrabold text-base tracking-tight text-white whitespace-nowrap">SynaxCode</span>
+  <header class="sx-topbar min-h-[56px] backdrop-blur-md px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0 z-40 sticky top-0 font-sans">
+    <div class="flex items-center gap-3 min-w-0">
+      <a href="https://synaxcode.com" class="flex items-center gap-2 shrink-0 text-decoration-none">
+        <span class="sx-brand-mark w-8 h-8 rounded-lg inline-flex items-center justify-center font-mono font-extrabold text-xs">SX</span>
+        <span class="font-display font-extrabold text-[15px] tracking-tight whitespace-nowrap">SynaxCode</span>
       </a>
-      <nav class="hidden lg:flex items-center gap-1">
-        <a href="https://synaxcode.com" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 font-semibold text-xs transition whitespace-nowrap">🌐 Ana Sayfa</a>
-        <a href="https://office.synaxcode.com" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 font-semibold text-xs transition whitespace-nowrap">🏢 3D Ofis</a>
-        <a href="https://chat.synaxcode.com" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 font-semibold text-xs transition whitespace-nowrap">💬 Sohbet</a>
-        <a href="https://code.synaxcode.com" class="px-2.5 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-extrabold text-xs shadow-sm transition whitespace-nowrap">💻 Kod</a>
-        <a href="https://terminal.synaxcode.com" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 font-semibold text-xs transition whitespace-nowrap">⌨️ Terminal</a>
-        <a href="https://synaxcode.org" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 font-semibold text-xs transition whitespace-nowrap">🎓 Akademik</a>
+      <span class="hidden sm:inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--soft)] text-[var(--accent)] border border-[var(--line)] whitespace-nowrap">Code</span>
+      <nav class="hidden lg:flex items-center gap-1 ml-1" aria-label="SynaxCode Ekosistemi">
+        <a href="https://chat.synaxcode.com" class="sx-nav-link">💬 Chat Studio</a>
+        <a href="https://office.synaxcode.com" class="sx-nav-link">🏢 Ajan Ofisi</a>
+        <a href="https://terminal.synaxcode.com" class="sx-nav-link">⌨️ Terminal</a>
+        <a href="https://synaxcode.online" class="sx-nav-link">⚡ Studio</a>
+        <a href="https://synaxcode.org" class="sx-nav-link">🎓 Akademik</a>
+        <a href="https://code.synaxcode.com" class="sx-nav-active">💻 Code</a>
       </nav>
     </div>
-    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
-      <select id="presetSelect" onchange="loadCodePreset(this.value)" class="max-w-[130px] sm:max-w-[230px] truncate bg-[#0b1326] border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-cyan-300">
-        <option value="lyapunov_ecg">Şablon 1: Lyapunov EKG Sıfır-Sapma (.sx)</option>
-        <option value="septic_ibp">Şablon 2: Septik Şok IBP / CPP Kalkanı (.sx)</option>
-        <option value="shock_index">Şablon 3: Acil Servis Şok İndeksi (.sx)</option>
-        <option value="token_shield">Şablon 4: Token Shield -%88.4 AST (.sx)</option>
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <select id="presetSelect" onchange="loadCodePreset(this.value)" class="sx-btn-outline max-w-[130px] sm:max-w-[210px] truncate rounded-lg px-2 py-1.5 text-xs font-mono">
+        <option value="lyapunov_ecg">Şablon 1: Lyapunov EKG (.sx)</option>
+        <option value="septic_ibp">Şablon 2: Septik Şok IBP (.sx)</option>
+        <option value="shock_index">Şablon 3: Şok İndeksi (.sx)</option>
+        <option value="token_shield">Şablon 4: Token Shield (.sx)</option>
       </select>
-      <button onclick="compileAndRunSx()" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-mono font-black text-xs shadow whitespace-nowrap">▶ DERLE</button>
-      <button onclick="document.getElementById('mobileNavDrawer').classList.toggle('hidden')" class="lg:hidden px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold">☰</button>
+      <button onclick="compileAndRunSx()" class="sx-btn-primary px-3 py-1.5 rounded-lg font-mono text-xs whitespace-nowrap">▶ DERLE</button>
+      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-lg inline-flex items-center justify-center text-sm shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir">🌙</button>
+      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-lg text-xs font-bold">☰</button>
     </div>
   </header>
-  <nav id="mobileNavDrawer" class="hidden lg:hidden bg-[#070d1d] border-b border-slate-800 px-3 py-2.5 grid grid-cols-2 gap-1.5 text-xs font-bold z-30">
-    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 border border-slate-800">🌐 Ana Sayfa</a>
-    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg bg-slate-900 text-amber-300 border border-slate-800">🏢 3D Ajan Ofisi</a>
-    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg bg-slate-900 text-emerald-300 border border-slate-800">💬 AI Sohbet</a>
-    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg bg-cyan-500 text-slate-950">💻 Kod Stüdyosu</a>
-    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg bg-slate-900 text-purple-300 border border-slate-800">⌨️ Terminal</a>
-    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg bg-slate-900 text-sky-300 border border-slate-800">🎓 Akademik (.org)</a>
+  <nav id="sxMobileNav" class="hidden lg:hidden sx-surface border-b px-3 py-2.5 grid grid-cols-2 gap-1.5 z-30 shrink-0 font-sans">
+    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🌐 Ana Sayfa</a>
+    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">💬 Chat Studio</a>
+    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🏢 Ajan Ofisi</a>
+    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">⌨️ Terminal</a>
+    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">⚡ Studio</a>
+    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-semibold sx-btn-outline">🎓 Akademik</a>
+    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">💻 Code</a>
   </nav>
 
   <!-- CLEAN RESPONSIVE 2-COLUMN IDE WORKSPACE (STACKS CLEANLY ON MOBILE) -->
