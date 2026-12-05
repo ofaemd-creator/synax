@@ -1,0 +1,16 @@
+__DOMAIN__ {
+    encode gzip zstd
+
+    reverse_proxy 127.0.0.1:8088 {
+        transport http {
+            read_timeout 180s
+            write_timeout 180s
+        }
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        -Server
+    }
+}
