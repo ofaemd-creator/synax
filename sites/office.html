@@ -693,6 +693,36 @@
       .panel-header { padding: 9px 10px; font-size: 11.5px; }
       #accountHubModal > div > div:last-child { grid-template-columns: 1fr !important; }
     }
+  
+    /* Light-Mode SYNAX Brand Harmonization for 3D Office Cockpit Panels (Preserves 1376/768 3D Stage) */
+    html:not(.dark) .command-bar,
+    html:not(.dark) .office-card,
+    html:not(.dark) .m-card,
+    html:not(.dark) .mission-card,
+    html:not(.dark) .msg-ai,
+    html:not(.dark) .q-chip,
+    html:not(.dark) .msg-act-btn,
+    html:not(.dark) .badge {
+      background: #FFFFFF !important;
+      color: #18323D !important;
+      border-color: #E2E9EC !important;
+      box-shadow: 0 4px 16px rgba(24, 50, 61, 0.06) !important;
+    }
+    html:not(.dark) .q-chip:hover,
+    html:not(.dark) .msg-act-btn:hover,
+    html:not(.dark) .mission-card:hover {
+      background: #E8F4F3 !important;
+      color: #087F83 !important;
+      border-color: #087F83 !important;
+    }
+    html:not(.dark) .md-view th { background: #EDF2F4 !important; color: #087F83 !important; }
+    html:not(.dark) .office-shell input,
+    html:not(.dark) .office-shell select,
+    html:not(.dark) .office-shell textarea {
+      background: #FFFFFF !important;
+      color: #18323D !important;
+      border-color: #CFE0E4 !important;
+    }
   </style>
 </head>
 <body>
