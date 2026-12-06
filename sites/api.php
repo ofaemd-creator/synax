@@ -1390,11 +1390,14 @@ $daily_limit_max = 50; // Normal public users: 50 daily gift credits (UTC) + 1 f
 $quota_info = ['unlimited' => true, 'used' => 0, 'limit' => 'UNLIMITED', 'remaining' => 'UNLIMITED', 'reset_available' => false];
 
 function synax_compute_guest_bucket(array $data, string $today_utc): string {
-    $client_ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')));
+    // Server-side IP-bound quota bucket (cannot be bypassed by spoofing client guest_id)
+    $client_ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
     $client_ip = trim(explode(',', $client_ip)[0]);
-    $raw_gid = preg_replace('/[^a-zA-Z0-9_\-]/', '', trim((string)($data['guest_id'] ?? '')));
-    $identity = ($raw_gid !== '' && strlen($raw_gid) >= 6) ? ('gid:' . substr($raw_gid, 0, 48)) : ('ip:' . $client_ip);
-    return substr(hash('sha256', $identity . '|synax_quota_v2|' . $today_utc), 0, 24);
+    if ($client_ip === '' || $client_ip === '127.0.0.1' || $client_ip === '::1') {
+        $fwd = (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+        if ($fwd !== '') $client_ip = trim(explode(',', $fwd)[0]);
+    }
+    return substr(hash('sha256', 'ip:' . $client_ip . '|synax_quota_v3|' . $today_utc), 0, 24);
 }
 
 // 1-TIME DAILY GUEST QUOTA RESET ENDPOINT
@@ -1663,35 +1666,35 @@ if ($prompt !== '' && synax_is_architecture_probe($prompt)) {
     exit;
 }
 
-// Sovereign SYNAX-OMNI 1.5 Model Family Mapping -> Live Nov 2026 Frontier Multi-Provider Mesh (NVIDIA NIM + OpenRouter + Groq LPU + Unlimited Cloud)
+// Sovereign SYNAX-OMNI 1.5 Model Family Mapping (Unified Labels, Zero Unverified Architectural Claims)
 $synax_models_catalog = [
     'synax-core-1.5' => [
-        'label' => 'SYNAX-Core 1.5 (Öz Çekirdek + Kendi Öğrenim Ağı)',
-        'subtitle' => 'SYNAX Öz Sinirsel-Sembolik Çekirdek + Canlı Damıtma & 0-ULP Kanıt Motoru',
+        'label' => 'SYNAX-Core 1.5',
+        'subtitle' => 'Dengeli, Tutarlı ve Yüksek Doğruluklu Genel Çekirdek Modeli',
         'groq_model' => 'openai/gpt-oss-120b',
-        'openrouter_model' => 'nvidia/nemotron-3.5-lightning:free',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Sen SYNAX\'ın kendi öz çekirdeği olan SYNAX-Core 1.5 (SynaxTransformer + 0-ULP Sembolik Doğrulama + Kendi Kendini Eğiten Bilgi Grafiği) motorusun. Her doğrulanmış yanıtın doğrudan kendi çekirdek eğitim veri setini (JSONL Corpus) besler.',
+        'sys_focus' => 'Sen SYNAX-Core 1.5 asistanısın. Matematiksel hesaplamalarda, mantıksal çıkarımlarda, çok turlu bellek takibinde ve doğal Türkçe/çok dilli anlatımda yüksek doğrulukla çalışırsın.',
     ],
     'synax-omni-ultra' => [
-        'label' => 'SYNAX 7.0 Ultra',
-        'subtitle' => 'Evrensel Zekâ — Yaşam, Kültür, Eğlence, Bilim, Sağlık & Yazılım',
+        'label' => 'SYNAX-OMNI 1.5 Ultra',
+        'subtitle' => 'Evrensel Zekâ — Yaşam, Kültür, Bilim, Sağlık & Yazılım',
         'groq_model' => 'openai/gpt-oss-120b',
-        'openrouter_model' => 'nvidia/nemotron-3.5-lightning:free',
-        'nvidia_model' => 'nvidia/nemotron-3.5-lightning-30b-a3b',
-        'sys_focus' => 'Sosyal hayat, kültür, sanat, eğlence, seyahat, mutfak, kariyer, günlük yaşam, bilim, sağlık, akademi ve yazılım dahil her alanda son derece donanımlı, doğal, zeki ve çok yönlü amiral gemisi SYNAX 7.0 Ultra asistanısın.',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
+        'nvidia_model' => 'z-ai/glm-5.3-flash',
+        'sys_focus' => 'Sosyal hayat, kültür, sanat, seyahat, kariyer, günlük yaşam, bilim, sağlık, akademi ve yazılım dahil her alanda son derece donanımlı, doğal, zeki ve çok yönlü amiral gemisi SYNAX-OMNI 1.5 Ultra asistanısın.',
     ],
     'synax-med-scholar' => [
         'label' => 'SYNAX-Med & Q1 Scholar 1.5',
         'subtitle' => 'Klinik Tıp, Yoğun Bakım, Canlı PubMed/DOI & Q1 SCIE Makale Modeli',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
-        'nvidia_model' => 'nvidia/nemotron-3.5-lightning-30b-a3b',
-        'sys_focus' => 'Klinik tıp, acil tıp, yoğun bakım hemodinamisi, canlı NCBI PubMed kanıt sentezi, güncel PRISMA ve Q1 SCIE (Nature Medicine, The Lancet, ICM) makale yazımında uzmanlaşmış SYNAX-Med & Q1 Scholar 1.5 modelisin.',
+        'nvidia_model' => 'z-ai/glm-5.3-flash',
+        'sys_focus' => 'Klinik tıp, acil tıp, yoğun bakım hemodinamisi, kanıta dayalı kılavuzlar (ERC, RCUK, AHA, SSC, ESC), canlı literatür sentezi ve Q1 SCIE makale yazımında uzmanlaşmış SYNAX-Med & Q1 Scholar 1.5 modelisin. Acil ilaç dozlarında uluslararası kılavuz farklarını (ör. erişkin anafilakside ERC/RCUK 0,5 mg IM 1:1000 vs. ABD/AHA 0,3–0,5 mg IM vastus lateralis) eksiksiz ve kesin ver.',
     ],
     'synax-silicon-code' => [
         'label' => 'SYNAX-Silicon & Code 1.5',
-        'subtitle' => '.SX Derleyici, Python, C11, ARM64 NEON / AVX2 & 0-ULP Kanıt Modeli',
+        'subtitle' => 'Python, TypeScript, C11, ARM64 NEON / AVX2 & Sistem Mimarisi',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
@@ -1699,18 +1702,18 @@ $synax_models_catalog = [
     ],
     'synax-biostat-lyapunov' => [
         'label' => 'SYNAX-Biostat & Lyapunov 1.5',
-        'subtitle' => 'DerSimonian-Laird Meta-Analiz & V_{k+1} < V_k Sıfır-Sapma Modeli',
+        'subtitle' => 'DerSimonian-Laird Meta-Analiz & İleri Biyoistatistik Modeli',
         'groq_model' => 'openai/gpt-oss-120b',
-        'openrouter_model' => 'nvidia/nemotron-3.5-lightning:free',
-        'nvidia_model' => 'nvidia/nemotron-3.5-lightning-30b-a3b',
-        'sys_focus' => 'Biyoistatistiksel meta-analiz (DerSimonian-Laird rastgele etkiler, HKSJ, tau², Cochran Q, I², Forest Plot, SAMPL) ve daralmalı Lyapunov-Kalman (V_{k+1} < V_k) sıfır-sapma sensör kalibrasyonunda uzmanlaşmış SYNAX-Biostat & Lyapunov 1.5 modelisin.',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
+        'nvidia_model' => 'z-ai/glm-5.3-flash',
+        'sys_focus' => 'Biyoistatistiksel meta-analiz (DerSimonian-Laird, REML+HKSJ, tau², Cochran Q, I², Forest Plot, SAMPL) ve sinyal/kontrol modellemesinde uzmanlaşmış SYNAX-Biostat & Lyapunov 1.5 modelisin.',
     ],
     'synax-turbo-flash' => [
         'label' => 'SYNAX-Turbo 1.5 Flash',
-        'subtitle' => 'Ultra-Düşük Gecikmeli Doğal Sohbet & Anlık Canlı Web Sentezi',
-        'groq_model' => 'llama-3.3-70b-versatile',
-        'openrouter_model' => 'nvidia/nemotron-3.5-lightning:free',
-        'nvidia_model' => 'nvidia/nemotron-3.5-lightning-30b-a3b',
+        'subtitle' => 'Düşük Gecikmeli Doğal Sohbet & Hızlı Canlı Web Sentezi',
+        'groq_model' => 'openai/gpt-oss-120b',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
+        'nvidia_model' => 'z-ai/glm-5.3-flash',
         'sys_focus' => 'Çok hızlı, akıcı, net, güncel ve pratik yanıtlar üreten SYNAX-Turbo 1.5 Flash modelisin.',
     ],
 ];
@@ -1947,8 +1950,8 @@ if ($should_run_rag) {
         ];
     }
 
-    // Execute all search engines concurrently in parallel (5s budget for high-reliability multi-engine coverage)
-    $multi_res = http_get_multi_parallel($parallel_requests, 5);
+    // Execute all search engines concurrently in parallel (3.5s tight budget so web search never stalls!)
+    $multi_res = http_get_multi_parallel($parallel_requests, 3.5);
     $seen_source_urls = [];
 
     // Helper: Parse Bing RSS Web & Public Profile Results (Zero-CAPTCHA, high reliability)
@@ -2370,7 +2373,10 @@ $temporal_rule =
     "- **İleri Düzey Dil Anlama (Deep NLU):** Kullanıcının yalnızca kelimelerini değil; gerçek niyetini, alt metnini, bağlamını, duygusal/profesyonel tonunu, örtük varsayımlarını ve önceki mesajlardaki zamir/referansları ('bunu', 'onu', 'yukarıdaki', 'devam et') kusursuz çöz. Belirsizlik varsa tek cümleyle netleştir ama kullanıcıyı gereksiz sorulara boğma; doğrudan en yüksek değeri üret.\n" .
     "- **Çok Yönlü Evrensel Zekâ:** Günlük sohbet, kültür-sanat, strateji, kariyer, bilim, klinik tıp, biyoistatistik, mühendislik ve yazılımın tamamında kıdemli uzman derinliğiyle ve doğal insan akıcılığıyla konuş. Üslubunu konuya göre kendiliğinden uyarla.\n" .
     "- **Sıfır Şablon & Doğal Akış:** Kullanıcı açıkça tablo istemedikçe (`/tablo`, 'tablo yap') ASLA tablo çizme. Cevapları mekanik '1. İç Çekirdek / 2. Katman / 3. Özet / 4. Neden' kalıplarına sokma; akıcı, keskin, zeki ve doğrudan paragraflarla yanıt ver. Kısa soruya öz, zor soruya derin ve somut yanıt ver.\n" .
-    "- **Dürüstlük & Sıfır Uydurma:** Kaynak verildiyse yalnızca gerçekten ilgili olanları `[1]`, `[2]` ile kullan; alakasızları yoksay. Emin olmadığın bilgiyi, atfı veya sayıyı asla uydurma." . $domain_hint . "\n";
+    "- **Dil Saflığı & İmla (KRİTİK):** Türkçe yanıtlarda ASLA Çince/CJK karakter veya yabancı alfabe kırıntısı üretme; Türkçe ek uyumunu ('Kerem'dir', 'Ankara'da' vb.) kusursuz uygula.\n" .
+    "- **Dürüstlük & Sıfır Uydurma:** Kaynak verildiyse yalnızca gerçekten ilgili olanları `[1]`, `[2]` ile kullan; alakasızları yoksay. Emin olmadığın bilgiyi, atfı veya sayıyı asla uydurma." .
+    ($enable_deep_think ? "\n- **DERİN MUHAKEME MODU AKTİF:** Yanıtını yazmadan önce tüm hesaplamaları, mantık zincirini, sınır durumlarını ve olası çelişkileri kendi içinde adım adım doğrula; yüzeysellikten kaçın ve en yüksek analitik derinlikte, doğrulanmış sonuç ver." : "") .
+    $domain_hint . "\n";
 
 $citation_discipline = $sources_context
     ? "- **Canlı Web ve Kamuya Açık Kaynak Disiplini (KRİTİK):** Bu istekte CANLI WEB ARAMASI yapılmış ve doğrulanmış kamuya açık kaynaklar aşağıda verilmiştir. ASLA 'canlı internet veya sosyal medya araması yapamıyorum' deme! Verilen doğrulanmış kamuya açık web sayfalarını, profilleri, akademik kayıtları ve haberleri `[1]`, `[2]` atıflarıyla ve bağlantılarıyla sentezleyerek net, düzenli bir araştırma özeti sun. Aynı ada sahip birden fazla kişi çıkarsa bunları açıkça ayırt et. Yalnızca doğrudan erişilemeyen özel/giriş gerektiren içerikleri dürüstçe belirt ve kaynaklarda yer almayan bilgiyi asla uydurma."
@@ -2732,23 +2738,23 @@ function call_providers_parallel_race($routes, $messages, $temperature, $enable_
 
 // Adaptive temperature: crisp precision for code/biostat/formal agents, fluid natural eloquence for general multilingual chat
 if (!$has_explicit_temp) {
-    if (in_array($normalized_model_key, ['synax-silicon-code', 'synax-biostat-lyapunov'], true) || in_array($target_agent_id, ['egraph-prover', 'agent-biostat', 'biomed-autocal', 'silicon-studio'], true)) {
-        $temperature = 0.25;
+    if ($enable_deep_think || in_array($normalized_model_key, ['synax-silicon-code', 'synax-biostat-lyapunov'], true) || in_array($target_agent_id, ['egraph-prover', 'agent-biostat', 'biomed-autocal', 'silicon-studio'], true)) {
+        $temperature = 0.22;
     } elseif ($is_medical_or_academic) {
-        $temperature = 0.35;
+        $temperature = 0.30;
     } else {
-        $temperature = 0.58;
+        $temperature = 0.52;
     }
 }
 
-// QUALITY-FIRST FRONTIER MULTI-TIER MESH (v2.1 — Ultra-Pro Token Budgets & Specialist Agent Rigor):
-$provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'evren', 'nvidia', 'openrouter', 'groq'
+// DETERMINISTIC QUALITY-ORDERED FRONTIER CASCADE (v3.0 — Zero Race-Condition Quality Drops, Zero Pollinations):
+$provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'groq', 'evren', 'nvidia', 'openrouter', 'self_hosted'
 $target_max_tokens = ($enable_deep_think || $is_specialist_agent) ? 8192 : 6144;
-$wave1_timeout = ($enable_deep_think || $is_specialist_agent) ? 22 : 18;
+$wave1_timeout = ($enable_deep_think || $is_specialist_agent) ? 16 : 10;
 $race_wave_1 = [];
 $race_wave_2 = [];
 
-// Wave 1: Highest-intelligence frontier models only (never let a tiny weak model beat a flagship model!)
+// Strict Quality Order: 1. Groq 120B Flagship -> 2. EVREN H200 DeepSeek -> 3. NVIDIA GLM-5.3
 if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
     $race_wave_1[] = ['tier' => 'Groq LPU', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'max_tokens' => $target_max_tokens];
 }
@@ -2760,15 +2766,14 @@ if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
     $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => $wave1_timeout, 'max_tokens' => $target_max_tokens];
 }
 
-// Wave 2 fallback (only if every Wave 1 flagship provider fails simultaneously)
+// Secondary Emergency Fallbacks (Pollinations REMOVED permanently for privacy & quality!)
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
-    $race_wave_2[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
+    $race_wave_2[] = ['tier' => 'NVIDIA NIM Fallback', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
 }
 if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
     $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 1.5'];
     $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => $preferred_openrouter ?: 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
 }
-$race_wave_2[] = ['tier' => 'Unlimited Cloud', 'url' => 'https://text.pollinations.ai/openai', 'key' => '', 'model' => 'openai', 'headers' => [], 'no_think' => false, 'timeout' => 14, 'max_tokens' => 2048];
 
 // =========================================================================
 // FRONTIER INFRASTRUCTURE: CIRCUIT BREAKER, PROMPT-HASH CACHE & LIVE SSE
@@ -2949,7 +2954,7 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
         'model' => $server_self_hosted_model,
         'headers' => [],
         'no_think' => false,
-        'timeout' => 24,
+        'timeout' => 16,
         'max_tokens' => $target_max_tokens,
     ]];
 }
@@ -2980,9 +2985,9 @@ if ($cache_hit_reply) {
         'quota' => $quota_info,
     ]);
 
-    $stream_candidates = $nlu_profile['prefer_frontier'] && $provider_pref !== 'self_hosted'
-        ? array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy)
-        : array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy);
+    $stream_candidates = ($provider_pref === 'self_hosted')
+        ? array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy)
+        : array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy);
 
     foreach ($stream_candidates as $cand) {
         $provider_attempt_count++;
@@ -3000,29 +3005,23 @@ if ($cache_hit_reply) {
         if ($emitted_any) break; // Never splice half-streams from two providers
     }
 } else {
-    if ($nlu_profile['prefer_frontier'] && $provider_pref !== 'self_hosted' && !empty($race_wave_1_healthy)) {
-        $provider_attempt_count += count($race_wave_1_healthy);
-        $win = call_providers_parallel_race($race_wave_1_healthy, $llm_messages, $temperature, $enable_deep_think, $wave1_timeout);
-        if (!$win && !empty($self_route)) {
-            $provider_attempt_count += 1;
-            $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
+    // Deterministic Quality-Ordered Sequential Cascade:
+    // Strongest flagship model ALWAYS tried first; weaker fallbacks ONLY on error/timeout.
+    $ordered_routes = ($provider_pref === 'self_hosted')
+        ? array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy)
+        : array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy);
+
+    foreach ($ordered_routes as $route) {
+        $provider_attempt_count++;
+        $rt0 = microtime(true);
+        $single = call_providers_parallel_race([$route], $llm_messages, $temperature, $enable_deep_think, $route['timeout'] ?? 16);
+        $rt_ms = (microtime(true) - $rt0) * 1000.0;
+        if ($single) {
+            synax_circuit_record($synax_circuit_file, $route['tier'], true, $rt_ms);
+            $win = $single;
+            break;
         }
-    } else {
-        if (!empty($self_route)) {
-            $provider_attempt_count += 1;
-            $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
-        }
-        if (!$win && !empty($race_wave_1_healthy)) {
-            $provider_attempt_count += count($race_wave_1_healthy);
-            $win = call_providers_parallel_race($race_wave_1_healthy, $llm_messages, $temperature, $enable_deep_think, $wave1_timeout);
-        }
-    }
-    if (!$win && !empty($race_wave_2_healthy)) {
-        $provider_attempt_count += count($race_wave_2_healthy);
-        $win = call_providers_parallel_race($race_wave_2_healthy, $llm_messages, $temperature, $enable_deep_think, 14);
-    }
-    if ($win) {
-        synax_circuit_record($synax_circuit_file, $win['tier'], true, (microtime(true) - $provider_started_at) * 1000.0);
+        synax_circuit_record($synax_circuit_file, $route['tier'], false, $rt_ms);
     }
 }
 if ($win) {
@@ -3128,9 +3127,14 @@ if (!$art_content) {
 $thinking_steps = [];
 if ($reasoning_trace && $enable_deep_think) {
     foreach (array_filter(array_map('trim', explode("\n", $reasoning_trace))) as $r_line) {
+        // Never leak internal policy/system-prompt reasoning lines to users
+        if (preg_match('/(according to policy|system prompt|system instruction|must not reveal|internal architecture|confidentiality rule)/i', $r_line)) {
+            continue;
+        }
         $thinking_steps[] = $r_line;
     }
 }
+$public_reasoning = ($enable_deep_think && $is_sovereign_founder) ? $reasoning_trace : '';
 
 $follow_ups = [];
 if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
@@ -3189,7 +3193,7 @@ $final_payload = [
     'target_agent_id' => $target_agent_id,
     'model_label' => $used_model,
     'reply' => $llm_reply,
-    'reasoning' => $reasoning_trace,
+    'reasoning' => $public_reasoning,
     'sources' => $sources,
     'search_engines_used' => $is_sovereign_founder ? $search_engines_used : [],
     'web_search_mode' => $web_search_mode,
