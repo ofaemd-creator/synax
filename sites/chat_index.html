@@ -236,12 +236,12 @@
     }
     .sx-android-stage {
       position: relative;
-      width: 118px;
-      height: 118px;
-      border-radius: 26px;
+      width: 156px;
+      height: 156px;
+      border-radius: 30px;
       background: radial-gradient(circle at 50% 34%, var(--soft) 0%, var(--paper) 74%);
-      border: 1px solid var(--line);
-      box-shadow: 0 12px 32px rgba(24, 50, 61, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #CFE1E5;
+      box-shadow: 0 16px 40px rgba(24, 50, 61, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -530,17 +530,17 @@
         <!-- Calm Prototype-Faithful Welcome View + Living SYNAX Robot-Android Avatar -->
         <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
-            <!-- Bespoke SYNAX Robot-Android Avatar Stage -->
-            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX Android Asistan — Tıklayın ve konuşun">
-              <svg id="synaxAvatarSvg" viewBox="0 0 120 120" class="w-[104px] h-[104px]" aria-label="SYNAX Robot-Android Avatar">
+            <!-- Bespoke SYNAX AI Robot-Android Avatar Stage -->
+            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX AI Android — Tıklayın ve konuşun">
+              <svg id="synaxAvatarSvg" viewBox="0 0 120 128" class="w-[140px] h-[146px]" aria-label="SYNAX AI Robot-Android Avatar">
                 <defs>
                   <linearGradient id="sxShellGrad" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stop-color="#FFFFFF"/>
-                    <stop offset="100%" stop-color="#DCE8EC"/>
+                    <stop offset="100%" stop-color="#D6E6EB"/>
                   </linearGradient>
                   <linearGradient id="sxVisorGrad" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stop-color="#18323D"/>
-                    <stop offset="100%" stop-color="#0D1F28"/>
+                    <stop offset="100%" stop-color="#0B1B24"/>
                   </linearGradient>
                   <linearGradient id="sxGlowGrad" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stop-color="#8EE2DB"/>
@@ -548,43 +548,44 @@
                   </linearGradient>
                 </defs>
                 <!-- Subtle Neural Telemetry Halo Ring -->
-                <circle class="sx-android-ring" cx="60" cy="60" r="52" fill="none" stroke="url(#sxGlowGrad)" stroke-width="1.5" stroke-dasharray="6 6"/>
+                <circle class="sx-android-ring" cx="60" cy="58" r="53" fill="none" stroke="url(#sxGlowGrad)" stroke-width="1.7" stroke-dasharray="7 6"/>
                 <!-- Articulated Android Shoulders / Neck -->
-                <path d="M31 104 C33 88 45 83 60 83 C75 83 87 88 89 104 Z" fill="url(#sxShellGrad)" stroke="#C6D8DE" stroke-width="1.4"/>
-                <rect x="52" y="76" width="16" height="10" rx="4" fill="#18323D"/>
-                <!-- Glowing Chest SX Core -->
-                <circle class="sx-android-core" cx="60" cy="95" r="6" fill="#087F83" opacity="0.22"/>
-                <circle class="sx-android-core" cx="60" cy="95" r="3.4" fill="#087F83"/>
+                <path d="M25 110 C28 90 42 83 60 83 C78 83 92 90 95 110 Z" fill="url(#sxShellGrad)" stroke="#BFD5DC" stroke-width="1.5"/>
+                <rect x="51" y="75" width="18" height="10" rx="4" fill="#18323D"/>
+                <!-- Engraved SYNAX AI Chest Emblem Pill -->
+                <rect x="33" y="92" width="54" height="16" rx="8" fill="#18323D"/>
+                <circle class="sx-android-core" cx="41" cy="100" r="2.6" fill="#8EE2DB"/>
+                <text x="63" y="103" text-anchor="middle" fill="#8EE2DB" font-family="Manrope, sans-serif" font-size="8.2" font-weight="800" letter-spacing="0.7">SYNAX AI</text>
                 <!-- Floating Android Head Assembly -->
                 <g class="sx-android-head">
                   <!-- Antenna / Neural Sensor -->
-                  <line x1="60" y1="15" x2="60" y2="23" stroke="#087F83" stroke-width="2" stroke-linecap="round"/>
-                  <circle class="sx-android-core" cx="60" cy="13.5" r="3" fill="#8EE2DB" stroke="#087F83" stroke-width="1.3"/>
+                  <line x1="60" y1="13" x2="60" y2="21" stroke="#087F83" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle class="sx-android-core" cx="60" cy="11.5" r="3.4" fill="#8EE2DB" stroke="#087F83" stroke-width="1.4"/>
                   <!-- Acoustic Ear Nodes -->
-                  <rect x="21" y="45" width="7" height="18" rx="3.5" fill="#18323D"/>
-                  <rect x="92" y="45" width="7" height="18" rx="3.5" fill="#18323D"/>
-                  <rect x="22.8" y="49" width="2.2" height="10" rx="1.1" fill="#8EE2DB"/>
-                  <rect x="95" y="49" width="2.2" height="10" rx="1.1" fill="#8EE2DB"/>
+                  <rect x="19" y="43" width="7.5" height="20" rx="3.7" fill="#18323D"/>
+                  <rect x="93.5" y="43" width="7.5" height="20" rx="3.7" fill="#18323D"/>
+                  <rect x="21" y="48" width="2.5" height="10" rx="1.2" fill="#8EE2DB"/>
+                  <rect x="96.5" y="48" width="2.5" height="10" rx="1.2" fill="#8EE2DB"/>
                   <!-- Sculpted Ceramic Head Shell -->
-                  <rect x="27" y="23" width="66" height="55" rx="22" fill="url(#sxShellGrad)" stroke="#C4D7DD" stroke-width="1.6"/>
+                  <rect x="25" y="21" width="70" height="56" rx="23" fill="url(#sxShellGrad)" stroke="#BFD5DC" stroke-width="1.7"/>
                   <!-- Deep Glass Visor -->
-                  <rect x="34" y="34" width="52" height="32" rx="13" fill="url(#sxVisorGrad)"/>
-                  <path d="M40 37.5 H78" stroke="#8EE2DB" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+                  <rect x="32.5" y="32" width="55" height="34" rx="14" fill="url(#sxVisorGrad)"/>
+                  <path d="M39 35.8 H81" stroke="#8EE2DB" stroke-opacity="0.25" stroke-width="1.6" stroke-linecap="round"/>
                   <!-- Expressive Luminous Eyes (Track Mouse + Blink) -->
                   <g class="sx-android-eyes" id="synaxHeroEyes">
-                    <rect x="44" y="45" width="9.5" height="10.5" rx="4.7" fill="#8EE2DB"/>
-                    <rect x="66.5" y="45" width="9.5" height="10.5" rx="4.7" fill="#8EE2DB"/>
-                    <circle cx="47.2" cy="48.2" r="1.6" fill="#FFFFFF"/>
-                    <circle cx="69.7" cy="48.2" r="1.6" fill="#FFFFFF"/>
+                    <rect x="43" y="43.5" width="10.2" height="11.2" rx="5.1" fill="#8EE2DB"/>
+                    <rect x="66.8" y="43.5" width="10.2" height="11.2" rx="5.1" fill="#8EE2DB"/>
+                    <circle cx="46.4" cy="46.8" r="1.8" fill="#FFFFFF"/>
+                    <circle cx="70.2" cy="46.8" r="1.8" fill="#FFFFFF"/>
                   </g>
                   <!-- Subtle Smile / Live Voice Equalizer inside Visor -->
-                  <path d="M54 61 Q60 64.5 66 61" fill="none" stroke="#8EE2DB" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                  <path d="M53.5 60.5 Q60 64.5 66.5 60.5" fill="none" stroke="#8EE2DB" stroke-width="1.7" stroke-linecap="round" opacity="0.72"/>
                   <g class="sx-voice-bars" fill="#8EE2DB">
-                    <rect x="46" y="57" width="3" height="8" rx="1.5"/>
-                    <rect x="52" y="55" width="3" height="10" rx="1.5"/>
-                    <rect x="58.5" y="53" width="3" height="12" rx="1.5"/>
-                    <rect x="65" y="55" width="3" height="10" rx="1.5"/>
-                    <rect x="71" y="57" width="3" height="8" rx="1.5"/>
+                    <rect x="46" y="56" width="3" height="8.5" rx="1.5"/>
+                    <rect x="52" y="54" width="3" height="10.5" rx="1.5"/>
+                    <rect x="58.5" y="52" width="3" height="12.5" rx="1.5"/>
+                    <rect x="65" y="54" width="3" height="10.5" rx="1.5"/>
+                    <rect x="71" y="56" width="3" height="8.5" rx="1.5"/>
                   </g>
                 </g>
               </svg>
@@ -598,7 +599,7 @@
                 </span>
                 <span id="synaxAvatarStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--soft)] text-[11px] font-medium sx-accent">
                   <span id="synaxAvatarDot" class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
-                  <span id="synaxAvatarStatusText">SYNAX Android · Hazır</span>
+                  <span id="synaxAvatarStatusText">SYNAX AI · Hazır</span>
                 </span>
                 <span id="heroActiveModelPill" class="hidden">SYNAX Studio</span>
               </div>
@@ -675,7 +676,7 @@
               </svg>
             </button>
             <div class="min-w-0">
-              <div class="text-[12.5px] font-semibold sx-ink leading-tight">SYNAX Android</div>
+              <div class="text-[12.5px] font-semibold sx-ink leading-tight">SYNAX AI</div>
               <div id="synaxDockStatusText" class="text-[11px] sx-accent truncate">Hazır · Canlı akış aktif</div>
             </div>
           </div>
@@ -3975,7 +3976,7 @@
         s === 'thinking' ? 'Düşünüyor…' :
         s === 'speaking' ? 'Yanıtlıyor…' : 'Hazır'
       );
-      if (heroText) heroText.textContent = `SYNAX Android · ${label}`;
+      if (heroText) heroText.textContent = `SYNAX AI · ${label}`;
       if (dockText) dockText.textContent = label;
     }
 
