@@ -1297,6 +1297,111 @@ if ($action === 'demo_invites_manage') {
 //     - Tracks live online count (5-min rolling window), today's unique visitors & peak
 //     - Runs BEFORE daily message quota guard so heartbeats never consume quota
 // ============================================================================
+function synax_parse_ua_meta(string $ua): array {
+    $device = preg_match('/(Mobile|Android|iPhone|iPad|iPod)/i', $ua) ? 'Mobil' : 'Masaüstü';
+    $os = 'Diğer';
+    if (preg_match('/iPhone|iPad|iPod/i', $ua)) $os = 'iOS';
+    elseif (preg_match('/Android/i', $ua)) $os = 'Android';
+    elseif (preg_match('/Mac OS X|Macintosh/i', $ua)) $os = 'macOS';
+    elseif (preg_match('/Windows/i', $ua)) $os = 'Windows';
+    elseif (preg_match('/Linux/i', $ua)) $os = 'Linux';
+    $browser = 'Diğer';
+    if (preg_match('/Edg\//i', $ua)) $browser = 'Edge';
+    elseif (preg_match('/Chrome\//i', $ua) && !preg_match('/Edg\//i', $ua)) $browser = 'Chrome';
+    elseif (preg_match('/Safari\//i', $ua) && !preg_match('/Chrome\//i', $ua)) $browser = 'Safari';
+    elseif (preg_match('/Firefox\//i', $ua)) $browser = 'Firefox';
+    elseif (preg_match('/curl|python|SYNAX-/i', $ua)) $browser = 'API/Bot';
+    $country = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ($_SERVER['GEOIP_COUNTRY_CODE'] ?? ''))));
+    if (!preg_match('/^[A-Z]{2}$/', $country)) $country = 'Bilinmiyor';
+    $ref_raw = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    $ref_host = $ref_raw ? strtolower((string)(parse_url($ref_raw, PHP_URL_HOST) ?: 'Doğrudan')) : 'Doğrudan';
+    if (strpos($ref_host, 'synaxcode.') !== false) $ref_host = 'İç Geçiş (SYNAX)';
+    return ['device' => $device, 'os' => $os, 'browser' => $browser, 'country' => $country, 'referrer' => $ref_host];
+}
+
+function synax_record_chat_telemetry(array $ev): void {
+    $v_file = __DIR__ . '/.synax_visitors.php';
+    $store = synax_read_guarded($v_file);
+    $today = gmdate('Y-m-d');
+    $same = (($store['date'] ?? '') === $today);
+    if (!$same) {
+        // Archive previous day into 7-day history before rolling over
+        $hist = is_array($store['daily_history'] ?? null) ? $store['daily_history'] : [];
+        if (!empty($store['date'])) {
+            $hist[$store['date']] = [
+                'unique' => count($store['daily_hashes'] ?? []),
+                'hits' => intval($store['total_hits_today'] ?? 0),
+                'chats' => intval($store['chat_requests_today'] ?? 0),
+            ];
+            $hist = array_slice($hist, -7, null, true);
+        }
+        $store = [
+            'date' => $today,
+            'active' => is_array($store['active'] ?? null) ? $store['active'] : [],
+            'daily_hashes' => [],
+            'daily_history' => $hist,
+            'peak_today' => 0,
+            'total_hits_today' => 0,
+            'chat_requests_today' => 0,
+            'stream_requests_today' => 0,
+            'web_rag_today' => 0,
+            'deep_think_today' => 0,
+            'probes_blocked_today' => 0,
+            'hourly' => [],
+            'hourly_chats' => [],
+            'sites' => [],
+            'devices' => ['Masaüstü' => 0, 'Mobil' => 0],
+            'browsers' => [],
+            'os' => [],
+            'countries' => [],
+            'referrers' => [],
+            'models' => [],
+            'languages' => [],
+            'providers' => [],
+            'latencies_ms' => [],
+            'recent' => [],
+        ];
+    }
+    $hk = gmdate('H');
+    $store['total_hits_today'] = intval($store['total_hits_today'] ?? 0) + 1;
+    $store['hourly'][$hk] = intval($store['hourly'][$hk] ?? 0) + 1;
+    if (!empty($ev['is_probe'])) {
+        $store['probes_blocked_today'] = intval($store['probes_blocked_today'] ?? 0) + 1;
+    } else {
+        $store['chat_requests_today'] = intval($store['chat_requests_today'] ?? 0) + 1;
+        $store['hourly_chats'][$hk] = intval($store['hourly_chats'][$hk] ?? 0) + 1;
+        if (!empty($ev['stream'])) $store['stream_requests_today'] = intval($store['stream_requests_today'] ?? 0) + 1;
+        if (!empty($ev['web_rag'])) $store['web_rag_today'] = intval($store['web_rag_today'] ?? 0) + 1;
+        if (!empty($ev['deep_think'])) $store['deep_think_today'] = intval($store['deep_think_today'] ?? 0) + 1;
+        $mk = (string)($ev['model'] ?? 'SYNAX-OMNI 1.5');
+        $store['models'][$mk] = intval($store['models'][$mk] ?? 0) + 1;
+        $lk = strtoupper((string)($ev['lang'] ?? 'TR'));
+        $store['languages'][$lk] = intval($store['languages'][$lk] ?? 0) + 1;
+        $pk = (string)($ev['provider'] ?? 'SYNAX');
+        $store['providers'][$pk] = intval($store['providers'][$pk] ?? 0) + 1;
+        $lat = intval($ev['latency_ms'] ?? 0);
+        if ($lat > 0) {
+            $lats = is_array($store['latencies_ms'] ?? null) ? $store['latencies_ms'] : [];
+            $lats[] = $lat;
+            if (count($lats) > 200) $lats = array_slice($lats, -200);
+            $store['latencies_ms'] = $lats;
+        }
+    }
+    $rec = is_array($store['recent'] ?? null) ? $store['recent'] : [];
+    array_unshift($rec, [
+        'ts' => gmdate('H:i:s') . ' UTC',
+        'visitor' => (string)($ev['visitor'] ?? 'Z-API'),
+        'site' => (string)($ev['site'] ?? 'chat.synaxcode.com'),
+        'device' => (string)($ev['device'] ?? 'Masaüstü'),
+        'type' => !empty($ev['is_probe']) ? 'Engel' : (!empty($ev['cache_hit']) ? 'Önbellek' : 'Sohbet'),
+        'detail' => (string)($ev['detail'] ?? ''),
+        'latency_ms' => intval($ev['latency_ms'] ?? 0),
+    ]);
+    $store['recent'] = array_slice($rec, 0, 40);
+    $store['updated_utc'] = gmdate('Y-m-d H:i:s') . ' UTC';
+    synax_write_guarded($v_file, $store);
+}
+
 if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
     $visitors_file = __DIR__ . '/.synax_visitors.php';
     $now_ts = time();
@@ -1328,19 +1433,22 @@ if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
         $next_daily = array_slice($next_daily, -5000, null, true);
     }
 
-    $ua_str = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
-    $is_mobile_ua = (bool)preg_match('/(Mobile|Android|iPhone|iPad|iPod)/i', $ua_str);
-    $device_kind = $is_mobile_ua ? 'Mobil' : 'Masaüstü';
+    $ua_meta = synax_parse_ua_meta((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    $device_kind = $ua_meta['device'];
     $site_host = strtolower(trim((string)($data['site'] ?? ($_SERVER['HTTP_HOST'] ?? 'chat.synaxcode.com'))));
     $site_host = preg_replace('/[^a-z0-9.\-]/', '', $site_host) ?: 'chat.synaxcode.com';
     $hour_key = gmdate('H');
 
-    $prev_hourly = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['hourly'] ?? null)) ? $v_store['hourly'] : [];
-    $prev_sites = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['sites'] ?? null)) ? $v_store['sites'] : [];
-    $prev_devices = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['devices'] ?? null)) ? $v_store['devices'] : ['Masaüstü' => 0, 'Mobil' => 0];
-    $prev_hits = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['total_hits_today'] ?? 0) : 0;
-    $prev_chats = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['chat_requests_today'] ?? 0) : 0;
-    $prev_recent = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['recent'] ?? null)) ? $v_store['recent'] : [];
+    $same_day = (($v_store['date'] ?? '') === $today_utc);
+    $prev_hourly = ($same_day && is_array($v_store['hourly'] ?? null)) ? $v_store['hourly'] : [];
+    $prev_sites = ($same_day && is_array($v_store['sites'] ?? null)) ? $v_store['sites'] : [];
+    $prev_devices = ($same_day && is_array($v_store['devices'] ?? null)) ? $v_store['devices'] : ['Masaüstü' => 0, 'Mobil' => 0];
+    $prev_browsers = ($same_day && is_array($v_store['browsers'] ?? null)) ? $v_store['browsers'] : [];
+    $prev_os = ($same_day && is_array($v_store['os'] ?? null)) ? $v_store['os'] : [];
+    $prev_countries = ($same_day && is_array($v_store['countries'] ?? null)) ? $v_store['countries'] : [];
+    $prev_referrers = ($same_day && is_array($v_store['referrers'] ?? null)) ? $v_store['referrers'] : [];
+    $prev_hits = $same_day ? intval($v_store['total_hits_today'] ?? 0) : 0;
+    $prev_recent = ($same_day && is_array($v_store['recent'] ?? null)) ? $v_store['recent'] : [];
 
     $is_new_visit_ping = !isset($prev_active[$v_hash]);
     if ($action === 'visitor_heartbeat') {
@@ -1349,36 +1457,44 @@ if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
         $prev_sites[$site_host] = intval($prev_sites[$site_host] ?? 0) + 1;
         if ($is_new_visit_ping) {
             $prev_devices[$device_kind] = intval($prev_devices[$device_kind] ?? 0) + 1;
+            $prev_browsers[$ua_meta['browser']] = intval($prev_browsers[$ua_meta['browser']] ?? 0) + 1;
+            $prev_os[$ua_meta['os']] = intval($prev_os[$ua_meta['os']] ?? 0) + 1;
+            $prev_countries[$ua_meta['country']] = intval($prev_countries[$ua_meta['country']] ?? 0) + 1;
+            $prev_referrers[$ua_meta['referrer']] = intval($prev_referrers[$ua_meta['referrer']] ?? 0) + 1;
             array_unshift($prev_recent, [
                 'ts' => gmdate('H:i:s') . ' UTC',
                 'visitor' => 'Z-' . strtoupper(substr($v_hash, 0, 6)),
                 'site' => $site_host,
                 'device' => $device_kind,
                 'type' => 'Ziyaret',
-                'detail' => 'Aktif oturum',
+                'detail' => "{$ua_meta['browser']} · {$ua_meta['os']}",
+                'latency_ms' => 0,
             ]);
-            $prev_recent = array_slice($prev_recent, 0, 30);
+            $prev_recent = array_slice($prev_recent, 0, 40);
         }
     }
 
     $online_now = max(1, count($next_active));
     $today_unique = max($online_now, count($next_daily));
-    $prev_peak = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['peak_today'] ?? 0) : 0;
+    $prev_peak = $same_day ? intval($v_store['peak_today'] ?? 0) : 0;
     $peak_today = max($prev_peak, $online_now);
 
-    $new_store = [
+    $new_store = array_merge($same_day ? $v_store : ['daily_history' => is_array($v_store['daily_history'] ?? null) ? $v_store['daily_history'] : []], [
         'date' => $today_utc,
         'active' => $next_active,
         'daily_hashes' => $next_daily,
         'peak_today' => $peak_today,
         'total_hits_today' => $prev_hits,
-        'chat_requests_today' => $prev_chats,
         'hourly' => $prev_hourly,
         'sites' => $prev_sites,
         'devices' => $prev_devices,
+        'browsers' => $prev_browsers,
+        'os' => $prev_os,
+        'countries' => $prev_countries,
+        'referrers' => $prev_referrers,
         'recent' => $prev_recent,
         'updated_utc' => gmdate('Y-m-d H:i:s') . ' UTC',
-    ];
+    ]);
     synax_write_guarded($visitors_file, $new_store);
 
     echo json_encode([
@@ -1412,10 +1528,29 @@ if ($action === 'founder_analytics') {
     }
     $same_day = (($v_store['date'] ?? '') === $today_utc);
     $hourly = [];
+    $hourly_chats = [];
     for ($h = 0; $h < 24; $h++) {
         $hk = str_pad((string)$h, 2, '0', STR_PAD_LEFT);
         $hourly[$hk] = $same_day ? intval($v_store['hourly'][$hk] ?? 0) : 0;
+        $hourly_chats[$hk] = $same_day ? intval($v_store['hourly_chats'][$hk] ?? 0) : 0;
     }
+    $lats = ($same_day && is_array($v_store['latencies_ms'] ?? null)) ? array_values(array_map('intval', $v_store['latencies_ms'])) : [];
+    sort($lats);
+    $ln = count($lats);
+    $lat_stats = [
+        'count' => $ln,
+        'avg_ms' => $ln ? intval(round(array_sum($lats) / $ln)) : 0,
+        'p50_ms' => $ln ? $lats[intval(floor($ln * 0.50))] : 0,
+        'p95_ms' => $ln ? $lats[min($ln - 1, intval(floor($ln * 0.95)))] : 0,
+        'min_ms' => $ln ? $lats[0] : 0,
+        'max_ms' => $ln ? $lats[$ln - 1] : 0,
+    ];
+    $hist = is_array($v_store['daily_history'] ?? null) ? $v_store['daily_history'] : [];
+    $hist[$today_utc] = [
+        'unique' => $same_day ? max($online_now, count($v_store['daily_hashes'] ?? [])) : max(1, $online_now),
+        'hits' => $same_day ? intval($v_store['total_hits_today'] ?? 0) : 0,
+        'chats' => $same_day ? intval($v_store['chat_requests_today'] ?? 0) : 0,
+    ];
     $cb_state = synax_read_guarded(__DIR__ . '/.synax_circuit_state.php');
     $cache_state = synax_read_guarded(__DIR__ . '/.synax_response_cache.php');
     $gw_health = null;
@@ -1428,6 +1563,9 @@ if ($action === 'founder_analytics') {
         curl_close($ch);
         if ($hz_code === 200 && $hz_raw) $gw_health = json_decode($hz_raw, true);
     }
+    $c_hits = intval($cache_state['hits'] ?? 0);
+    $c_misses = intval($cache_state['misses'] ?? 0);
+    $c_rate = ($c_hits + $c_misses) > 0 ? round(($c_hits / ($c_hits + $c_misses)) * 100, 1) : 0.0;
     echo json_encode([
         'status' => 'OK',
         'date_utc' => $today_utc,
@@ -1437,14 +1575,29 @@ if ($action === 'founder_analytics') {
         'peak_today' => $same_day ? max($online_now, intval($v_store['peak_today'] ?? 0)) : max(1, $online_now),
         'total_hits_today' => $same_day ? intval($v_store['total_hits_today'] ?? 0) : 0,
         'chat_requests_today' => $same_day ? intval($v_store['chat_requests_today'] ?? 0) : 0,
+        'stream_requests_today' => $same_day ? intval($v_store['stream_requests_today'] ?? 0) : 0,
+        'web_rag_today' => $same_day ? intval($v_store['web_rag_today'] ?? 0) : 0,
+        'deep_think_today' => $same_day ? intval($v_store['deep_think_today'] ?? 0) : 0,
+        'probes_blocked_today' => $same_day ? intval($v_store['probes_blocked_today'] ?? 0) : 0,
+        'latency' => $lat_stats,
         'hourly' => $hourly,
+        'hourly_chats' => $hourly_chats,
+        'daily_history' => $hist,
         'sites' => $same_day && is_array($v_store['sites'] ?? null) ? $v_store['sites'] : [],
         'devices' => $same_day && is_array($v_store['devices'] ?? null) ? $v_store['devices'] : ['Masaüstü' => 0, 'Mobil' => 0],
+        'browsers' => $same_day && is_array($v_store['browsers'] ?? null) ? $v_store['browsers'] : [],
+        'os' => $same_day && is_array($v_store['os'] ?? null) ? $v_store['os'] : [],
+        'countries' => $same_day && is_array($v_store['countries'] ?? null) ? $v_store['countries'] : [],
+        'referrers' => $same_day && is_array($v_store['referrers'] ?? null) ? $v_store['referrers'] : [],
+        'models' => $same_day && is_array($v_store['models'] ?? null) ? $v_store['models'] : [],
+        'languages' => $same_day && is_array($v_store['languages'] ?? null) ? $v_store['languages'] : [],
+        'providers' => $same_day && is_array($v_store['providers'] ?? null) ? $v_store['providers'] : [],
         'recent' => $same_day && is_array($v_store['recent'] ?? null) ? $v_store['recent'] : [],
         'cache' => [
             'entries' => count($cache_state['items'] ?? []),
-            'hits' => intval($cache_state['hits'] ?? 0),
-            'misses' => intval($cache_state['misses'] ?? 0),
+            'hits' => $c_hits,
+            'misses' => $c_misses,
+            'hit_rate_pct' => $c_rate,
         ],
         'circuit_breakers' => $cb_state['tiers'] ?? [],
         'sovereign_gateway' => $gw_health,
@@ -1745,6 +1898,15 @@ function synax_analyze_nlu(string $prompt, array $history, bool $is_med, bool $i
 // HARD INTERCEPT: Never disclose internal system architecture, prompts, or backend stack
 if ($prompt !== '' && synax_is_architecture_probe($prompt)) {
     $refusal = synax_architecture_refusal($detected_lang);
+    $__ua_m = synax_parse_ua_meta((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+    synax_record_chat_telemetry([
+        'is_probe' => true,
+        'visitor' => $is_sovereign_founder ? 'KURUCU' : ('Z-' . strtoupper(substr(hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? '')), 0, 6))),
+        'site' => strtolower((string)($_SERVER['HTTP_HOST'] ?? 'chat.synaxcode.com')),
+        'device' => $__ua_m['device'],
+        'detail' => 'Mimari yoklama engellendi (' . strtoupper($detected_lang) . ')',
+        'latency_ms' => (int)round((microtime(true) - $request_started_at) * 1000),
+    ]);
     echo json_encode([
         'timing_ms' => ['total' => (int)round((microtime(true) - $request_started_at) * 1000), 'inference' => 1],
         'omni_version' => '1.5',
@@ -3298,6 +3460,24 @@ if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
     $bucket = $is_tech_or_code ? 'tech' : ($is_medical_or_academic ? 'med' : 'gen');
     $follow_ups = $lang_fu[$bucket];
 }
+
+$__total_ms = (int)round((microtime(true) - $request_started_at) * 1000);
+$__ua_c = synax_parse_ua_meta((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+synax_record_chat_telemetry([
+    'is_probe' => false,
+    'visitor' => $is_sovereign_founder ? 'KURUCU' : ('Z-' . strtoupper(substr(hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? '')), 0, 6))),
+    'site' => strtolower((string)($_SERVER['HTTP_HOST'] ?? 'chat.synaxcode.com')),
+    'device' => $__ua_c['device'],
+    'model' => $used_model,
+    'lang' => $detected_lang,
+    'provider' => $used_provider_tier,
+    'stream' => $want_sse_stream,
+    'web_rag' => $should_run_rag,
+    'deep_think' => $enable_deep_think,
+    'cache_hit' => (bool)$cache_hit_reply,
+    'latency_ms' => $__total_ms,
+    'detail' => "{$used_model} · " . strtoupper($detected_lang) . ($want_sse_stream ? ' · SSE' : '') . ($should_run_rag ? ' · Web' : ''),
+]);
 
 $final_payload = [
     'request_id' => $synax_request_id,

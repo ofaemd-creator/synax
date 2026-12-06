@@ -991,52 +991,101 @@
         <button onclick="switchCortexTab('tabDemoInvites')" id="btnTabDemoInvites" class="px-3 py-1.5 rounded-xl bg-slate-900 text-emerald-300 hover:text-white transition shrink-0">🎟️ 7. Demo &amp; Davet Linkleri</button>
       </div>
 
-      <!-- TAB 0: FOUNDER REAL-TIME VISITOR & INFRASTRUCTURE ANALYTICS DASHBOARD -->
+      <!-- TAB 0: EXECUTIVE FOUNDER REAL-TIME VISITOR & INFRASTRUCTURE ANALYTICS DASHBOARD -->
       <div id="cortexTabAnalytics" class="hidden space-y-4 text-xs">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <div class="font-display font-bold text-sm sx-ink">Gerçek Zamanlı Ziyaretçi &amp; Sistem İstatistikleri</div>
-            <div id="faUpdatedAt" class="text-[11px] sx-muted">Canlı veri yükleniyor…</div>
+            <div class="font-display font-bold text-sm sx-ink">Kurucu Gerçek Zamanlı Ziyaretçi, Sohbet &amp; Altyapı Dashboard</div>
+            <div id="faUpdatedAt" class="text-[11px] sx-muted">Canlı ölçümler yükleniyor…</div>
           </div>
-          <button type="button" onclick="loadFounderAnalytics()" class="sx-btn-outline px-3 py-1.5 rounded-[8px] text-[11px] font-semibold">Yenile</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="exportFounderAnalyticsCsv()" class="sx-btn-outline px-3 py-1.5 rounded-[8px] text-[11px] font-semibold">CSV İndir</button>
+            <button type="button" onclick="loadFounderAnalytics()" class="sx-btn-primary px-3 py-1.5 rounded-[8px] text-[11px] font-semibold">Şimdi Yenile</button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- 6 Executive Real-Time KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
-            <div class="text-[11px] sx-muted">Şu An Çevrimiçi</div>
+            <div class="text-[10.5px] sx-muted">Anlık Çevrimiçi</div>
             <div id="faOnlineNow" class="font-display text-2xl font-bold sx-accent mt-0.5">—</div>
+            <div class="text-[10px] sx-muted">Son 5 dk pencere</div>
           </div>
           <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
-            <div class="text-[11px] sx-muted">Bugünkü Tekil Ziyaretçi</div>
+            <div class="text-[10.5px] sx-muted">Tekil Ziyaretçi</div>
             <div id="faTodayUnique" class="font-display text-2xl font-bold sx-ink mt-0.5">—</div>
+            <div id="faPeakSub" class="text-[10px] sx-muted">Zirve: —</div>
           </div>
           <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
-            <div class="text-[11px] sx-muted">Bugünkü Zirve / İstek</div>
-            <div id="faPeakHits" class="font-display text-xl font-bold sx-ink mt-0.5">—</div>
+            <div class="text-[10.5px] sx-muted">Bugünkü Sohbet</div>
+            <div id="faChatsToday" class="font-display text-2xl font-bold sx-ink mt-0.5">—</div>
+            <div id="faStreamSub" class="text-[10px] sx-accent">SSE: — · Web: —</div>
           </div>
           <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
-            <div class="text-[11px] sx-muted">Önbellek / VPS</div>
-            <div id="faInfraState" class="font-mono text-[12px] font-bold sx-accent mt-1.5">—</div>
+            <div class="text-[10.5px] sx-muted">Yanıt Hızı (P50/P95)</div>
+            <div id="faLatencyMain" class="font-display text-lg font-bold sx-ink mt-1">—</div>
+            <div id="faLatencySub" class="text-[10px] sx-muted">Ort: —</div>
+          </div>
+          <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
+            <div class="text-[10.5px] sx-muted">Önbellek İsabeti</div>
+            <div id="faCacheRate" class="font-display text-2xl font-bold sx-accent mt-0.5">—</div>
+            <div id="faCacheSub" class="text-[10px] sx-muted">— isabet / — kayıt</div>
+          </div>
+          <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
+            <div class="text-[10.5px] sx-muted">Güvenlik &amp; VPS</div>
+            <div id="faInfraState" class="font-display text-base font-bold sx-accent mt-1">—</div>
+            <div id="faProbesSub" class="text-[10px] sx-muted">Engellenen yoklama: 0</div>
           </div>
         </div>
 
-        <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold sx-ink">24 Saatlik Trafik Dağılımı (UTC)</span>
-            <span id="faDeviceSplit" class="text-[11px] sx-muted">Masaüstü: — · Mobil: —</span>
+        <!-- 24h Traffic Chart + 7-Day Trend -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-8 p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="font-semibold sx-ink">24 Saatlik Canlı Trafik &amp; Sohbet Grafiği (UTC)</span>
+              <span id="faTotalHitsBadge" class="text-[11px] font-mono sx-accent">Toplam istek: —</span>
+            </div>
+            <div id="faHourlyChart" class="h-28 flex items-end gap-1 pt-2"></div>
           </div>
-          <div id="faHourlyChart" class="h-24 flex items-end gap-1 pt-2"></div>
+          <div class="lg:col-span-4 p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+            <div class="font-semibold sx-ink">7 Günlük Büyüme Özeti</div>
+            <div id="faDailyHistory" class="space-y-1.5 text-[11px] font-mono max-h-28 overflow-y-auto"></div>
+          </div>
         </div>
 
+        <!-- 4 Detailed Breakdown Panels (2x2 Grid) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
-            <div class="font-semibold sx-ink">Alan Adı Dağılımı</div>
-            <div id="faSitesList" class="space-y-1.5 text-[11px]"></div>
+            <div class="flex items-center justify-between">
+              <span class="font-semibold sx-ink">Model &amp; Özellik Kullanımı</span>
+              <span id="faFeatureFlags" class="text-[10.5px] sx-muted">DeepThink: 0 · Web: 0</span>
+            </div>
+            <div id="faModelsList" class="space-y-1.5 text-[11px]"></div>
           </div>
           <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
-            <div class="font-semibold sx-ink">Son Canlı Hareketler</div>
-            <div id="faRecentFeed" class="space-y-1.5 max-h-40 overflow-y-auto text-[11px] font-mono"></div>
+            <div class="font-semibold sx-ink">Sağlayıcı Dağılımı &amp; Devre Kesiciler</div>
+            <div id="faProvidersList" class="space-y-1.5 text-[11px]"></div>
           </div>
+          <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold sx-ink">Dil, Tarayıcı, İşletim Sistemi &amp; Ülke</span>
+              <span id="faDeviceSplit" class="text-[10.5px] sx-accent font-medium">Masaüstü: — · Mobil: —</span>
+            </div>
+            <div id="faDemographics" class="grid grid-cols-2 gap-2 text-[11px]"></div>
+          </div>
+          <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+            <div class="font-semibold sx-ink">Alan Adı &amp; Trafik Kaynakları (Referrer)</div>
+            <div id="faSitesList" class="space-y-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- Live Event Stream -->
+        <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold sx-ink">Canlı Ziyaretçi, Sohbet &amp; Güvenlik Akışı (Son 40 Olay)</span>
+            <span class="text-[10.5px] sx-muted">Anonimleştirilmiş kimlikler</span>
+          </div>
+          <div id="faRecentFeed" class="space-y-1 max-h-48 overflow-y-auto text-[11px] font-mono"></div>
         </div>
       </div>
 
@@ -1512,6 +1561,46 @@
     }
 
     let _founderAnalyticsTimer = null;
+    let _lastFounderAnalytics = null;
+
+    function _renderMiniBars(obj, emptyMsg) {
+      const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      if (!entries.length) return `<div class="sx-muted">${emptyMsg}</div>`;
+      const maxV = Math.max(1, entries[0][1]);
+      return entries.map(([k, v]) => {
+        const pct = Math.max(8, Math.round((v / maxV) * 100));
+        return `<div class="space-y-0.5"><div class="flex items-center justify-between gap-2"><span class="sx-ink truncate">${escapeHtml(k)}</span><span class="font-mono sx-accent font-semibold shrink-0">${v}</span></div><div class="h-1.5 rounded-full bg-[var(--line)] overflow-hidden"><div style="width:${pct}%;background:var(--accent);" class="h-full rounded-full"></div></div></div>`;
+      }).join('');
+    }
+
+    function exportFounderAnalyticsCsv() {
+      const d = _lastFounderAnalytics;
+      if (!d) { showToast('Önce analitik verisi yüklensin'); return; }
+      const rows = [
+        ['Tarih (UTC)', d.date_utc],
+        ['Anlik Cevrimici', d.online_now],
+        ['Bugunku Tekil Ziyaretci', d.today_unique],
+        ['Bugunku Zirve', d.peak_today],
+        ['Toplam Istek', d.total_hits_today],
+        ['Bugunku Sohbet', d.chat_requests_today],
+        ['SSE Akis', d.stream_requests_today],
+        ['Canli Web Aramasi', d.web_rag_today],
+        ['DeepThink', d.deep_think_today],
+        ['Engellenen Mimari Yoklama', d.probes_blocked_today],
+        ['P50 Gecikme (ms)', d.latency?.p50_ms ?? 0],
+        ['P95 Gecikme (ms)', d.latency?.p95_ms ?? 0],
+        ['Onbellek Isabet (%)', d.cache?.hit_rate_pct ?? 0],
+      ];
+      const csv = 'Metrik,Deger\n' + rows.map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `synax-analytics-${d.date_utc || 'today'}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('CSV analitik raporu indirildi');
+    }
+
     async function loadFounderAnalytics() {
       if (!founderToken) return;
       try {
@@ -1523,38 +1612,87 @@
         });
         if (!res.ok) return;
         const d = await res.json();
+        _lastFounderAnalytics = d;
         const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        setTxt('faUpdatedAt', `Son güncelleme: ${d.updated_utc || 'şimdi'} · Otomatik 10 sn yenileme`);
+        setTxt('faUpdatedAt', `Son ölçüm: ${d.updated_utc || 'şimdi'} · Otomatik 10 sn canlı yenileme`);
         setTxt('faOnlineNow', String(d.online_now ?? 1));
         setTxt('faTodayUnique', String(d.today_unique ?? 1));
-        setTxt('faPeakHits', `${d.peak_today ?? 1} zirve · ${d.total_hits_today ?? 0} istek`);
+        setTxt('faPeakSub', `Zirve: ${d.peak_today ?? 1} · İstek: ${d.total_hits_today ?? 0}`);
+        setTxt('faChatsToday', String(d.chat_requests_today ?? 0));
+        setTxt('faStreamSub', `SSE: ${d.stream_requests_today ?? 0} · Web: ${d.web_rag_today ?? 0}`);
+        const lat = d.latency || {};
+        setTxt('faLatencyMain', lat.count ? `${lat.p50_ms} / ${lat.p95_ms} ms` : '—');
+        setTxt('faLatencySub', lat.count ? `Ort: ${lat.avg_ms} ms (${lat.count} ölçüm)` : 'Henüz ölçüm yok');
+        const c = d.cache || {};
+        setTxt('faCacheRate', `%${c.hit_rate_pct ?? 0}`);
+        setTxt('faCacheSub', `${c.hits ?? 0} isabet / ${c.entries ?? 0} kayıt`);
         const gwOk = d.sovereign_gateway && d.sovereign_gateway.status === 'ok';
-        const cHits = d.cache ? `${d.cache.hits} isabet` : '0';
-        setTxt('faInfraState', `VPS: ${gwOk ? 'AKTİF' : 'BEKLEME'} · Cache: ${cHits}`);
+        setTxt('faInfraState', gwOk ? 'VPS AKTİF' : 'VPS BEKLEME');
+        setTxt('faProbesSub', `Engellenen yoklama: ${d.probes_blocked_today ?? 0}`);
+        setTxt('faTotalHitsBadge', `Toplam istek: ${d.total_hits_today ?? 0} · Sohbet: ${d.chat_requests_today ?? 0}`);
+        setTxt('faFeatureFlags', `DeepThink: ${d.deep_think_today ?? 0} · Canlı Web: ${d.web_rag_today ?? 0}`);
         const dev = d.devices || {};
         setTxt('faDeviceSplit', `Masaüstü: ${dev['Masaüstü'] || 0} · Mobil: ${dev['Mobil'] || 0}`);
 
         const chart = document.getElementById('faHourlyChart');
         if (chart && d.hourly) {
           const vals = Object.entries(d.hourly);
+          const chatsMap = d.hourly_chats || {};
           const maxV = Math.max(1, ...vals.map(([, v]) => v));
           chart.innerHTML = vals.map(([h, v]) => {
-            const pct = Math.max(6, Math.round((v / maxV) * 100));
-            return `<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end" title="${h}:00 UTC — ${v} istek"><div style="height:${pct}%;background:${v > 0 ? 'var(--accent)' : 'var(--line)'};" class="w-full rounded-t-[4px] transition-all"></div><span class="text-[8px] sx-muted font-mono">${Number(h) % 4 === 0 ? h : ''}</span></div>`;
+            const ch = chatsMap[h] || 0;
+            const pct = Math.max(5, Math.round((v / maxV) * 100));
+            return `<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end" title="${h}:00 UTC — ${v} istek (${ch} sohbet)"><div style="height:${pct}%;background:${v > 0 ? 'var(--accent)' : 'var(--line)'};" class="w-full rounded-t-[4px] transition-all"></div><span class="text-[8px] sx-muted font-mono">${Number(h) % 3 === 0 ? h : ''}</span></div>`;
           }).join('');
         }
+
+        const histEl = document.getElementById('faDailyHistory');
+        if (histEl) {
+          const hEntries = Object.entries(d.daily_history || {}).reverse();
+          histEl.innerHTML = hEntries.length
+            ? hEntries.map(([day, st]) => `<div class="flex items-center justify-between py-1 border-b border-[var(--line)]"><span class="sx-ink">${escapeHtml(day)}</span><span class="sx-accent">${st.unique} tekil · ${st.chats} sohbet · ${st.hits} istek</span></div>`).join('')
+            : '<div class="sx-muted">İlk gün verisi toplanıyor…</div>';
+        }
+
+        const modelsEl = document.getElementById('faModelsList');
+        if (modelsEl) modelsEl.innerHTML = _renderMiniBars(d.models, 'Henüz model kullanımı kaydedilmedi.');
+
+        const provEl = document.getElementById('faProvidersList');
+        if (provEl) {
+          const cb = d.circuit_breakers || {};
+          const cbRows = Object.entries(cb).map(([tier, info]) => {
+            const open = (info.open_until || 0) > Math.floor(Date.now() / 1000);
+            const badge = open
+              ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 text-[9.5px] font-bold">DEVRE AÇIK</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent text-[9.5px] font-bold">SAĞLIKLI</span>';
+            return `<div class="flex items-center justify-between py-1 border-b border-[var(--line)] gap-2"><span class="sx-ink font-medium truncate">${escapeHtml(tier)}</span><span class="font-mono text-[10px] sx-muted">${info.ok_count || 0} ok · ${info.ewma_ms || 0}ms</span>${badge}</div>`;
+          }).join('');
+          provEl.innerHTML = _renderMiniBars(d.providers, 'Henüz sağlayıcı verisi yok.') + (cbRows ? `<div class="pt-2 mt-2 border-t border-[var(--line)] space-y-1">${cbRows}</div>` : '');
+        }
+
+        const demoEl = document.getElementById('faDemographics');
+        if (demoEl) {
+          const block = (title, map) => `<div><div class="text-[10px] sx-muted uppercase font-semibold mb-1">${title}</div>${_renderMiniBars(map, 'Veri yok')}</div>`;
+          demoEl.innerHTML = block('Diller', d.languages) + block('Tarayıcılar', d.browsers) + block('İşletim Sistemi', d.os) + block('Ülkeler', d.countries);
+        }
+
         const sitesEl = document.getElementById('faSitesList');
         if (sitesEl) {
-          const entries = Object.entries(d.sites || {}).sort((a, b) => b[1] - a[1]);
-          sitesEl.innerHTML = entries.length
-            ? entries.map(([s, c]) => `<div class="flex items-center justify-between py-1 border-b border-[var(--line)]"><span class="font-medium sx-ink truncate">${escapeHtml(s)}</span><span class="font-mono sx-accent font-semibold">${c}</span></div>`).join('')
-            : '<div class="sx-muted">Henüz alan adı kaydı yok.</div>';
+          sitesEl.innerHTML = _renderMiniBars(d.sites, 'Alan adı kaydı yok.') +
+            `<div class="pt-2 mt-2 border-t border-[var(--line)]"><div class="text-[10px] sx-muted uppercase font-semibold mb-1">Geliş Kaynakları (Referrer)</div>${_renderMiniBars(d.referrers, 'Henüz referrer yok.')}</div>`;
         }
+
         const feedEl = document.getElementById('faRecentFeed');
         if (feedEl) {
           const rec = d.recent || [];
           feedEl.innerHTML = rec.length
-            ? rec.slice(0, 15).map(ev => `<div class="flex items-center justify-between gap-2 py-1 border-b border-[var(--line)]"><span class="sx-ink truncate">${escapeHtml(ev.visitor)} · ${escapeHtml(ev.site)} (${escapeHtml(ev.device)})</span><span class="sx-muted shrink-0">${escapeHtml(ev.ts)}</span></div>`).join('')
+            ? rec.slice(0, 30).map(ev => {
+                const pillCls = ev.type === 'Engel'
+                  ? 'bg-rose-500/15 text-rose-600'
+                  : (ev.type === 'Sohbet' || ev.type === 'Önbellek' ? 'bg-[var(--soft)] sx-accent' : 'bg-[var(--sidebar)] sx-muted');
+                const latTxt = ev.latency_ms ? `${ev.latency_ms}ms` : '';
+                return `<div class="flex items-center justify-between gap-2 py-1 border-b border-[var(--line)]"><div class="flex items-center gap-2 min-w-0"><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold shrink-0 ${pillCls}">${escapeHtml(ev.type || 'Ziyaret')}</span><span class="sx-ink truncate">${escapeHtml(ev.visitor)} · ${escapeHtml(ev.site)}</span><span class="sx-muted truncate hidden sm:inline">${escapeHtml(ev.detail || '')}</span></div><span class="sx-muted shrink-0">${latTxt ? latTxt + ' · ' : ''}${escapeHtml(ev.ts)}</span></div>`;
+              }).join('')
             : '<div class="sx-muted">Canlı hareket bekleniyor…</div>';
         }
       } catch (_) {}
