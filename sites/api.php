@@ -3143,11 +3143,13 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
     if (!empty($route['key'])) {
         $headers[] = 'Authorization: Bearer ' . $route['key'];
     }
-    // Compact messages for tight-TPM buckets or CPU-bound Sovereign Server so pre-flight/eval never rejects or stalls
+    // Compact BOTH system and user/RAG messages for tight-TPM buckets or CPU-bound Sovereign Server
     $send_messages = $messages;
     $compact_limit = intval($route['compact_sys'] ?? 0);
+    $compact_user = intval($route['compact_user'] ?? 0);
     if ($compact_limit === 0 && ($route['tier'] ?? '') === 'SYNAX Sovereign Server') {
-        $compact_limit = 2600;
+        $compact_limit = 1400;
+        $compact_user = 1800;
     }
     if ($compact_limit > 0 && count($send_messages) > 0) {
         $sys_msg = $send_messages[0];
@@ -3155,7 +3157,14 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
             $sys_msg['content'] = mb_substr((string)$sys_msg['content'], 0, $compact_limit, 'UTF-8');
         }
         $tail = array_slice($send_messages, 1);
-        if (count($tail) > 6) $tail = array_slice($tail, -6);
+        if (count($tail) > 4) $tail = array_slice($tail, -4);
+        $u_cap = $compact_user > 0 ? $compact_user : 2200;
+        foreach ($tail as &$tm) {
+            if (is_string($tm['content'] ?? null) && mb_strlen($tm['content'], 'UTF-8') > $u_cap) {
+                $tm['content'] = mb_substr($tm['content'], 0, $u_cap, 'UTF-8') . "\n...[özetlendi]";
+            }
+        }
+        unset($tm);
         $send_messages = array_merge([$sys_msg], $tail);
     }
     $payload = [
@@ -3182,7 +3191,7 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_LOW_SPEED_LIMIT => 1,
-        CURLOPT_LOW_SPEED_TIME => 24,
+        CURLOPT_LOW_SPEED_TIME => intval($route['low_speed_time'] ?? 24),
         CURLOPT_TIMEOUT => $route['stream_timeout'] ?? ($route['timeout'] ?? 65),
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
@@ -3278,8 +3287,9 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
         'headers' => [],
         'no_think' => false,
         'timeout' => $is_long_form ? 45 : 24,
-        'stream_timeout' => $is_long_form ? 90 : 50,
-        'max_tokens' => $target_max_tokens,
+        'stream_timeout' => $is_long_form ? 95 : 55,
+        'low_speed_time' => 45,
+        'max_tokens' => min(2048, $target_max_tokens),
     ]];
 }
 
