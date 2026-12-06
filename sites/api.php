@@ -3050,9 +3050,13 @@ $wave2_stream_timeout = $is_long_form ? 80 : 45;
 $race_wave_1 = [];
 $race_wave_2 = [];
 
-// Strict Quality Order: 1. Groq 120B Flagship -> 2. EVREN H200 DeepSeek -> 3. NVIDIA GLM-5.3
+// Strict Quality Order with Per-Model TPM Buckets (if 120B hits 429 TPM, 70B / Qwen-32B take over in <1s!):
 if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-    $race_wave_1[] = ['tier' => 'Groq LPU', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    $race_wave_1[] = ['tier' => 'Groq LPU 120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    if ($preferred_backbone !== 'llama-3.3-70b-versatile') {
+        $race_wave_1[] = ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.3-70b-versatile', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+    $race_wave_1[] = ['tier' => 'Groq LPU Qwen32B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'qwen/qwen3-32b', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
     $evren_headers = ['X-API-Key: ' . $server_evren_key];
@@ -3063,6 +3067,9 @@ if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
 }
 
 // Secondary Emergency Fallbacks (Pollinations REMOVED permanently for privacy & quality!)
+if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+    $race_wave_2[] = ['tier' => 'Groq LPU Fast', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.1-8b-instant', 'headers' => [], 'no_think' => false, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => min(4096, $target_max_tokens)];
+}
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
     $race_wave_2[] = ['tier' => 'NVIDIA NIM Fallback', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
@@ -3109,7 +3116,7 @@ function synax_circuit_record(string $cb_file, string $tier, bool $ok, float $la
     } else {
         $cur['failures'] = intval($cur['failures'] ?? 0) + 1;
         if ($cur['failures'] >= 2) {
-            $cur['open_until'] = time() + 90; // 90s circuit cooldown
+            $cur['open_until'] = time() + 35; // 35s circuit cooldown (aligns with 1-min sliding TPM window)
         }
     }
     $cur['updated_at'] = gmdate('Y-m-d H:i:s') . ' UTC';
@@ -3134,9 +3141,20 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
     if (!empty($route['key'])) {
         $headers[] = 'Authorization: Bearer ' . $route['key'];
     }
+    // Compact messages for CPU-bound Sovereign Server so prompt-eval finishes fast (<5s)
+    $send_messages = $messages;
+    if (($route['tier'] ?? '') === 'SYNAX Sovereign Server' && count($send_messages) > 0) {
+        $sys_msg = $send_messages[0];
+        if (($sys_msg['role'] ?? '') === 'system' && mb_strlen((string)($sys_msg['content'] ?? ''), 'UTF-8') > 2800) {
+            $sys_msg['content'] = mb_substr((string)$sys_msg['content'], 0, 2800, 'UTF-8');
+        }
+        $tail = array_slice($send_messages, 1);
+        if (count($tail) > 6) $tail = array_slice($tail, -6);
+        $send_messages = array_merge([$sys_msg], $tail);
+    }
     $payload = [
         'model' => $route['model'],
-        'messages' => $messages,
+        'messages' => $send_messages,
         'temperature' => max(0.0, min(1.0, $temperature)),
         'max_tokens' => $route['max_tokens'] ?? 4096,
         'stream' => true,
