@@ -3491,19 +3491,20 @@
       const selectedModelName = selEl.options[selEl.selectedIndex].text.split('(')[0].trim();
 
       loadingDiv.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-[var(--accent)] text-white dark:text-slate-950 flex items-center justify-center font-black text-xs shrink-0 shadow-sm">SX</div>
-        <div class="sx-paper rounded-2xl px-4 py-3 space-y-2 text-xs shadow-sm max-w-md w-full">
-          <div class="flex items-center justify-between gap-2">
+        <div class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] flex items-center justify-center font-display font-extrabold text-[12px] shrink-0">SX</div>
+        <div id="liveStreamCard" class="sx-paper rounded-2xl px-4 py-3 space-y-2 text-xs shadow-sm w-full max-w-2xl">
+          <div id="liveStreamHeader" class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
-              <span class="font-semibold sx-ink">${deepThinkEnabled ? '🧠 DeepThink muhakemesi sürüyor…' : 'SYNAX yanıt hazırlıyor…'}</span>
+              <span class="font-semibold sx-ink">${deepThinkEnabled ? 'Derin muhakeme sürüyor…' : 'SYNAX yanıt hazırlıyor…'}</span>
             </div>
-            <span id="liveElapsedTimer" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-bold">0.0s</span>
+            <span id="liveElapsedTimer" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-semibold">0.0s</span>
           </div>
+          <div id="liveStreamBody" class="hidden prose-msg text-[14.5px] leading-relaxed whitespace-pre-wrap break-words"></div>
           <div id="liveAgentSteps" class="space-y-1 text-[11px] font-mono sx-muted pl-2 border-l-2 border-[var(--accent)]/40">
-            <div class="sx-accent">✓ 1. Bağlam, proje ve kalıcı bellek yüklendi</div>
-            <div id="liveStep2">◌ 2. ${webRagEnabled ? 'Canlı web kaynakları & model sorgulanıyor…' : 'Model çıkarımı yürütülüyor…'}</div>
-            <div id="liveStep3" class="opacity-50">◌ 3. Yanıt, diyagram ve artifact derleniyor</div>
+            <div class="sx-accent">✓ 1. Bağlam, proje ve bellek yüklendi</div>
+            <div id="liveStep2">◌ 2. ${webRagEnabled ? 'Canlı kaynaklar ve model sorgulanıyor…' : 'Çıkarım yürütülüyor…'}</div>
+            <div id="liveStep3" class="opacity-50">◌ 3. Yanıt canlı akışla oluşturuluyor</div>
           </div>
         </div>
       `;
@@ -3533,23 +3534,90 @@
 
       let successData = null;
       let requestError = '';
-      const requestTimer = setTimeout(() => requestController.abort(), 40000);
+      const requestTimer = setTimeout(() => requestController.abort(), 45000);
+      const reqBody = {
+        prompt,
+        messages: historyPayload,
+        target_agent_id: agentId,
+        user_model: selectedModelKey,
+        web_search: webRagEnabled,
+        web_search_mode: searchModeVal,
+        deep_think: deepThinkEnabled,
+        temperature: tempVal,
+        response_style: styleVal,
+        custom_system_prompt: customSysVal,
+        invite_code: activeDemoInviteCode,
+        guest_id: getOrCreateGuestId(),
+        active_skills: Array.from(activeSkillIds),
+        stream: true
+      };
       try {
-        successData = await sendChatRequest({
-          prompt,
-          messages: historyPayload,
-          target_agent_id: agentId,
-          user_model: selectedModelKey,
-          web_search: webRagEnabled,
-          web_search_mode: searchModeVal,
-          deep_think: deepThinkEnabled,
-          temperature: tempVal,
-          response_style: styleVal,
-          custom_system_prompt: customSysVal,
-          invite_code: activeDemoInviteCode,
-          guest_id: getOrCreateGuestId(),
-          active_skills: Array.from(activeSkillIds)
-        }, requestController.signal);
+        const resp = await fetch('api.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          signal: requestController.signal,
+          headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
+          body: JSON.stringify(reqBody)
+        });
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (resp.ok && ct.includes('text/event-stream') && resp.body) {
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let sseBuf = '';
+          let streamedText = '';
+          let donePayload = null;
+          let sseEvent = 'message';
+          const bodyEl = document.getElementById('liveStreamBody');
+          const stepsEl = document.getElementById('liveAgentSteps');
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            sseBuf += decoder.decode(value, { stream: true });
+            let nl;
+            while ((nl = sseBuf.indexOf('\n')) !== -1) {
+              const line = sseBuf.slice(0, nl).trim();
+              sseBuf = sseBuf.slice(nl + 1);
+              if (line.startsWith('event:')) {
+                sseEvent = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                const rawJson = line.slice(5).trim();
+                if (!rawJson) continue;
+                try {
+                  const ev = JSON.parse(rawJson);
+                  if (sseEvent === 'delta' && ev.token) {
+                    streamedText += ev.token;
+                    if (stepsEl) stepsEl.classList.add('hidden');
+                    if (bodyEl) {
+                      bodyEl.classList.remove('hidden');
+                      bodyEl.textContent = streamedText + ' ▍';
+                    }
+                    sc.scrollTop = sc.scrollHeight;
+                  } else if (sseEvent === 'done') {
+                    donePayload = ev;
+                  } else if (sseEvent === 'error') {
+                    throw new Error(ev.reply || ev.error || 'Akış hatası.');
+                  }
+                } catch (parseErr) {
+                  if (sseEvent === 'error') throw parseErr;
+                }
+              }
+            }
+          }
+          if (donePayload && donePayload.reply) {
+            successData = donePayload;
+          } else if (streamedText.trim()) {
+            successData = { reply: streamedText.trim(), model_label: selectedModelName, sources: [], thinking_steps: [], follow_ups: [] };
+          } else {
+            throw new Error('Yanıt akışı boş döndü.');
+          }
+        } else {
+          const data = await resp.json();
+          if ((resp.ok || resp.status === 400 || resp.status === 429) && typeof data.reply === 'string' && data.reply.trim()) {
+            successData = data;
+          } else {
+            throw new Error(typeof data.reply === 'string' && data.reply.trim() ? data.reply : (data.error || `HTTP ${resp.status}`));
+          }
+        }
       } catch (error) {
         requestError = error.name === 'AbortError'
           ? 'Yanıt süre sınırına ulaştı. Daha kısa bir istek deneyin veya web aramasını kapatın.'

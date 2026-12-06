@@ -11,13 +11,29 @@ $request_started_at = microtime(true);
  *   4. Live NCBI PubMed E-Utilities (`esearch` + `efetch`), Wikipedia TR, and Groq LPU Inference.
  */
 
+$synax_request_id = 'req_' . bin2hex(random_bytes(8));
+$__origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$__allowed_origin = '';
+if ($__origin !== '' && preg_match('#^https://([a-z0-9-]+\.)?synaxcode\.(com|org|online)$|^http://(localhost|127\.0\.0\.1)(:\d+)?$#i', $__origin)) {
+    $__allowed_origin = $__origin;
+}
+
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+header('X-Request-Id: ' . $synax_request_id);
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: geolocation=(), camera=()');
+header('Cache-Control: no-store');
+if ($__allowed_origin !== '') {
+    header('Access-Control-Allow-Origin: ' . $__allowed_origin);
+    header('Vary: Origin');
+}
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Synax-Sovereign-Token');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
+    http_response_code(204);
     exit;
 }
 
@@ -1118,6 +1134,39 @@ if ($action === 'automation_step') {
     $mission = run_cloud_mission_step($feed, $autonomous_missions_pool, $frontier_curriculum, $custom_p);
     @file_put_contents($feed_file, json_encode($feed, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     echo json_encode($mission, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    exit;
+}
+
+if ($action === 'infra_health') {
+    if (!$is_sovereign_founder) {
+        http_response_code(403);
+        echo json_encode(['error' => 'FORBIDDEN', 'request_id' => $synax_request_id], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $cb_state = synax_read_guarded(__DIR__ . '/.synax_circuit_state.php');
+    $cache_state = synax_read_guarded(__DIR__ . '/.synax_response_cache.php');
+    $gw_health = null;
+    if ($server_self_hosted_url !== '') {
+        $hz_url = preg_replace('#/v1/chat/completions$#', '/healthz', rtrim($server_self_hosted_url, '/'));
+        $ch = curl_init($hz_url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 3]);
+        $hz_raw = curl_exec($ch);
+        $hz_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($hz_code === 200 && $hz_raw) $gw_health = json_decode($hz_raw, true);
+    }
+    echo json_encode([
+        'status' => 'ok',
+        'request_id' => $synax_request_id,
+        'streaming_sse' => true,
+        'circuit_breakers' => $cb_state['tiers'] ?? [],
+        'response_cache' => [
+            'entries' => count($cache_state['items'] ?? []),
+            'hits' => intval($cache_state['hits'] ?? 0),
+            'misses' => intval($cache_state['misses'] ?? 0),
+        ],
+        'sovereign_gateway' => $gw_health,
+    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
 }
 
@@ -2636,9 +2685,162 @@ if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], t
 }
 $race_wave_2[] = ['tier' => 'Unlimited Cloud', 'url' => 'https://text.pollinations.ai/openai', 'key' => '', 'model' => 'openai', 'headers' => [], 'no_think' => false, 'timeout' => 14, 'max_tokens' => 2048];
 
-// COGNITIVE COMPLEXITY-AWARE ROUTING:
-// - Deep NLU, nuanced reasoning, Ultra/DeepThink, coding, clinical/academic -> Frontier Wave-1 FIRST, Sovereign Core as guaranteed backup
-// - Fast conversational turns & explicit SYNAX-Core 1.5 -> Sovereign Self-Hosted Server (Tier-0) FIRST, Frontier Wave-1 as backup
+// =========================================================================
+// FRONTIER INFRASTRUCTURE: CIRCUIT BREAKER, PROMPT-HASH CACHE & LIVE SSE
+// =========================================================================
+$synax_circuit_file = __DIR__ . '/.synax_circuit_state.php';
+$synax_cache_file = __DIR__ . '/.synax_response_cache.php';
+$want_sse_stream = (!empty($data['stream']) || (($_GET['stream'] ?? '') === '1'));
+
+function synax_circuit_filter_routes(array $routes, string $cb_file): array {
+    if (empty($routes)) return [];
+    $state = synax_read_guarded($cb_file);
+    $tiers = is_array($state['tiers'] ?? null) ? $state['tiers'] : [];
+    $now = time();
+    $healthy = [];
+    foreach ($routes as $r) {
+        $t = $r['tier'] ?? 'unknown';
+        $info = $tiers[$t] ?? null;
+        if ($info && ($info['open_until'] ?? 0) > $now) {
+            continue; // Circuit open: skip unhealthy provider during cooldown
+        }
+        $healthy[] = $r;
+    }
+    // Fail-open safety: if every single route is open, allow half-open probe on all
+    return !empty($healthy) ? $healthy : $routes;
+}
+
+function synax_circuit_record(string $cb_file, string $tier, bool $ok, float $latency_ms = 0.0): void {
+    $state = synax_read_guarded($cb_file);
+    $tiers = is_array($state['tiers'] ?? null) ? $state['tiers'] : [];
+    $cur = $tiers[$tier] ?? ['failures' => 0, 'open_until' => 0, 'ewma_ms' => 0.0, 'ok_count' => 0];
+    if ($ok) {
+        $cur['failures'] = 0;
+        $cur['open_until'] = 0;
+        $cur['ok_count'] = intval($cur['ok_count'] ?? 0) + 1;
+        $prev = floatval($cur['ewma_ms'] ?? 0.0);
+        $cur['ewma_ms'] = $prev > 0 ? round($prev * 0.7 + $latency_ms * 0.3, 1) : round($latency_ms, 1);
+    } else {
+        $cur['failures'] = intval($cur['failures'] ?? 0) + 1;
+        if ($cur['failures'] >= 2) {
+            $cur['open_until'] = time() + 90; // 90s circuit cooldown
+        }
+    }
+    $cur['updated_at'] = gmdate('Y-m-d H:i:s') . ' UTC';
+    $tiers[$tier] = $cur;
+    $state['tiers'] = $tiers;
+    synax_write_guarded($cb_file, $state);
+}
+
+function synax_sse_emit(string $event, array $payload): void {
+    echo "event: {$event}\n";
+    echo "data: " . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
+    if (function_exists('ob_flush')) @ob_flush();
+    @flush();
+}
+
+function synax_stream_single_route(array $route, array $messages, float $temperature, bool $enable_thinking, callable $on_delta): ?array {
+    $headers = array_merge([
+        'Content-Type: application/json',
+        'Accept: text/event-stream',
+        'User-Agent: SYNAX-Omni-1.5/9.4',
+    ], $route['headers'] ?? []);
+    if (!empty($route['key'])) {
+        $headers[] = 'Authorization: Bearer ' . $route['key'];
+    }
+    $payload = [
+        'model' => $route['model'],
+        'messages' => $messages,
+        'temperature' => max(0.0, min(1.0, $temperature)),
+        'max_tokens' => $route['max_tokens'] ?? 4096,
+        'stream' => true,
+    ];
+    if (!$enable_thinking && !empty($route['no_think'])) {
+        $payload['chat_template_kwargs'] = ['enable_thinking' => false];
+    }
+
+    $buf = '';
+    $full_content = '';
+    $full_reasoning = '';
+    $in_think_tag = false;
+    $t0 = microtime(true);
+
+    $ch = curl_init($route['url']);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($payload),
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT => $route['timeout'] ?? 30,
+        CURLOPT_RETURNTRANSFER => false,
+        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
+            $buf .= $chunk;
+            while (($pos = strpos($buf, "\n")) !== false) {
+                $line = trim(substr($buf, 0, $pos));
+                $buf = substr($buf, $pos + 1);
+                if ($line === '' || strpos($line, 'data:') !== 0) continue;
+                $json_str = trim(substr($line, 5));
+                if ($json_str === '[DONE]') continue;
+                $j = json_decode($json_str, true);
+                if (!is_array($j)) continue;
+                $delta = $j['choices'][0]['delta'] ?? [];
+                $r_tok = (string)($delta['reasoning'] ?? ($delta['reasoning_content'] ?? ''));
+                if ($r_tok !== '') $full_reasoning .= $r_tok;
+                $tok = (string)($delta['content'] ?? '');
+                if ($tok === '') continue;
+                // Filter inline <think>...</think> tokens cleanly
+                if (strpos($tok, '<think>') !== false) { $in_think_tag = true; $tok = str_replace('<think>', '', $tok); }
+                if (strpos($tok, '</think>') !== false) { $in_think_tag = false; $tok = str_replace('</think>', '', $tok); continue; }
+                if ($in_think_tag) { $full_reasoning .= $tok; continue; }
+                $full_content .= $tok;
+                $on_delta($tok);
+            }
+            return strlen($chunk);
+        },
+    ]);
+    curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $elapsed_ms = (microtime(true) - $t0) * 1000.0;
+    if ($code === 200 && trim($full_content) !== '') {
+        return [
+            'content' => trim($full_content),
+            'reasoning' => trim($full_reasoning),
+            'tier' => $route['tier'],
+            'model' => $route['model'],
+            'elapsed_ms' => $elapsed_ms,
+        ];
+    }
+    return null;
+}
+
+// LRU Prompt-Hash Response Cache (10-min TTL for deterministic non-personal, non-web, non-file prompts)
+$can_use_cache = !$want_sse_stream
+    && empty($attached_context)
+    && !$enable_web_rag
+    && empty($client_messages)
+    && !$is_greeting
+    && $user_context_prompt === ''
+    && mb_strlen($prompt, 'UTF-8') >= 12
+    && mb_strlen($prompt, 'UTF-8') <= 600;
+$cache_key = $can_use_cache
+    ? hash('sha256', implode('|', [$normalized_model_key, $target_agent_id, $detected_lang, $enable_deep_think ? '1' : '0', mb_strtolower(trim($prompt), 'UTF-8')]))
+    : '';
+$cache_hit_reply = null;
+if ($can_use_cache) {
+    $c_data = synax_read_guarded($synax_cache_file);
+    $c_items = is_array($c_data['items'] ?? null) ? $c_data['items'] : [];
+    if (isset($c_items[$cache_key]) && (time() - intval($c_items[$cache_key]['ts'] ?? 0)) < 600) {
+        $cache_hit_reply = $c_items[$cache_key];
+        $c_data['hits'] = intval($c_data['hits'] ?? 0) + 1;
+        synax_write_guarded($synax_cache_file, $c_data);
+    } else {
+        $c_data['misses'] = intval($c_data['misses'] ?? 0) + 1;
+        synax_write_guarded($synax_cache_file, $c_data);
+    }
+}
+
+// COGNITIVE COMPLEXITY-AWARE ROUTING + CIRCUIT BREAKER + SSE STREAMING
 $nlu_profile = synax_analyze_nlu(
     $prompt,
     $client_messages,
@@ -2667,32 +2869,101 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
     ]];
 }
 
-if ($nlu_profile['prefer_frontier'] && $provider_pref !== 'self_hosted' && !empty($race_wave_1)) {
-    $provider_attempt_count += count($race_wave_1);
-    $win = call_providers_parallel_race($race_wave_1, $llm_messages, $temperature, $enable_deep_think, $wave1_timeout);
-    if (!$win && !empty($self_route)) {
-        $provider_attempt_count += 1;
-        $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
+$race_wave_1_healthy = synax_circuit_filter_routes($race_wave_1, $synax_circuit_file);
+$race_wave_2_healthy = synax_circuit_filter_routes($race_wave_2, $synax_circuit_file);
+
+if ($cache_hit_reply) {
+    $win = [
+        'content' => $cache_hit_reply['reply'],
+        'reasoning' => '',
+        'tier' => 'SYNAX Edge Cache',
+        'model' => $sovereign_model_label,
+    ];
+} elseif ($want_sse_stream) {
+    // True Real-Time SSE Streaming Mode (Anthropic / OpenAI / Gemini Grade)
+    @ini_set('output_buffering', 'off');
+    @ini_set('zlib.output_compression', '0');
+    while (ob_get_level() > 0) @ob_end_flush();
+    header('Content-Type: text/event-stream; charset=utf-8');
+    header('Cache-Control: no-cache, no-store');
+    header('X-Accel-Buffering: no');
+    header('Connection: keep-alive');
+    synax_sse_emit('meta', [
+        'request_id' => $synax_request_id,
+        'model_label' => $sovereign_model_label,
+        'sources' => $sources,
+        'quota' => $quota_info,
+    ]);
+
+    $stream_candidates = $nlu_profile['prefer_frontier'] && $provider_pref !== 'self_hosted'
+        ? array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy)
+        : array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy);
+
+    foreach ($stream_candidates as $cand) {
+        $provider_attempt_count++;
+        $emitted_any = false;
+        $stream_win = synax_stream_single_route($cand, $llm_messages, $temperature, $enable_deep_think, function ($tok) use (&$emitted_any) {
+            $emitted_any = true;
+            synax_sse_emit('delta', ['token' => $tok]);
+        });
+        if ($stream_win) {
+            synax_circuit_record($synax_circuit_file, $cand['tier'], true, $stream_win['elapsed_ms']);
+            $win = $stream_win;
+            break;
+        }
+        synax_circuit_record($synax_circuit_file, $cand['tier'], false);
+        if ($emitted_any) break; // Never splice half-streams from two providers
     }
 } else {
-    if (!empty($self_route)) {
-        $provider_attempt_count += 1;
-        $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
+    if ($nlu_profile['prefer_frontier'] && $provider_pref !== 'self_hosted' && !empty($race_wave_1_healthy)) {
+        $provider_attempt_count += count($race_wave_1_healthy);
+        $win = call_providers_parallel_race($race_wave_1_healthy, $llm_messages, $temperature, $enable_deep_think, $wave1_timeout);
+        if (!$win && !empty($self_route)) {
+            $provider_attempt_count += 1;
+            $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
+        }
+    } else {
+        if (!empty($self_route)) {
+            $provider_attempt_count += 1;
+            $win = call_providers_parallel_race($self_route, $llm_messages, $temperature, $enable_deep_think, 24);
+        }
+        if (!$win && !empty($race_wave_1_healthy)) {
+            $provider_attempt_count += count($race_wave_1_healthy);
+            $win = call_providers_parallel_race($race_wave_1_healthy, $llm_messages, $temperature, $enable_deep_think, $wave1_timeout);
+        }
     }
-    if (!$win && !empty($race_wave_1)) {
-        $provider_attempt_count += count($race_wave_1);
-        $win = call_providers_parallel_race($race_wave_1, $llm_messages, $temperature, $enable_deep_think, $wave1_timeout);
+    if (!$win && !empty($race_wave_2_healthy)) {
+        $provider_attempt_count += count($race_wave_2_healthy);
+        $win = call_providers_parallel_race($race_wave_2_healthy, $llm_messages, $temperature, $enable_deep_think, 14);
     }
-}
-if (!$win && !empty($race_wave_2)) {
-    $provider_attempt_count += count($race_wave_2);
-    $win = call_providers_parallel_race($race_wave_2, $llm_messages, $temperature, $enable_deep_think, 14);
+    if ($win) {
+        synax_circuit_record($synax_circuit_file, $win['tier'], true, (microtime(true) - $provider_started_at) * 1000.0);
+    }
 }
 if ($win) {
     $llm_reply = synax_scrub_architecture_leaks($win['content']);
     $reasoning_trace = $win['reasoning'];
     $used_model = $sovereign_model_label;
     $used_provider_tier = $win['tier'];
+    if ($can_use_cache && !$cache_hit_reply && mb_strlen($llm_reply, 'UTF-8') >= 40) {
+        $c_data = synax_read_guarded($synax_cache_file);
+        $c_items = is_array($c_data['items'] ?? null) ? $c_data['items'] : [];
+        $c_items[$cache_key] = ['reply' => $llm_reply, 'ts' => time()];
+        if (count($c_items) > 120) {
+            $c_items = array_slice($c_items, -120, null, true);
+        }
+        $c_data['items'] = $c_items;
+        synax_write_guarded($synax_cache_file, $c_data);
+    }
+}
+
+if (!$llm_reply && $want_sse_stream) {
+    synax_sse_emit('error', [
+        'error' => 'MODEL_UNAVAILABLE',
+        'reply' => 'Model süre sınırı içinde yanıt veremedi. Lütfen tekrar deneyin.',
+        'request_id' => $synax_request_id,
+    ]);
+    exit;
 }
 
 if (!$llm_reply) {
@@ -2815,7 +3086,9 @@ if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
     $follow_ups = $lang_fu[$bucket];
 }
 
-echo json_encode([
+$final_payload = [
+    'request_id' => $synax_request_id,
+    'cache_hit' => (bool)$cache_hit_reply,
     'timing_ms' => [
         'total' => (int)round((microtime(true) - $request_started_at) * 1000),
         'inference' => (int)round((microtime(true) - $provider_started_at) * 1000),
@@ -2850,4 +3123,11 @@ echo json_encode([
         'type' => $art_type,
         'content' => $art_content,
     ],
-], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+];
+
+if ($want_sse_stream) {
+    synax_sse_emit('done', $final_payload);
+    exit;
+}
+
+echo json_encode($final_payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
