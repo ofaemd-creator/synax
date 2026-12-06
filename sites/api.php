@@ -2872,6 +2872,19 @@ if ($is_self_evolve_intent) {
         "- Kullanıcıya bu öz-gelişim adımının az önce canlı olarak çalıştırıldığını net, somut ve özgüvenli bir SYNAX diliyle aktar; ardından hangi spesifik alanda (kod/mimari, yeni bir /komut yetkinliği, klinik/akademik literatür taraması veya arayüz geliştirme) bir sonraki gelişim turunu yapmamızı istediğini sor. ASLA 'gelişme yeteneğim yok' veya üçüncü parti model adı yazma!";
 }
 
+// SYNAX 2.0 SHARP HUMOR & WIT ENGINE (Zero Cringe Dad-Jokes, Observational Timing, High-Creativity Temp)
+$is_humor_or_wit = (bool)preg_match(
+    '/(espri|fıkra|şaka|mizah|güldür|komik|roast|dalga\s+geç|eğlendir|stand[- ]?up|kara\s+mizah|laf\s+sok|gülümset|joke|funny|humor|make\s+me\s+laugh)/iu',
+    $prompt
+);
+if ($is_humor_or_wit) {
+    $system_prompt .= "\n\nSYNAX 2.0 KESKİN MİZAH & ZEKİ ESPRİTÜELLİK PROTOKOLÜ:\n"
+        . "- Gözleme dayalı, zeki, kuru (deadpan) ve beklenmedik ters köşeli (twist/punchline) gerçek mizah yap; güncel Türk mizahının ritmini, ironisini ve ince gözlem zekâsını yakala.\n"
+        . "- BAYAT KLİŞE YASAĞI: ASLA 'bilgisayar neden üşüttü/Windows açık kalmış', 'matematik kitabı neden üzgün', 'bir gün Temel...' gibi ilkokul/baba şakaları veya çeviri İngilizce kelime oyunları yapma.\n"
+        . "- ROBOTİK GİRİŞ/ÇIKIŞ YASAĞI: ASLA 'Tabii, işte harika bir espri:', 'Haha!', 'Umarım seni güldürmüşümdür 😊' gibi yapay kalıplar yazma. Doğrudan lafa gir, vurucu cümlede (punchline) kes ve bırak.\n"
+        . "- ASLA ESPRİYİ AÇIKLAMA: Şakanın ne anlama geldiğini parantez içinde veya sonunda anlatma. Kısa, keskin, zekice ve doğal ol.";
+}
+
 // Build multi-turn messages array for the LLM (up to 24 clean turns for deep conversational coherence)
 $llm_messages = [
     ['role' => 'system', 'content' => $system_prompt],
@@ -3192,8 +3205,10 @@ function call_providers_parallel_race($routes, $messages, $temperature, $enable_
     return $winner;
 }
 
-// Adaptive temperature: crisp precision for code/biostat/formal agents, fluid natural eloquence for general multilingual chat
-if (!$has_explicit_temp) {
+// Adaptive temperature: crisp precision for code/biostat/formal agents, high-wit creativity for humor, fluid natural eloquence for general chat
+if (!empty($is_humor_or_wit)) {
+    $temperature = max($temperature, 0.88);
+} elseif (!$has_explicit_temp) {
     if ($enable_deep_think || in_array($normalized_model_key, ['synax-silicon-code', 'synax-biostat-lyapunov'], true) || in_array($target_agent_id, ['egraph-prover', 'agent-biostat', 'biomed-autocal', 'silicon-studio'], true)) {
         $temperature = 0.22;
     } elseif ($is_medical_or_academic) {
