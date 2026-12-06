@@ -282,6 +282,15 @@
     [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(4) { animation: sxVoiceWave 0.44s ease-in-out infinite 0.10s; }
     [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(5) { animation: sxVoiceWave 0.50s ease-in-out infinite 0.04s; }
     [data-avatar-state="listening"] .sx-voice-bars rect { animation: sxVoiceWave 0.9s ease-in-out infinite; }
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+    @media (max-width: 768px) {
+      .sx-android-stage { width: 96px !important; height: 96px !important; border-radius: 22px !important; }
+      .sx-android-stage svg { width: 86px !important; height: 90px !important; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .sx-android-head, .sx-android-eyes, .sx-android-ring, .sx-voice-bars rect { animation: none !important; }
     }
@@ -425,7 +434,7 @@
   <!-- ===================================================================== -->
   <!-- 2. MAIN EDITORIAL SYNAX WORKSPACE                                     -->
   <!-- ===================================================================== -->
-  <div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0">
+  <div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0 w-full max-w-full">
 
     <!-- Serene Minimal Topbar (Matches Prototype, Zero Overflow on 360px+) -->
     <header class="sx-topbar h-[64px] sm:h-[68px] px-3 sm:px-8 backdrop-blur-md flex items-center justify-between shrink-0 z-20 gap-2 min-w-0 overflow-hidden">
@@ -697,8 +706,8 @@
     </main>
 
     <!-- Bottom Centered Editorial Composer -->
-    <div class="px-4 sm:px-8 pb-4 pt-2 shrink-0">
-      <div class="max-w-[780px] mx-auto">
+    <div class="px-3 sm:px-8 pb-4 pt-2 shrink-0 w-full max-w-full min-w-0">
+      <div class="w-full max-w-[780px] mx-auto min-w-0">
         <!-- 1-Time Guest Quota Reset Banner -->
         <div id="guestQuotaResetBanner" class="hidden mb-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/35 text-xs items-center justify-between gap-2 flex-wrap">
           <span class="sx-ink font-medium">Günlük 50 hediye krediniz doldu. Ücretsiz <strong>1 kez +50 kredi yenileme</strong> hakkınızı kullanabilirsiniz.</span>
