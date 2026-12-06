@@ -212,6 +212,77 @@
     html:not(.dark) .bg-emerald-500\/15 { background-color: var(--soft) !important; }
     html:not(.dark) .sx-code-box { background-color: var(--code-bg) !important; }
     html:not(.dark) .sx-code-header { background-color: var(--code-header) !important; }
+
+    /* ==================== SYNAX ROBOT-ANDROID AVATAR SYSTEM ==================== */
+    @keyframes sxAndroidFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes sxEyeBlink {
+      0%, 45%, 51%, 100% { transform: scaleY(1); }
+      48% { transform: scaleY(0.1); }
+    }
+    @keyframes sxOrbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes sxVoiceWave {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes sxCorePulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+    .sx-android-stage {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 26px;
+      background: radial-gradient(circle at 50% 34%, var(--soft) 0%, var(--paper) 74%);
+      border: 1px solid var(--line);
+      box-shadow: 0 12px 32px rgba(24, 50, 61, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      flex-shrink: 0;
+    }
+    .sx-android-stage:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 16px 36px rgba(8, 127, 131, 0.14);
+    }
+    html.dark .sx-android-stage {
+      background: radial-gradient(circle at 50% 34%, rgba(45, 212, 191, 0.16) 0%, #0d1624 76%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .sx-android-head { animation: sxAndroidFloat 4.2s ease-in-out infinite; transform-origin: center; }
+    .sx-android-eyes { animation: sxEyeBlink 4.8s ease-in-out infinite; transform-origin: 60px 54px; transition: transform 0.12s ease-out; }
+    .sx-android-ring { transform-origin: 60px 60px; opacity: 0.45; transition: opacity 0.25s; }
+    .sx-android-core { animation: sxCorePulse 2.8s ease-in-out infinite; }
+    .sx-voice-bars { opacity: 0; transition: opacity 0.2s ease; }
+    .sx-voice-bars rect { transform-box: fill-box; transform-origin: center; }
+
+    /* Reactive Avatar States */
+    [data-avatar-state="listening"] .sx-android-stage,
+    .sx-android-stage[data-avatar-state="listening"] { border-color: #087F83; box-shadow: 0 0 0 4px rgba(8, 127, 131, 0.12); }
+    [data-avatar-state="listening"] .sx-android-ring { opacity: 0.9; animation: sxOrbitSpin 8s linear infinite; }
+    [data-avatar-state="thinking"] .sx-android-ring { opacity: 1; stroke-dasharray: 18 10; animation: sxOrbitSpin 2.2s linear infinite; }
+    [data-avatar-state="thinking"] .sx-android-eyes { opacity: 0.55; }
+    [data-avatar-state="speaking"] .sx-android-ring { opacity: 1; animation: sxOrbitSpin 5s linear infinite; }
+    [data-avatar-state="speaking"] .sx-voice-bars,
+    [data-avatar-state="listening"] .sx-voice-bars { opacity: 1; }
+    [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(1) { animation: sxVoiceWave 0.48s ease-in-out infinite 0.00s; }
+    [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(2) { animation: sxVoiceWave 0.42s ease-in-out infinite 0.08s; }
+    [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(3) { animation: sxVoiceWave 0.36s ease-in-out infinite 0.16s; }
+    [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(4) { animation: sxVoiceWave 0.44s ease-in-out infinite 0.10s; }
+    [data-avatar-state="speaking"] .sx-voice-bars rect:nth-child(5) { animation: sxVoiceWave 0.50s ease-in-out infinite 0.04s; }
+    [data-avatar-state="listening"] .sx-voice-bars rect { animation: sxVoiceWave 0.9s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .sx-android-head, .sx-android-eyes, .sx-android-ring, .sx-voice-bars rect { animation: none !important; }
+    }
   </style>
   <script>
     // Apply saved theme immediately before first paint to prevent flash
@@ -456,20 +527,88 @@
     <main id="mainScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col">
       <div class="w-full max-w-[780px] mx-auto my-auto">
 
-        <!-- Calm Prototype-Faithful Welcome View (Zero Clutter, Zero Overlap) -->
+        <!-- Calm Prototype-Faithful Welcome View + Living SYNAX Robot-Android Avatar -->
         <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
-          <div class="space-y-3">
-            <div class="inline-flex items-center gap-2 text-[12px] font-semibold sx-accent">
-              <span class="text-[18px] leading-none">✳</span>
-              <span>Düşünmek, araştırmak, üretmek için.</span>
-              <span id="heroActiveModelPill" class="hidden">SYNAX Studio</span>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
+            <!-- Bespoke SYNAX Robot-Android Avatar Stage -->
+            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX Android Asistan — Tıklayın ve konuşun">
+              <svg id="synaxAvatarSvg" viewBox="0 0 120 120" class="w-[104px] h-[104px]" aria-label="SYNAX Robot-Android Avatar">
+                <defs>
+                  <linearGradient id="sxShellGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FFFFFF"/>
+                    <stop offset="100%" stop-color="#DCE8EC"/>
+                  </linearGradient>
+                  <linearGradient id="sxVisorGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#18323D"/>
+                    <stop offset="100%" stop-color="#0D1F28"/>
+                  </linearGradient>
+                  <linearGradient id="sxGlowGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#8EE2DB"/>
+                    <stop offset="100%" stop-color="#087F83"/>
+                  </linearGradient>
+                </defs>
+                <!-- Subtle Neural Telemetry Halo Ring -->
+                <circle class="sx-android-ring" cx="60" cy="60" r="52" fill="none" stroke="url(#sxGlowGrad)" stroke-width="1.5" stroke-dasharray="6 6"/>
+                <!-- Articulated Android Shoulders / Neck -->
+                <path d="M31 104 C33 88 45 83 60 83 C75 83 87 88 89 104 Z" fill="url(#sxShellGrad)" stroke="#C6D8DE" stroke-width="1.4"/>
+                <rect x="52" y="76" width="16" height="10" rx="4" fill="#18323D"/>
+                <!-- Glowing Chest SX Core -->
+                <circle class="sx-android-core" cx="60" cy="95" r="6" fill="#087F83" opacity="0.22"/>
+                <circle class="sx-android-core" cx="60" cy="95" r="3.4" fill="#087F83"/>
+                <!-- Floating Android Head Assembly -->
+                <g class="sx-android-head">
+                  <!-- Antenna / Neural Sensor -->
+                  <line x1="60" y1="15" x2="60" y2="23" stroke="#087F83" stroke-width="2" stroke-linecap="round"/>
+                  <circle class="sx-android-core" cx="60" cy="13.5" r="3" fill="#8EE2DB" stroke="#087F83" stroke-width="1.3"/>
+                  <!-- Acoustic Ear Nodes -->
+                  <rect x="21" y="45" width="7" height="18" rx="3.5" fill="#18323D"/>
+                  <rect x="92" y="45" width="7" height="18" rx="3.5" fill="#18323D"/>
+                  <rect x="22.8" y="49" width="2.2" height="10" rx="1.1" fill="#8EE2DB"/>
+                  <rect x="95" y="49" width="2.2" height="10" rx="1.1" fill="#8EE2DB"/>
+                  <!-- Sculpted Ceramic Head Shell -->
+                  <rect x="27" y="23" width="66" height="55" rx="22" fill="url(#sxShellGrad)" stroke="#C4D7DD" stroke-width="1.6"/>
+                  <!-- Deep Glass Visor -->
+                  <rect x="34" y="34" width="52" height="32" rx="13" fill="url(#sxVisorGrad)"/>
+                  <path d="M40 37.5 H78" stroke="#8EE2DB" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+                  <!-- Expressive Luminous Eyes (Track Mouse + Blink) -->
+                  <g class="sx-android-eyes" id="synaxHeroEyes">
+                    <rect x="44" y="45" width="9.5" height="10.5" rx="4.7" fill="#8EE2DB"/>
+                    <rect x="66.5" y="45" width="9.5" height="10.5" rx="4.7" fill="#8EE2DB"/>
+                    <circle cx="47.2" cy="48.2" r="1.6" fill="#FFFFFF"/>
+                    <circle cx="69.7" cy="48.2" r="1.6" fill="#FFFFFF"/>
+                  </g>
+                  <!-- Subtle Smile / Live Voice Equalizer inside Visor -->
+                  <path d="M54 61 Q60 64.5 66 61" fill="none" stroke="#8EE2DB" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                  <g class="sx-voice-bars" fill="#8EE2DB">
+                    <rect x="46" y="57" width="3" height="8" rx="1.5"/>
+                    <rect x="52" y="55" width="3" height="10" rx="1.5"/>
+                    <rect x="58.5" y="53" width="3" height="12" rx="1.5"/>
+                    <rect x="65" y="55" width="3" height="10" rx="1.5"/>
+                    <rect x="71" y="57" width="3" height="8" rx="1.5"/>
+                  </g>
+                </g>
+              </svg>
+            </button>
+
+            <div class="space-y-2.5 min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold sx-accent">
+                  <span class="text-[16px] leading-none">✳</span>
+                  <span>Düşünmek, araştırmak, üretmek için.</span>
+                </span>
+                <span id="synaxAvatarStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--soft)] text-[11px] font-medium sx-accent">
+                  <span id="synaxAvatarDot" class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
+                  <span id="synaxAvatarStatusText">SYNAX Android · Hazır</span>
+                </span>
+                <span id="heroActiveModelPill" class="hidden">SYNAX Studio</span>
+              </div>
+              <h1 class="font-display text-[28px] sm:text-[40px] font-bold tracking-[-0.04em] leading-[1.15] sx-ink">
+                Bugün ne üzerinde çalışalım?
+              </h1>
+              <p class="text-[14px] sm:text-[15px] sx-muted leading-relaxed">
+                Bir soru sorun, bir dosya ekleyin ya da fikrinizi birlikte geliştirelim.
+              </p>
             </div>
-            <h1 class="font-display text-[30px] sm:text-[42px] font-bold tracking-[-0.04em] leading-[1.18] sx-ink">
-              Bugün ne üzerinde çalışalım?
-            </h1>
-            <p class="text-[14px] sm:text-[15px] sx-muted leading-relaxed">
-              Bir soru sorun, bir dosya ekleyin ya da fikrinizi birlikte geliştirelim.
-            </p>
           </div>
 
           <!-- 3 Calm Suggestion Cards (Exact Prototype Palette & Proportions) -->
@@ -511,6 +650,40 @@
             <button type="button" onclick="openLocalMemoryModal()" class="hover:sx-accent font-medium transition">Bellek</button>
             <span class="opacity-40">·</span>
             <button type="button" onclick="openSkillHubModal()" class="hover:sx-accent font-medium transition">600+ Yetkinlik (⌘/)</button>
+          </div>
+        </div>
+
+        <!-- Docked Live SYNAX Android Companion Bar (Visible During Active Chat) -->
+        <div id="synaxLiveCompanionBar" data-avatar-state="idle" class="hidden mb-5 px-3.5 py-2 rounded-[14px] sx-paper items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="handleAvatarTap()" class="w-9 h-9 rounded-[10px] bg-[#18323D] flex items-center justify-center shrink-0 overflow-hidden" title="SYNAX Android Asistan">
+              <svg viewBox="0 0 120 120" class="w-8 h-8">
+                <circle class="sx-android-ring" cx="60" cy="60" r="52" fill="none" stroke="#8EE2DB" stroke-width="2.5" stroke-dasharray="10 8"/>
+                <rect x="24" y="24" width="72" height="60" rx="22" fill="#EBF3F5"/>
+                <rect x="32" y="36" width="56" height="34" rx="13" fill="#18323D"/>
+                <g class="sx-android-eyes">
+                  <rect x="43" y="47" width="10" height="11" rx="5" fill="#8EE2DB"/>
+                  <rect x="67" y="47" width="10" height="11" rx="5" fill="#8EE2DB"/>
+                </g>
+                <g class="sx-voice-bars" fill="#8EE2DB">
+                  <rect x="46" y="58" width="3" height="8" rx="1.5"/>
+                  <rect x="52" y="56" width="3" height="10" rx="1.5"/>
+                  <rect x="58.5" y="54" width="3" height="12" rx="1.5"/>
+                  <rect x="65" y="56" width="3" height="10" rx="1.5"/>
+                  <rect x="71" y="58" width="3" height="8" rx="1.5"/>
+                </g>
+              </svg>
+            </button>
+            <div class="min-w-0">
+              <div class="text-[12.5px] font-semibold sx-ink leading-tight">SYNAX Android</div>
+              <div id="synaxDockStatusText" class="text-[11px] sx-accent truncate">Hazır · Canlı akış aktif</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="startVoiceDictation()" class="sx-btn-outline px-2.5 py-1 rounded-[7px] text-[11px] font-medium inline-flex items-center gap-1.5">
+              <svg class="w-3 h-3"><use href="#sx-mic"/></svg>
+              <span>Sesli Sor</span>
+            </button>
           </div>
         </div>
 
@@ -3211,13 +3384,16 @@
     function renderActiveThreadMessages() {
       const t = getActiveThread();
       const hero = document.getElementById('emptyHeroState');
+      const dock = document.getElementById('synaxLiveCompanionBar');
       const list = document.getElementById('messagesList');
       if (!t.messages || t.messages.length === 0) {
         hero.classList.remove('hidden');
+        if (dock) { dock.classList.add('hidden'); dock.classList.remove('flex'); }
         list.innerHTML = '';
         return;
       }
       hero.classList.add('hidden');
+      if (dock) { dock.classList.remove('hidden'); dock.classList.add('flex'); }
       list.innerHTML = t.messages.map((m, idx) => {
         if (m.role === 'user') {
           const attHtml = m.attachment ? `
@@ -3478,6 +3654,7 @@
       renderActiveThreadMessages();
 
       isGenerating = true;
+      setSynaxAvatarState('thinking', deepThinkEnabled ? 'Derin muhakeme yürütülüyor…' : (webRagEnabled ? 'Canlı kaynaklar taranıyor…' : 'Düşünüyor…'));
       const requestController = new AbortController();
       activeAbortController = requestController;
       document.getElementById('stopGenBtn')?.classList.remove('hidden');
@@ -3585,6 +3762,7 @@
                 try {
                   const ev = JSON.parse(rawJson);
                   if (sseEvent === 'delta' && ev.token) {
+                    if (!streamedText) setSynaxAvatarState('speaking', 'Canlı akışta yanıtlıyor…');
                     streamedText += ev.token;
                     if (stepsEl) stepsEl.classList.add('hidden');
                     if (bodyEl) {
@@ -3625,6 +3803,7 @@
       } finally {
         clearTimeout(requestTimer);
         clearInterval(elapsedInterval);
+        setSynaxAvatarState(requestError ? 'idle' : 'idle', requestError ? 'Hazır' : 'Yanıt hazır · Dinliyorum');
       }
       // A cancelled older request must not clear or overwrite a newer conversation request.
       if (activeAbortController !== requestController) return;
@@ -3781,8 +3960,69 @@
       if (notify) showToast(m === 'simple' ? 'Basit görünüm etkinleştirildi' : 'Gelişmiş çalışma araçları açıldı');
     }
 
+    /* ==================== SYNAX ROBOT-ANDROID AVATAR ENGINE ==================== */
+    let _avatarTypingTimer = null;
+    function setSynaxAvatarState(state, statusLabel) {
+      const heroStage = document.getElementById('synaxHeroAvatarStage');
+      const dockBar = document.getElementById('synaxLiveCompanionBar');
+      const heroText = document.getElementById('synaxAvatarStatusText');
+      const dockText = document.getElementById('synaxDockStatusText');
+      const s = state || 'idle';
+      if (heroStage) heroStage.setAttribute('data-avatar-state', s);
+      if (dockBar) dockBar.setAttribute('data-avatar-state', s);
+      const label = statusLabel || (
+        s === 'listening' ? 'Dinliyor…' :
+        s === 'thinking' ? 'Düşünüyor…' :
+        s === 'speaking' ? 'Yanıtlıyor…' : 'Hazır'
+      );
+      if (heroText) heroText.textContent = `SYNAX Android · ${label}`;
+      if (dockText) dockText.textContent = label;
+    }
+
+    function handleAvatarTap() {
+      setSynaxAvatarState('speaking', 'Merhaba, sizi dinliyorum');
+      const inp = document.getElementById('chatInputBox');
+      if (inp) inp.focus();
+      showToast('SYNAX Android hazır — yazabilir veya sesli sorabilirsiniz');
+      setTimeout(() => {
+        if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
+      }, 1800);
+    }
+
+    function initSynaxAvatarTracking() {
+      const eyes = document.getElementById('synaxHeroEyes');
+      const inp = document.getElementById('chatInputBox');
+      if (inp) {
+        inp.addEventListener('input', () => {
+          if (isGenerating) return;
+          if (inp.value.trim().length > 0) {
+            setSynaxAvatarState('listening', 'Yazdığınızı takip ediyor…');
+            clearTimeout(_avatarTypingTimer);
+            _avatarTypingTimer = setTimeout(() => {
+              if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
+            }, 1800);
+          } else {
+            setSynaxAvatarState('idle', 'Hazır');
+          }
+        });
+      }
+      if (eyes) {
+        document.addEventListener('mousemove', (e) => {
+          const stage = document.getElementById('synaxHeroAvatarStage');
+          if (!stage || stage.offsetParent === null) return;
+          const r = stage.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const dx = Math.max(-3.2, Math.min(3.2, (e.clientX - cx) / 110));
+          const dy = Math.max(-2.2, Math.min(2.2, (e.clientY - cy) / 110));
+          eyes.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+        }, { passive: true });
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       syncThemeUi();
+      initSynaxAvatarTracking();
       renderProjectsStrip();
       updateLocalMemoryBadge();
       const savedMode = (() => { try { return localStorage.getItem('synax_ui_mode') || 'simple'; } catch (_) { return 'simple'; } })();
