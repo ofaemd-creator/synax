@@ -449,6 +449,7 @@
             <option value="synax-silicon-code">SYNAX-Silicon &amp; Code</option>
             <option value="synax-biostat-lyapunov">SYNAX-Biostat &amp; Lyapunov</option>
             <option value="synax-turbo-flash">SYNAX-Turbo 1.5 Flash</option>
+            <option value="synax-self">SYNAX Öz Çekirdek (kendi sunucum · kurucu)</option>
           </select>
           <span class="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Ultra</span>
         </div>
@@ -625,7 +626,7 @@
 
           <!-- 3 Calm Suggestion Cards (Exact Prototype Palette & Proportions) -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-            <button onclick="sendStarterPrompt('Bir sistematik derleme veya literatür araştırması planlamak istiyorum. Araştırma sorumu yapılandırmama yardım et.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
+            <button onclick="sendStarterPrompt('Bir literatür araştırması veya sistematik derleme planlamak istiyorum. Önce benden çalışma konumu ve hedef kitlemi iste, ardından PICO çerçevesiyle arama stratejimi oluşturmama yardım et.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
               <div class="w-8 h-8 rounded-[9px] bg-[#EAF0F5] text-[#4D6E8A] flex items-center justify-center shrink-0 sm:mb-3.5">
                 <svg class="w-4 h-4"><use href="#sx-book"/></svg>
               </div>
@@ -3728,7 +3729,8 @@
         prompt,
         messages: historyPayload,
         target_agent_id: agentId,
-        user_model: selectedModelKey,
+        user_model: selectedModelKey === 'synax-self' ? 'synax-core-1.5' : selectedModelKey,
+        provider_preference: selectedModelKey === 'synax-self' ? 'self_hosted' : 'auto',
         web_search: webRagEnabled,
         web_search_mode: searchModeVal,
         deep_think: deepThinkEnabled,

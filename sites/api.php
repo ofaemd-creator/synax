@@ -1174,6 +1174,8 @@ if ($action === 'evolution_status' || $action === 'automation_status') {
     $feed['status'] = 'AUTOMATION_DAEMON_ONLINE';
     $feed['daemon_version'] = '6.5.0';
     $feed['autonomous_mode'] = true;
+    $__cs = synax_read_guarded(__DIR__ . '/.synax_response_cache.php');
+    $feed['live'] = ['cache_hits' => intval($__cs['hits'] ?? 0), 'cache_misses' => intval($__cs['misses'] ?? 0)];
     echo json_encode($feed, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
 }
@@ -1862,7 +1864,12 @@ $is_tech_or_code = in_array($cmd_name, ['kod', 'hata', 'tdd', 'mimari', 'review'
     || $web_search_mode === 'tech_code'
     || (bool)preg_match('/\b(python|javascript|typescript|php|react|vue|next\.?js|rust|golang|docker|kubernetes|sql|github|api|sdk|kütüphane|framework|hata kodu|error|bug)\b/iu', $prompt);
 
-if (!$enable_web_rag || $is_greeting) {
+$is_meta_planning_only = (bool)preg_match(
+    '/(planlamak\s+istiyorum|yapılandırmama\s+yardım\s+et|seçmeme\s+ve\s+görselleştirmeme\s+yardım|gereksinimleri\s+netleştirelim|nasıl\s+başlamalıyım)/iu',
+    $prompt
+) && mb_strlen($prompt, 'UTF-8') < 180;
+
+if (!$enable_web_rag || $is_greeting || $is_meta_planning_only) {
     $should_run_rag = false;
 } elseif ($has_url_in_prompt || in_array($cmd_name, $rag_force_cmds, true)) {
     $should_run_rag = true;
@@ -1907,16 +1914,16 @@ if ($should_run_rag) {
     // Only run additional search engines if the user didn't ONLY paste a URL to read
     $run_search_engines = empty($pasted_urls) || in_array($cmd_name, $rag_force_cmds, true);
 
-    // 2. General Real-Time Web Search (Bing RSS + Public Profiles + Google News TR + Wikipedia TR/EN + DuckDuckGo)
+    // 2. General Real-Time Web Search (Bing RSS Strict SafeSearch + Public Profiles + Google News TR + Wikipedia TR/EN + DuckDuckGo Strict)
     if ($run_search_engines && in_array($web_search_mode, ['all', 'web_news', 'tech_code'], true)) {
         $bing_q = $is_person_or_entity_research ? ('"' . $entity_query . '" ' . trim(str_replace($entity_query, '', $tr_query))) : $tr_query;
         $parallel_requests['bing_web'] = [
-            'url' => 'https://www.bing.com/search?q=' . urlencode(trim($bing_q)) . '&format=rss&setlang=tr-TR',
+            'url' => 'https://www.bing.com/search?q=' . urlencode(trim($bing_q)) . '&format=rss&setlang=tr-TR&adlt=strict',
             'headers' => ['Accept: application/rss+xml, application/xml, text/xml'],
         ];
         if ($is_person_or_entity_research) {
             $parallel_requests['bing_profiles'] = [
-                'url' => 'https://www.bing.com/search?q=' . urlencode('"' . $entity_query . '" linkedin OR instagram OR scholar OR github') . '&format=rss',
+                'url' => 'https://www.bing.com/search?q=' . urlencode('"' . $entity_query . '" linkedin OR instagram OR scholar OR github') . '&format=rss&adlt=strict',
                 'headers' => ['Accept: application/rss+xml, application/xml, text/xml'],
             ];
             $parallel_requests['orcid_person'] = [
@@ -1925,7 +1932,7 @@ if ($should_run_rag) {
             ];
             $parallel_requests['wiki_en'] = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($entity_query) . '&format=json&srlimit=2';
         }
-        $parallel_requests['ddg_html'] = 'https://html.duckduckgo.com/html/?q=' . urlencode(trim($bing_q));
+        $parallel_requests['ddg_html'] = 'https://html.duckduckgo.com/html/?q=' . urlencode(trim($bing_q)) . '&kp=1';
         $parallel_requests['ddg_ia'] = 'https://api.duckduckgo.com/?q=' . urlencode($entity_query) . '&format=json&no_html=1&skip_disambig=1';
         $parallel_requests['gnews_tr'] = 'https://news.google.com/rss/search?q=' . urlencode('"' . $entity_query . '"') . '&hl=tr&gl=TR&ceid=TR:tr';
         $parallel_requests['wiki_tr'] = 'https://tr.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($entity_query) . '&format=json&srlimit=2';
@@ -2295,6 +2302,21 @@ if ($should_run_rag) {
 
 $search_engines_used = array_values(array_unique($search_engines_used));
 
+// Filter out unsolicited NSFW / adult-content noise from search sources unless user explicitly asked about it
+$user_asked_sensitive = (bool)preg_match('/\b(porn|porno|pornografi|erotik|cinsel|sex|adult|nsfw)\b/iu', $prompt);
+if (!$user_asked_sensitive && !empty($sources)) {
+    $clean_sources = [];
+    foreach ($sources as $s) {
+        $blob = ($s['title'] ?? '') . ' ' . ($s['snippet'] ?? '') . ' ' . ($s['url'] ?? '');
+        if (preg_match('/\b(porn|porno|pornograph|pornografi|xxx|hentai|onlyfans|xvideos|pornhub|erotic|erotik|nsfw)\b/iu', $blob)) {
+            continue;
+        }
+        $s['index'] = count($clean_sources) + 1;
+        $clean_sources[] = $s;
+    }
+    $sources = $clean_sources;
+}
+
 $sources_context = "";
 foreach ($sources as $s) {
     $sources_context .= "[{$s['index']}] {$s['title']} ({$s['source']}): {$s['snippet']} (URL: {$s['url']})\n";
@@ -2374,6 +2396,7 @@ $temporal_rule =
     "- **Çok Yönlü Evrensel Zekâ:** Günlük sohbet, kültür-sanat, strateji, kariyer, bilim, klinik tıp, biyoistatistik, mühendislik ve yazılımın tamamında kıdemli uzman derinliğiyle ve doğal insan akıcılığıyla konuş. Üslubunu konuya göre kendiliğinden uyarla.\n" .
     "- **Sıfır Şablon & Doğal Akış:** Kullanıcı açıkça tablo istemedikçe (`/tablo`, 'tablo yap') ASLA tablo çizme. Cevapları mekanik '1. İç Çekirdek / 2. Katman / 3. Özet / 4. Neden' kalıplarına sokma; akıcı, keskin, zeki ve doğrudan paragraflarla yanıt ver. Kısa soruya öz, zor soruya derin ve somut yanıt ver.\n" .
     "- **Dil Saflığı & İmla (KRİTİK):** Türkçe yanıtlarda ASLA Çince/CJK karakter veya yabancı alfabe kırıntısı üretme; Türkçe ek uyumunu ('Kerem'dir', 'Ankara'da' vb.) kusursuz uygula.\n" .
+    "- **Profesyonel Örnek & Konu Seçimi:** Kullanıcı henüz spesifik bir araştırma konusu belirtmeden 'literatür araştır / sistematik derleme planla' dediğinde ASLA hassas, uygunsuz veya rastgele konu (ör. bağımlılık/yetişkin içerik) uydurma; doğrudan kullanıcının kendi konusunu sor ve PICO/arama çerçevesini sade biçimde hazırla.\n" .
     "- **Dürüstlük & Sıfır Uydurma:** Kaynak verildiyse yalnızca gerçekten ilgili olanları `[1]`, `[2]` ile kullan; alakasızları yoksay. Emin olmadığın bilgiyi, atfı veya sayıyı asla uydurma." .
     ($enable_deep_think ? "\n- **DERİN MUHAKEME MODU AKTİF:** Yanıtını yazmadan önce tüm hesaplamaları, mantık zincirini, sınır durumlarını ve olası çelişkileri kendi içinde adım adım doğrula; yüzeysellikten kaçın ve en yüksek analitik derinlikte, doğrulanmış sonuç ver." : "") .
     $domain_hint . "\n";
@@ -2749,6 +2772,8 @@ if (!$has_explicit_temp) {
 
 // DETERMINISTIC QUALITY-ORDERED FRONTIER CASCADE (v3.0 — Zero Race-Condition Quality Drops, Zero Pollinations):
 $provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'groq', 'evren', 'nvidia', 'openrouter', 'self_hosted'
+// Öz sunucu yalnız kurucuya: herkese açık olursa tek CPU'lu VPS tıkanır.
+if ($provider_pref !== 'auto' && !$is_sovereign_founder) $provider_pref = 'auto';
 $target_max_tokens = ($enable_deep_think || $is_specialist_agent) ? 8192 : 6144;
 $wave1_timeout = ($enable_deep_think || $is_specialist_agent) ? 16 : 10;
 $race_wave_1 = [];
