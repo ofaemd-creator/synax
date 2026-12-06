@@ -1844,8 +1844,12 @@ $is_followup_or_personal = (bool)preg_match(
     '/\b(mesleğim|adım|benim|ben bir|bunu|şunu|onu|yukarıda|önceki|devam et|kısalt|uzat|düzelt|yeniden yaz|örnek ver|maddeleştir|özetle|çevir|neydi|hatırlıyor musun|sence|ne düşünüyorsun)\b/iu',
     $prompt
 );
-$needs_live_web = (bool)preg_match(
-    '/\b(güncel|bugün|son dakika|haber|haberler|2025|2026|fiyat|dolar|euro|altın|borsa|hava durumu|maç|skor|kimdir|ne zaman|nerede|kaç yılında|kılavuz|guideline|pubmed|doi|pmid|literatür|sistematik derleme|meta-analiz|çalışma|araştır|kaynak bul|en iyi|karşılaştır|vs\.?|yeni çıkan|son sürüm)\b/iu',
+$is_person_or_entity_research = (bool)preg_match(
+    '/\b(kimdir|hakkında|araştır|bul|incele|tara|profil|profili|profilleri|hesap|hesabı|hesapları|hesabını|sosyal\s*medya|instagram|linkedin|twitter|youtube|tiktok|facebook|github|orcid|scholar|biyografi|özgeçmiş|kurucu|şirket|doktor|prof\.?|doç\.?|akademisyen|yazar|sanatçı|siyasetçi|iş\s*insanı|nerede\s*çalışıyor|who\s+is|find\s+out|research|profile|account|social\s+media|biography|website|web\s*sitesi)\b/iu',
+    $prompt
+);
+$needs_live_web = $is_person_or_entity_research || (bool)preg_match(
+    '/\b(güncel|bugün|son dakika|haber|haberler|2025|2026|fiyat|dolar|euro|altın|borsa|hava durumu|maç|skor|ne zaman|nerede|kaç yılında|kılavuz|guideline|pubmed|doi|pmid|literatür|sistematik derleme|meta-analiz|çalışma|kaynak bul|en iyi|karşılaştır|vs\.?|yeni çıkan|son sürüm|internette|webde|web\'de)\b/iu',
     $prompt
 );
 $is_medical_or_academic = !empty($en_terms) || in_array($cmd_name, ['prisma', 'q1', 'meta', 'klinik', 'kaynak', 'biyo'], true)
@@ -1869,15 +1873,16 @@ if (!$enable_web_rag || $is_greeting) {
     $should_run_rag = $needs_live_web && (mb_strlen($prompt, 'UTF-8') > 12);
 }
 
-$stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver','var','mı','mi','mu','mü','bu','şu','o','ne','kim'];
-preg_match_all('/[\p{L}\p{N}\-]+/u', $prompt, $m_words);
+$stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver','var','mı','mi','mu','mü','bu','şu','o','ne','kim','kimdir','araştır','araştırır','mısın','misin','bul','bulur','incele','tara','sosyal','medya','hesap','hesabı','hesapları','hesabını','hesaplarını','profil','profili','profilleri','profilini','profillerini','internette','webde','herkese','açık','kisisi','kişisi','kişi'];
+preg_match_all('/[\p{L}\p{N}\.\-]+/u', $prompt, $m_words);
 $core_words = [];
 foreach (($m_words[0] ?? []) as $w) {
-    if (mb_strlen($w, 'UTF-8') > 2 && !in_array(mb_strtolower($w, 'UTF-8'), $stop_words)) {
+    if (mb_strlen($w, 'UTF-8') > 1 && !in_array(mb_strtolower($w, 'UTF-8'), $stop_words, true)) {
         $core_words[] = $w;
     }
 }
-$tr_query = implode(' ', array_slice($core_words, 0, 5)) ?: mb_substr($prompt, 0, 45);
+$tr_query = implode(' ', array_slice($core_words, 0, 5)) ?: mb_substr($prompt, 0, 48);
+$entity_query = implode(' ', array_slice($core_words, 0, 4)) ?: $tr_query;
 $en_query = !empty($en_terms) ? implode(' ', array_slice($en_terms, 0, 2)) : $tr_query;
 
 $sources = [];
@@ -1898,12 +1903,27 @@ if ($should_run_rag) {
     // Only run additional search engines if the user didn't ONLY paste a URL to read
     $run_search_engines = empty($pasted_urls) || in_array($cmd_name, $rag_force_cmds, true);
 
-    // 2. General Real-Time Web Search (DuckDuckGo + Google News TR + Wikipedia)
+    // 2. General Real-Time Web Search (Bing RSS + Public Profiles + Google News TR + Wikipedia TR/EN + DuckDuckGo)
     if ($run_search_engines && in_array($web_search_mode, ['all', 'web_news', 'tech_code'], true)) {
+        $parallel_requests['bing_web'] = [
+            'url' => 'https://www.bing.com/search?q=' . urlencode($tr_query) . '&format=rss&setlang=tr-TR',
+            'headers' => ['Accept: application/rss+xml, application/xml, text/xml'],
+        ];
+        if ($is_person_or_entity_research) {
+            $parallel_requests['bing_profiles'] = [
+                'url' => 'https://www.bing.com/search?q=' . urlencode($entity_query . ' (linkedin OR instagram OR twitter OR scholar OR orcid OR github OR youtube)') . '&format=rss',
+                'headers' => ['Accept: application/rss+xml, application/xml, text/xml'],
+            ];
+            $parallel_requests['orcid_person'] = [
+                'url' => 'https://pub.orcid.org/v3.0/expanded-search/?q=' . urlencode($entity_query) . '&rows=3',
+                'headers' => ['Accept: application/json'],
+            ];
+            $parallel_requests['wiki_en'] = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($entity_query) . '&format=json&srlimit=2';
+        }
         $parallel_requests['ddg_html'] = 'https://html.duckduckgo.com/html/?q=' . urlencode($tr_query);
         $parallel_requests['ddg_ia'] = 'https://api.duckduckgo.com/?q=' . urlencode($tr_query) . '&format=json&no_html=1&skip_disambig=1';
-        $parallel_requests['gnews_tr'] = 'https://news.google.com/rss/search?q=' . urlencode($tr_query) . '&hl=tr&gl=TR&ceid=TR:tr';
-        $parallel_requests['wiki_tr'] = 'https://tr.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($tr_query) . '&format=json&srlimit=2';
+        $parallel_requests['gnews_tr'] = 'https://news.google.com/rss/search?q=' . urlencode($entity_query) . '&hl=tr&gl=TR&ceid=TR:tr';
+        $parallel_requests['wiki_tr'] = 'https://tr.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($entity_query) . '&format=json&srlimit=2';
     }
 
     // 3. Scientific & Medical Literature Search (ONLY when query is actually academic/medical!)
@@ -1925,8 +1945,69 @@ if ($should_run_rag) {
         ];
     }
 
-    // Execute all search engines concurrently in parallel!
-    $multi_res = http_get_multi_parallel($parallel_requests, 3);
+    // Execute all search engines concurrently in parallel (5s budget for high-reliability multi-engine coverage)
+    $multi_res = http_get_multi_parallel($parallel_requests, 5);
+    $seen_source_urls = [];
+
+    // Helper: Parse Bing RSS Web & Public Profile Results (Zero-CAPTCHA, high reliability)
+    foreach (['bing_web' => ['badge' => 'WEB-LIVE', 'label' => 'Canlı Web', 'max' => 5], 'bing_profiles' => ['badge' => 'PROFILE', 'label' => 'Kamuya Açık Profil', 'max' => 4]] as $bkey => $bmeta) {
+        if (!empty($multi_res[$bkey])) {
+            $bxml = @simplexml_load_string($multi_res[$bkey]);
+            if ($bxml && isset($bxml->channel->item)) {
+                $b_count = 0;
+                foreach ($bxml->channel->item as $b_item) {
+                    if ($b_count >= $bmeta['max']) break;
+                    $b_title = trim(html_entity_decode((string)$b_item->title, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                    $b_link = trim((string)$b_item->link);
+                    $b_desc = clean_html_to_text((string)$b_item->description, 420);
+                    $b_host = parse_url($b_link, PHP_URL_HOST) ?: 'Web';
+                    if ($b_title && $b_link && strpos($b_link, 'http') === 0 && !isset($seen_source_urls[$b_link])) {
+                        $seen_source_urls[$b_link] = true;
+                        $sources[] = [
+                            'index' => count($sources) + 1,
+                            'title' => $b_title,
+                            'source' => "{$bmeta['label']} · $b_host",
+                            'author' => $b_host,
+                            'url' => $b_link,
+                            'badge' => $bmeta['badge'],
+                            'snippet' => $b_desc ?: $b_title,
+                        ];
+                        $b_count++;
+                    }
+                }
+                if ($b_count > 0) $search_engines_used[] = $bmeta['label'];
+            }
+        }
+    }
+
+    // Helper: Parse ORCID Public Researcher Profiles (Zero-key, verified academic/medical identities)
+    if (!empty($multi_res['orcid_person'])) {
+        $oj = json_decode($multi_res['orcid_person'], true);
+        $o_items = $oj['expanded-result'] ?? [];
+        $o_count = 0;
+        foreach (array_slice(is_array($o_items) ? $o_items : [], 0, 3) as $or) {
+            $oid = trim((string)($or['orcid-id'] ?? ''));
+            $gn = trim((string)($or['given-names'] ?? ''));
+            $fn = trim((string)($or['family-names'] ?? ''));
+            $inst = is_array($or['institution-name'] ?? null) ? implode(', ', array_slice($or['institution-name'], 0, 3)) : '';
+            $ourl = $oid ? "https://orcid.org/{$oid}" : '';
+            if ($ourl && !isset($seen_source_urls[$ourl])) {
+                $seen_source_urls[$ourl] = true;
+                $full_name = trim("$gn $fn") ?: $entity_query;
+                $sources[] = [
+                    'index' => count($sources) + 1,
+                    'title' => "{$full_name} — ORCID Akademik Profili",
+                    'source' => 'ORCID Kamuya Açık Kayıt',
+                    'author' => $full_name,
+                    'url' => $ourl,
+                    'badge' => 'ORCID',
+                    'snippet' => $inst ? "Kurum(lar): {$inst} · ORCID: {$oid}" : "Doğrulanmış ORCID Akademik Kaydı: {$oid}",
+                ];
+                $o_count++;
+            }
+        }
+        if ($o_count > 0) $search_engines_used[] = 'ORCID';
+    }
 
     // A. Parse Live Pasted URLs first
     foreach ($pasted_urls as $u_idx => $p_url) {
@@ -2290,8 +2371,10 @@ $temporal_rule =
     "- **Dürüstlük & Sıfır Uydurma:** Kaynak verildiyse yalnızca gerçekten ilgili olanları `[1]`, `[2]` ile kullan; alakasızları yoksay. Emin olmadığın bilgiyi, atfı veya sayıyı asla uydurma." . $domain_hint . "\n";
 
 $citation_discipline = $sources_context
-    ? "- **Kaynak Disiplini:** Yalnızca aşağıda verilen canlı kaynaklardan gerçekten soruyla ilgili olanları `[1]`, `[2]` biçiminde atıfla; alakasız kaynakları yoksay."
-    : "- **Sıfır Sahte Atıf Kuralı (KRİTİK):** Bu istekte canlı kaynak listesi verilmemiştir. Metin içinde ASLA sahte `[1]`, `[2]` köşeli parantez atıf numarası, uydurma PMID veya uydurma DOI yazma!";
+    ? "- **Canlı Web ve Kamuya Açık Kaynak Disiplini (KRİTİK):** Bu istekte CANLI WEB ARAMASI yapılmış ve doğrulanmış kamuya açık kaynaklar aşağıda verilmiştir. ASLA 'canlı internet veya sosyal medya araması yapamıyorum' deme! Verilen doğrulanmış kamuya açık web sayfalarını, profilleri, akademik kayıtları ve haberleri `[1]`, `[2]` atıflarıyla ve bağlantılarıyla sentezleyerek net, düzenli bir araştırma özeti sun. Aynı ada sahip birden fazla kişi çıkarsa bunları açıkça ayırt et. Yalnızca doğrudan erişilemeyen özel/giriş gerektiren içerikleri dürüstçe belirt ve kaynaklarda yer almayan bilgiyi asla uydurma."
+    : ($should_run_rag
+        ? "- **Boş Canlı Arama Kuralı:** Canlı web taraması yapıldı ancak bu sorgu için doğrulanmış kamuya açık kayıt dönmedi. 'İnternet araması yapamıyorum' demek yerine, yapılan taramada bu isim/konu için doğrulanmış kamuya açık sonuç bulunamadığını dürüstçe belirt ve kurum, şehir veya alan bilgisi eklenirse aramayı daraltabileceğini söyle. ASLA sahte `[1]`, `[2]` atıf veya profil uydurma!"
+        : "- **Sıfır Sahte Atıf Kuralı (KRİTİK):** Bu istekte canlı kaynak listesi verilmemiştir. Metin içinde ASLA sahte `[1]`, `[2]` köşeli parantez atıf numarası, uydurma PMID veya uydurma DOI yazma!");
 
 $lang_names = [
     'tr' => 'Turkish (Türkçe)',
