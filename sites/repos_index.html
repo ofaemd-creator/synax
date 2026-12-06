@@ -3,449 +3,169 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNAX Sovereign Code Forge (v1.0.0) — Independent Git & Verified Source Hub</title>
+  <title>SYNAX — Açık Kaynak &amp; GitHub Deposu (github.com/ofaemd-creator/synax)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #060911;
-      --panel: #0d1322;
-      --border: #1e293b;
-      --cyan: #00f2fe;
-      --purple: #a855f7;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
+      --bg: #F7F9FA;
+      --paper: #FFFFFF;
+      --ink: #18323D;
+      --muted: #697D86;
+      --line: #E2E9EC;
+      --accent: #087F83;
+      --soft: #E8F4F3;
+    }
+    html.dark {
+      --bg: #070B12;
+      --paper: #0E1522;
+      --ink: #EDF4F7;
+      --muted: #94A8B2;
+      --line: #1E2C3A;
+      --accent: #2DD4BF;
+      --soft: rgba(45, 212, 191, 0.12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       line-height: 1.6;
     }
     header {
-      background: rgba(13, 19, 34, 0.92);
-      border-bottom: 1px solid var(--border);
-      padding: 1rem 2rem;
+      height: 64px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 0 24px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       position: sticky;
       top: 0;
-      z-index: 100;
-      backdrop-filter: blur(12px);
-      flex-wrap: wrap;
-      gap: 0.75rem;
+      z-index: 40;
+      gap: 12px;
     }
-    .brand {
+    html.dark header { background: rgba(7, 11, 18, 0.90); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 19px; letter-spacing: -0.04em; }
+    .mark { width: 32px; height: 32px; border-radius: 10px; background: #18323D; color: #8EE2DB; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+    nav { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    nav a { text-decoration: none; color: var(--muted); font-size: 13px; font-weight: 500; padding: 6px 11px; border-radius: 8px; }
+    nav a:hover { color: var(--ink); background: var(--soft); }
+    nav a.active { color: var(--accent); background: var(--soft); font-weight: 600; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 32px 20px 48px; }
+    .hero {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 0.75rem;
-      font-weight: 800;
-      font-size: 1.15rem;
-      color: #fff;
-      text-decoration: none;
-    }
-    .badge {
-      background: rgba(16, 185, 129, 0.15);
-      color: var(--green);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 0.2rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-family: monospace;
-    }
-    nav { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-    nav a {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 0.88rem;
-      padding: 0.4rem 0.75rem;
-      border-radius: 6px;
-      transition: 0.2s;
-    }
-    nav a:hover, nav a.active {
-      color: #fff;
-      background: rgba(0, 242, 254, 0.12);
-    }
-    .container { max-width: 1240px; margin: 0 auto; padding: 2.5rem 1.5rem; }
-    .hero-box {
-      background: linear-gradient(135deg, rgba(0,242,254,0.08), rgba(168,85,247,0.08));
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 2rem;
-      margin-bottom: 2rem;
-    }
-    h1 { font-size: 1.9rem; margin-bottom: 0.5rem; }
-    .subtitle { color: var(--muted); max-width: 900px; margin-bottom: 1.25rem; }
-    .hash-bar {
-      background: #050811;
-      border: 1px solid #1e293b;
-      padding: 0.85rem 1.2rem;
-      border-radius: 8px;
-      font-family: monospace;
-      font-size: 0.82rem;
-      color: var(--cyan);
-      display: flex;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: 20px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-      gap: 1.25rem;
-      margin-bottom: 2.5rem;
-    }
-    .repo-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: border-color 0.2s;
-    }
-    .repo-card:hover { border-color: var(--cyan); }
-    .repo-title {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--cyan);
-      margin-bottom: 0.4rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .repo-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem; }
-    .file-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
-    }
-    .btn {
-      display: inline-block;
-      background: rgba(0, 242, 254, 0.12);
-      color: var(--cyan);
-      border: 1px solid rgba(0, 242, 254, 0.35);
-      padding: 0.35rem 0.75rem;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-family: monospace;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .btn:hover { background: rgba(0, 242, 254, 0.24); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      margin-bottom: 2.5rem;
-      font-size: 0.86rem;
-    }
-    th, td {
-      padding: 0.8rem 1rem;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-    th { background: rgba(255,255,255,0.03); color: var(--cyan); font-family: monospace; }
-    pre {
-      background: #04070e;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      overflow-x: auto;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      max-height: 540px;
-    }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { font-family: 'Manrope', sans-serif; font-size: clamp(26px, 3vw, 36px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 10px; }
+    .sub { color: var(--muted); max-width: 660px; font-size: 14.5px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .btn-outline { display: inline-flex; align-items: center; gap: 8px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); text-decoration: none; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card h2 { font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 700; }
+    .tag { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 3px 8px; border-radius: 6px; background: var(--soft); color: var(--accent); font-weight: 600; }
+    .card p { font-size: 13px; color: var(--muted); }
+    .card code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; border-radius: 8px; display: block; color: var(--ink); overflow-x: auto; }
+    .card a.link { margin-top: auto; color: var(--accent); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+    .card a.link:hover { text-decoration: underline; }
+    footer { border-top: 1px solid var(--line); margin-top: 36px; padding: 20px; text-align: center; font-size: 12px; color: var(--muted); }
+    @media (max-width: 780px) { nav { display: none; } }
   </style>
+  <script>
+    (function(){ try { if (localStorage.getItem('synax_theme') === 'dark') document.documentElement.classList.add('dark'); } catch(_){} })();
+  </script>
 </head>
 <body>
   <header>
-    <a href="https://synaxcode.org" class="brand">
-      <span>🧬 SYNAX SOVEREIGN FORGE</span>
-      <span class="badge">v1.0.0 • APACHE-2.0</span>
-      <span class="badge" style="color:#00f2fe;border-color:rgba(0,242,254,0.4);">8-LAYER VERIFIED</span>
+    <a href="https://synaxcode.com" class="brand">
+      <span class="mark">SX</span>
+      <span>synax</span>
     </a>
     <nav>
-      <a href="https://synaxcode.com">Ana Platform (.com)</a>
-      <a href="https://synaxcode.org">Dil Spesifikasyonu (.org)</a>
-      <a href="https://synaxcode.org/guide.html">16s Rehber</a>
-      <a href="dashboard.html" style="color:#f59e0b;font-weight:700;">📊 Canlı Dashboard</a>
-      <a href="https://synaxcode.org/repos.html" class="active">Sovereign Git</a>
-      <a href="https://synaxcode.online">Studio IDE (.online)</a>
-      <a href="https://github.com/ofaemd-creator/synax" target="_blank">🐙 GitHub</a>
+      <a href="https://chat.synaxcode.com">Chat Studio</a>
+      <a href="https://office.synaxcode.com">Ajan Ofisi</a>
+      <a href="https://terminal.synaxcode.com">Terminal</a>
+      <a href="https://synaxcode.online">Studio</a>
+      <a href="https://synaxcode.org">Akademik</a>
+      <a href="https://code.synaxcode.com">Code</a>
+      <a href="https://synaxcode.com/repos.html" class="active">GitHub</a>
     </nav>
+    <a href="https://github.com/ofaemd-creator/synax" target="_blank" rel="noopener" class="btn-primary">GitHub'da Aç ↗</a>
   </header>
 
-  <div class="container">
-    <div class="hero-box">
-      <h1>SYNAX Egemen Git Sunucusu &amp; Doğrulanmış Kaynak Merkezi (v1.0.0)</h1>
-      <p class="subtitle">
-        Hem resmi GitHub depomuzla (<code>github.com/ofaemd-creator/synax</code>) hem de doğrudan kendi sunucumuzda barındırılan
-        bağımsız dumb-HTTP Git depomuzla %100 senkronize çalışan 8-katmanlı <strong>SYNAX v1.0.0</strong> kaynak kodu merkezi.
-      </p>
-      <div class="hash-bar">
-        <span>📦 Egemen Git: <strong>git clone https://synaxcode.org/git/synax.git</strong></span>
-        <span>🐙 GitHub Release: <a href="https://github.com/ofaemd-creator/synax/releases" target="_blank" style="color:var(--cyan);text-decoration:underline;"><strong>github.com/ofaemd-creator/synax/releases</strong></a></span>
-        <span>⚡ Kurulum: <strong>curl -fsSL https://synaxcode.com/install.sh | sh</strong></span>
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">AÇIK KAYNAK · APACHE-2.0 · ARALIK 2026</div>
+        <h1>SYNAX Ekosistemi &amp; GitHub Deposu</h1>
+        <p class="sub">SYNAX-OMNI 1.5 sohbet stüdyosu, gerçek zamanlı SSE token akışı, bağımsız VPS LLM ağ geçidi, bilimsel araştırma araçları ve otomatik regresyon testlerinin güncel kaynak kodu.</p>
       </div>
-    </div>
-
-    <h2 style="margin-bottom: 1rem;">🐙 Resmi Modüler GitHub Repoları (@ofaemd-creator)</h2>
-    <div class="grid">
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>ofaemd-creator/synax</span>
-            <span class="badge">v1.0.0 • Çekirdek</span>
-          </div>
-          <p class="repo-desc">
-            Ana SYNAX (<code>.sx</code>) derleyicisi (<code>synaxc</code>), 19-küme IEEE-754 doğrulayıcı, <code>libsynax_myelin</code> çalışma zamanı ve C11/C++17/Rust/Python SDK paketi.
-          </p>
-        </div>
-        <div class="file-links">
-          <a class="btn" href="https://github.com/ofaemd-creator/synax" target="_blank">🐙 GitHub Aç →</a>
-          <a class="btn" href="https://github.com/ofaemd-creator/synax/wiki" target="_blank">📚 Resmi Wiki →</a>
-        </div>
+      <div class="btn-row">
+        <a href="https://github.com/ofaemd-creator/synax" target="_blank" rel="noopener" class="btn-primary">ofaemd-creator/synax ↗</a>
+        <a href="https://github.com/ofaemd-creator/synax/commits/main" target="_blank" rel="noopener" class="btn-outline">Son Commit Geçmişi</a>
       </div>
+    </section>
 
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>ofaemd-creator/synax-telegram-bot</span>
-            <span class="badge">Telegram &amp; MCP Skill</span>
-          </div>
-          <p class="repo-desc">
-            Claude Code, OpenAI Codex, Google Antigravity ve SYNAX için sıfır bağımlılıklı uzaktan Telegram Botu (<code>/status</code>, <code>/egraph</code>, <code>/prove</code>, <code>/check</code>, <code>/run</code>, <code>/code</code>).
-          </p>
+    <section class="grid">
+      <article class="card">
+        <div class="card-top">
+          <h2>SYNAX Chat Studio &amp; 3D AI Avatar</h2>
+          <span class="tag">v1.5 · Canlı</span>
         </div>
-        <div class="file-links">
-          <a class="btn" href="https://github.com/ofaemd-creator/synax-telegram-bot" target="_blank">🤖 GitHub Aç →</a>
-        </div>
-      </div>
+        <p>Gerçek zamanlı SSE token akışı, Canlı Canvas (HTML/SVG/Mermaid/KaTeX), çoklu belge analizi, Projeler, Kalıcı Bellek ve Kurucu Gerçek Zamanlı Ziyaretçi Analitik Paneli.</p>
+        <code>sites/chat_index.html · sites/api.php</code>
+        <a href="https://github.com/ofaemd-creator/synax/tree/main/sites" target="_blank" rel="noopener" class="link">Kaynak dosyaları incele →</a>
+      </article>
 
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>ofaemd-creator/synax-egraph-prover</span>
-            <span class="badge">E-Graph &amp; Formal Prover</span>
-          </div>
-          <p class="repo-desc">
-            E-Graph Eşitlik Doygunluğu (<code>fma</code>, <code>pow2</code>, <code>pow3</code>, <code>relu</code> füzyonu) ve Statik IEEE-754 Aralık (<code>[lo, hi]</code>) Güvenlik Kanıtlayıcı kütüphanesi.
-          </p>
+      <article class="card">
+        <div class="card-top">
+          <h2>Bağımsız Sovereign LLM Gateway</h2>
+          <span class="tag">sovereign-2.0</span>
         </div>
-        <div class="file-links">
-          <a class="btn" href="https://github.com/ofaemd-creator/synax-egraph-prover" target="_blank">🧬 GitHub Aç →</a>
-        </div>
-      </div>
+        <p>Sıfır bağımlılıklı Python OpenAI-uyumlu SSE ağ geçidi, Bearer kimlik doğrulama, kayan pencere hız sınırlayıcı, Prometheus <code>/metrics</code> ve Ollama <code>synax-core</code> paketi.</p>
+        <code>deploy/sovereign-llm/server.py</code>
+        <a href="https://github.com/ofaemd-creator/synax/tree/main/deploy/sovereign-llm" target="_blank" rel="noopener" class="link">Dağıtım paketini incele →</a>
+      </article>
 
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>ofaemd-creator/synax-studio</span>
-            <span class="badge">Masaüstü &amp; Web IDE</span>
-          </div>
-          <p class="repo-desc">
-            Bağımsız <code>SYNAX Studio.app</code> masaüstü uygulaması ve çoklu-hedef donanım kodu (ARM64 NEON, AVX2, LLVM IR, Q16.16) çalışma istasyonu.
-          </p>
+      <article class="card">
+        <div class="card-top">
+          <h2>Otomatik Test &amp; Canlı Regresyon</h2>
+          <span class="tag">43/43 PASS</span>
         </div>
-        <div class="file-links">
-          <a class="btn" href="https://github.com/ofaemd-creator/synax-studio" target="_blank">💻 GitHub Aç →</a>
-        </div>
-      </div>
-    </div>
+        <p>28 arayüz &amp; marka testi (Node.js), 5 Sovereign Gateway birim testi (Python) ve her yayından sonra çalışan 10 maddelik canlı doğruluk/güvenlik regresyon paketi.</p>
+        <code>python3 tests/live_regression_9.py</code>
+        <a href="https://github.com/ofaemd-creator/synax/tree/main/tests" target="_blank" rel="noopener" class="link">Test paketlerini incele →</a>
+      </article>
 
-    <h2 style="margin-bottom: 1rem;">📂 SYNAX v1.0.0 Çekirdek Modülleri &amp; Doğrudan İnceleme</h2>
-    <div class="grid">
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>1. synaxc &amp; Multi-Target Backends</span>
-            <span class="badge">C11 • NEON • AVX2 • LLVM</span>
-          </div>
-          <p class="repo-desc">
-            Statik tip denetimli <code>SynaxIR</code> ağacını C11 Skaler, ARM64 NEON, x86_64 AVX2+FMA, Apple GCD ve doğrudan SSA LLVM IR (<code>.ll</code>) hedeflerine indiren birleşik derleyici.
-          </p>
+      <article class="card">
+        <div class="card-top">
+          <h2>SYNAX Derleyici &amp; Formal Doğrulama</h2>
+          <span class="tag">.sx · 0-ULP</span>
         </div>
-        <div class="file-links">
-          <a class="btn" href="/src/synaxc.py" target="_blank">🚀 synaxc.py</a>
-          <a class="btn" href="/src/synax_ir.py" target="_blank">📐 synax_ir.py</a>
-          <button class="btn" onclick="loadCode('/src/synaxc.py')">🔍 Kodu İncele</button>
-        </div>
-      </div>
+        <p>E-Graph doygunluk optimizasyonu, aralık soyut yorumlama kanıtlayıcısı ve C11, ARM64 NEON, x86 AVX2, LLVM IR ve Q16.16 MCU hedef kod üretimi.</p>
+        <code>src/synax/egraph.py · formal_prover.py</code>
+        <a href="https://github.com/ofaemd-creator/synax/tree/main/src/synax" target="_blank" rel="noopener" class="link">Derleyici çekirdeğini incele →</a>
+      </article>
+    </section>
+  </main>
 
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>2. Differential Verifier &amp; Immune Gate</span>
-            <span class="badge">19 Adversarial Suites</span>
-          </div>
-          <p class="repo-desc">
-            <code>optimization must never change semantics</code> değişmezini koruyan çift-referans doğrulayıcı, 12x12 IEEE-754 özel çift testi ve ısınmış önbellek medyan benchmark koşucusu.
-          </p>
-        </div>
-        <div class="file-links">
-          <a class="btn" href="/src/synax_verifier.py" target="_blank">🛡️ synax_verifier.py</a>
-          <a class="btn" href="/src/BENCHMARK_REPORT.md" target="_blank">📊 BENCHMARK_REPORT.md</a>
-          <button class="btn" onclick="loadCode('/src/synax_verifier.py')">🔍 Kodu İncele</button>
-        </div>
-      </div>
-
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>3. Saltatory Myelin C11/SIMD Engine</span>
-            <span class="badge">Dual-Channel Guard</span>
-          </div>
-          <p class="repo-desc">
-            Hem Kanal A hem Kanal B üzerinde bit-maskeli (<code>abs_bits &lt;= 0x447A0000</code>) NaN/Inf onarımı yapan, O(1) fonksiyon işaretçisi hot-swap destekli yerleşik C11/NEON çalışma zamanı.
-          </p>
-        </div>
-        <div class="file-links">
-          <a class="btn" href="/src/synax_myelin_engine.c" target="_blank">📄 synax_myelin_engine.c</a>
-          <a class="btn" href="/src/synax_myelin.py" target="_blank">⚡ synax_myelin.py</a>
-          <button class="btn" onclick="loadCode('/src/synax_myelin_engine.c')">🔍 Kodu İncele</button>
-        </div>
-      </div>
-
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>4. Unified CLI, Debugger &amp; Studio</span>
-            <span class="badge">Developer Tools</span>
-          </div>
-          <p class="repo-desc">
-            <code>synax check | fmt | inspect | lock | debug | profile | bench | test | studio | update</code> alt komutlarını sunan birleşik geliştirici arayüzü.
-          </p>
-        </div>
-        <div class="file-links">
-          <a class="btn" href="/src/synax_cli.py" target="_blank">🧰 synax_cli.py</a>
-          <a class="btn" href="/install.sh" target="_blank">📦 install.sh</a>
-          <button class="btn" onclick="loadCode('/src/synax_cli.py')">🔍 Kodu İncele</button>
-        </div>
-      </div>
-
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>5. Zero-Trust Security &amp; Governance</span>
-            <span class="badge">Apache-2.0</span>
-          </div>
-          <p class="repo-desc">
-            SHA-256 imzalı Miyelin önbellek doğrulaması (<code>synax_security.py</code>), resmi Apache-2.0 lisansı ve AB MDR / IEC 60601-2-4 uyumlu klinik-dışı araştırma sınırları.
-          </p>
-        </div>
-        <div class="file-links">
-          <a class="btn" href="/src/synax_security.py" target="_blank">🔒 synax_security.py</a>
-          <a class="btn" href="/src/LICENSE" target="_blank">⚖️ LICENSE</a>
-          <a class="btn" href="/src/MEDICAL_RESEARCH_DISCLAIMER.md" target="_blank">🏥 DISCLAIMER</a>
-          <button class="btn" onclick="loadCode('/src/MEDICAL_RESEARCH_DISCLAIMER.md')">🔍 Beyanı İncele</button>
-        </div>
-      </div>
-
-      <div class="repo-card">
-        <div>
-          <div class="repo-title">
-            <span>6. EBNF Grammar &amp; Formal Spec</span>
-            <span class="badge">ISO/IEC 14977</span>
-          </div>
-          <p class="repo-desc">
-            Resmi SYNAX v1.0.0 dil grameri (<code>synax.ebnf</code>) ve iki dilli semantik dil spesifikasyonu (<code>LANGUAGE_SPEC.md</code>).
-          </p>
-        </div>
-        <div class="file-links">
-          <a class="btn" href="/src/synax.ebnf" target="_blank">📜 synax.ebnf</a>
-          <a class="btn" href="/src/LANGUAGE_SPEC.md" target="_blank">📖 LANGUAGE_SPEC.md</a>
-          <button class="btn" onclick="loadCode('/src/synax.ebnf')">🔍 Grameri İncele</button>
-        </div>
-      </div>
-    </div>
-
-    <h2 style="margin-bottom: 1rem;">📊 Doğrulanmış Sıcak-Önbellek Benchmark Özeti (N = 4,000,000 float32 • Apple M1)</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Çekirdek (.sx)</th>
-          <th>Güvenlik Politikası</th>
-          <th>Skaler -O1 (ms)</th>
-          <th>clang -O3 (ms)</th>
-          <th>SYNAX Kazanan</th>
-          <th>Medyan ± IQR (ms)</th>
-          <th>Bant Genişliği</th>
-          <th>vs clang -O3 / Sapma</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>kapili_aktivasyon.sx</code></td>
-          <td><code>preserve</code></td>
-          <td>7.495 ms</td>
-          <td>6.911 ms</td>
-          <td><strong>v4_gcd_multicore_neon</strong></td>
-          <td><strong>1.010 ± 0.048 ms</strong></td>
-          <td>47.5 GB/s</td>
-          <td style="color:var(--green);"><strong>6.84x (Diff: 0.0)</strong></td>
-        </tr>
-        <tr>
-          <td><code>normalized_difference.sx</code></td>
-          <td><code>reject + clamp</code></td>
-          <td>6.181 ms</td>
-          <td>1.481 ms</td>
-          <td><strong>v2_neon_simd</strong></td>
-          <td><strong>0.995 ± 0.068 ms</strong></td>
-          <td>48.2 GB/s</td>
-          <td style="color:var(--green);"><strong>1.49x (Diff: 0.0)</strong></td>
-        </tr>
-        <tr>
-          <td><code>biyomedikal_kardiyo.sx</code></td>
-          <td><code>heal_inputs</code></td>
-          <td>6.467 ms</td>
-          <td>1.327 ms</td>
-          <td><strong>v5_llvm_ssa_ir_o3</strong></td>
-          <td><strong>1.324 ± 0.243 ms</strong></td>
-          <td>36.2 GB/s</td>
-          <td style="color:var(--green);"><strong>1.00x (Diff: 0.0)</strong></td>
-        </tr>
-        <tr>
-          <td><code>hemodynamic_cpp.sx</code></td>
-          <td><code>heal_inputs</code></td>
-          <td>5.476 ms</td>
-          <td>1.106 ms</td>
-          <td><strong>v0_clang_o3_scalar</strong></td>
-          <td><strong>1.106 ± 0.099 ms</strong></td>
-          <td>43.4 GB/s</td>
-          <td style="color:var(--green);"><strong>1.00x (Diff: 0.0)</strong></td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h2 style="margin-bottom: 0.75rem;">🔍 Canlı Kaynak Kodu İnceleyici (<span id="code-title">/src/synaxc.py</span>)</h2>
-    <pre id="code-viewer">Yükleniyor...</pre>
-  </div>
-
-  <script>
-    async function loadCode(path) {
-      document.getElementById('code-title').textContent = path;
-      const viewer = document.getElementById('code-viewer');
-      viewer.textContent = 'Yükleniyor: ' + path + ' ...';
-      try {
-        const res = await fetch(path);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        viewer.textContent = await res.text();
-      } catch (e) {
-        viewer.textContent = 'Dosya yüklenemedi (' + e.message + '). GitHub üzerinden inceleyebilirsiniz: https://github.com/ofaemd-creator/synax';
-      }
-    }
-    loadCode('/src/synaxc.py');
-  </script>
-  <script src="synax_beacon.js" defer></script>
+  <footer>
+    SYNAX Open-Source Project · Apache-2.0 · <a href="https://github.com/ofaemd-creator/synax" target="_blank" rel="noopener" style="color:var(--accent);">github.com/ofaemd-creator/synax</a>
+  </footer>
 </body>
 </html>

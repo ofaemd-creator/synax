@@ -1328,6 +1328,39 @@ if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
         $next_daily = array_slice($next_daily, -5000, null, true);
     }
 
+    $ua_str = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    $is_mobile_ua = (bool)preg_match('/(Mobile|Android|iPhone|iPad|iPod)/i', $ua_str);
+    $device_kind = $is_mobile_ua ? 'Mobil' : 'Masaüstü';
+    $site_host = strtolower(trim((string)($data['site'] ?? ($_SERVER['HTTP_HOST'] ?? 'chat.synaxcode.com'))));
+    $site_host = preg_replace('/[^a-z0-9.\-]/', '', $site_host) ?: 'chat.synaxcode.com';
+    $hour_key = gmdate('H');
+
+    $prev_hourly = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['hourly'] ?? null)) ? $v_store['hourly'] : [];
+    $prev_sites = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['sites'] ?? null)) ? $v_store['sites'] : [];
+    $prev_devices = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['devices'] ?? null)) ? $v_store['devices'] : ['Masaüstü' => 0, 'Mobil' => 0];
+    $prev_hits = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['total_hits_today'] ?? 0) : 0;
+    $prev_chats = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['chat_requests_today'] ?? 0) : 0;
+    $prev_recent = (($v_store['date'] ?? '') === $today_utc && is_array($v_store['recent'] ?? null)) ? $v_store['recent'] : [];
+
+    $is_new_visit_ping = !isset($prev_active[$v_hash]);
+    if ($action === 'visitor_heartbeat') {
+        $prev_hits++;
+        $prev_hourly[$hour_key] = intval($prev_hourly[$hour_key] ?? 0) + 1;
+        $prev_sites[$site_host] = intval($prev_sites[$site_host] ?? 0) + 1;
+        if ($is_new_visit_ping) {
+            $prev_devices[$device_kind] = intval($prev_devices[$device_kind] ?? 0) + 1;
+            array_unshift($prev_recent, [
+                'ts' => gmdate('H:i:s') . ' UTC',
+                'visitor' => 'Z-' . strtoupper(substr($v_hash, 0, 6)),
+                'site' => $site_host,
+                'device' => $device_kind,
+                'type' => 'Ziyaret',
+                'detail' => 'Aktif oturum',
+            ]);
+            $prev_recent = array_slice($prev_recent, 0, 30);
+        }
+    }
+
     $online_now = max(1, count($next_active));
     $today_unique = max($online_now, count($next_daily));
     $prev_peak = (($v_store['date'] ?? '') === $today_utc) ? intval($v_store['peak_today'] ?? 0) : 0;
@@ -1338,6 +1371,12 @@ if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
         'active' => $next_active,
         'daily_hashes' => $next_daily,
         'peak_today' => $peak_today,
+        'total_hits_today' => $prev_hits,
+        'chat_requests_today' => $prev_chats,
+        'hourly' => $prev_hourly,
+        'sites' => $prev_sites,
+        'devices' => $prev_devices,
+        'recent' => $prev_recent,
         'updated_utc' => gmdate('Y-m-d H:i:s') . ' UTC',
     ];
     synax_write_guarded($visitors_file, $new_store);
@@ -1350,6 +1389,66 @@ if ($action === 'visitor_heartbeat' || $action === 'visitor_stats') {
         'window_sec' => $ttl_sec,
         'updated_utc' => $new_store['updated_utc'],
     ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// ============================================================================
+// 1C. FOUNDER REAL-TIME VISITOR & INFRASTRUCTURE ANALYTICS DASHBOARD
+// ============================================================================
+if ($action === 'founder_analytics') {
+    if (!$is_sovereign_founder) {
+        http_response_code(403);
+        echo json_encode(['error' => 'FORBIDDEN_FOUNDER_ONLY'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $visitors_file = __DIR__ . '/.synax_visitors.php';
+    $v_store = synax_read_guarded($visitors_file);
+    $now_ts = time();
+    $today_utc = gmdate('Y-m-d');
+    $active_map = is_array($v_store['active'] ?? null) ? $v_store['active'] : [];
+    $online_now = 0;
+    foreach ($active_map as $ts) {
+        if (($now_ts - intval($ts)) <= 300) $online_now++;
+    }
+    $same_day = (($v_store['date'] ?? '') === $today_utc);
+    $hourly = [];
+    for ($h = 0; $h < 24; $h++) {
+        $hk = str_pad((string)$h, 2, '0', STR_PAD_LEFT);
+        $hourly[$hk] = $same_day ? intval($v_store['hourly'][$hk] ?? 0) : 0;
+    }
+    $cb_state = synax_read_guarded(__DIR__ . '/.synax_circuit_state.php');
+    $cache_state = synax_read_guarded(__DIR__ . '/.synax_response_cache.php');
+    $gw_health = null;
+    if ($server_self_hosted_url !== '') {
+        $hz_url = preg_replace('#/v1/chat/completions$#', '/healthz', rtrim($server_self_hosted_url, '/'));
+        $ch = curl_init($hz_url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 3]);
+        $hz_raw = curl_exec($ch);
+        $hz_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($hz_code === 200 && $hz_raw) $gw_health = json_decode($hz_raw, true);
+    }
+    echo json_encode([
+        'status' => 'OK',
+        'date_utc' => $today_utc,
+        'updated_utc' => gmdate('Y-m-d H:i:s') . ' UTC',
+        'online_now' => max(1, $online_now),
+        'today_unique' => $same_day ? max($online_now, count($v_store['daily_hashes'] ?? [])) : max(1, $online_now),
+        'peak_today' => $same_day ? max($online_now, intval($v_store['peak_today'] ?? 0)) : max(1, $online_now),
+        'total_hits_today' => $same_day ? intval($v_store['total_hits_today'] ?? 0) : 0,
+        'chat_requests_today' => $same_day ? intval($v_store['chat_requests_today'] ?? 0) : 0,
+        'hourly' => $hourly,
+        'sites' => $same_day && is_array($v_store['sites'] ?? null) ? $v_store['sites'] : [],
+        'devices' => $same_day && is_array($v_store['devices'] ?? null) ? $v_store['devices'] : ['Masaüstü' => 0, 'Mobil' => 0],
+        'recent' => $same_day && is_array($v_store['recent'] ?? null) ? $v_store['recent'] : [],
+        'cache' => [
+            'entries' => count($cache_state['items'] ?? []),
+            'hits' => intval($cache_state['hits'] ?? 0),
+            'misses' => intval($cache_state['misses'] ?? 0),
+        ],
+        'circuit_breakers' => $cb_state['tiers'] ?? [],
+        'sovereign_gateway' => $gw_health,
+    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     exit;
 }
 

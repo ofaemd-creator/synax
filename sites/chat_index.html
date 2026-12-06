@@ -238,19 +238,61 @@
     }
     .sx-android-stage {
       position: relative;
-      width: 156px;
-      height: 156px;
+      width: 184px;
+      height: 184px;
       border-radius: 30px;
-      background: radial-gradient(circle at 50% 34%, var(--soft) 0%, var(--paper) 74%);
-      border: 1.5px solid #CFE1E5;
-      box-shadow: 0 16px 40px rgba(24, 50, 61, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      background: radial-gradient(circle at 50% 34%, var(--soft) 0%, var(--paper) 78%);
+      border: 1.5px solid #C6DCE1;
+      box-shadow: 0 18px 44px rgba(24, 50, 61, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.92);
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
       cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
       flex-shrink: 0;
     }
+    .sx-android-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      animation: sxAndroidFloat 4.8s ease-in-out infinite;
+    }
+    .sx-android-badge-pill {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 35, 43, 0.90);
+      backdrop-filter: blur(8px);
+      color: #8EE2DB;
+      border: 1px solid rgba(142, 226, 219, 0.45);
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sx-android-wave-overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(16, 35, 43, 0.82);
+      border-radius: 999px;
+      padding: 4px 7px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    [data-avatar-state="speaking"] .sx-android-wave-overlay,
+    [data-avatar-state="thinking"] .sx-android-wave-overlay,
+    [data-avatar-state="listening"] .sx-android-wave-overlay { opacity: 1; }
     .sx-android-stage:hover {
       transform: translateY(-2px);
       border-color: var(--accent);
@@ -288,8 +330,8 @@
       overflow-x: hidden;
     }
     @media (max-width: 768px) {
-      .sx-android-stage { width: 96px !important; height: 96px !important; border-radius: 22px !important; }
-      .sx-android-stage svg { width: 86px !important; height: 90px !important; }
+      .sx-android-stage { width: 118px !important; height: 118px !important; border-radius: 24px !important; }
+      .sx-android-badge-pill { font-size: 9.5px; padding: 2px 8px; bottom: 5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .sx-android-head, .sx-android-eyes, .sx-android-ring, .sx-voice-bars rect { animation: none !important; }
@@ -456,8 +498,11 @@
 
         <!-- Founder-Only Compact Control Group -->
         <div id="founderOnlyControls" class="hidden items-center gap-1.5 shrink-0 flex-nowrap ml-1">
-          <button onclick="openCortexModal('tabOverview')" class="h-8 px-2.5 rounded-[8px] bg-[var(--soft)] border border-[var(--accent)]/30 sx-accent text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Korteks, Bellek &amp; API">
-            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"></span>
+          <button onclick="openCortexModal('tabAnalytics')" class="h-8 px-2.5 rounded-[8px] bg-[var(--soft)] border border-[var(--accent)]/35 sx-accent text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Canlı Ziyaretçi &amp; Trafik Dashboard">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#24978a] shrink-0"></span>
+            <span>Trafik</span>
+          </button>
+          <button onclick="openCortexModal('tabOverview')" class="sx-btn-outline h-8 px-2.5 rounded-[8px] text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition" title="Korteks, Bellek &amp; API">
             <span>Korteks</span>
             <span id="topCortexCounter" class="hidden 2xl:inline font-mono text-[10px]">Aktif</span>
           </button>
@@ -542,65 +587,22 @@
         <!-- Calm Prototype-Faithful Welcome View + Living SYNAX Robot-Android Avatar -->
         <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
-            <!-- Bespoke SYNAX AI Robot-Android Avatar Stage -->
+            <!-- Photorealistic 3D SYNAX AI Android Avatar Stage (184x184px) -->
             <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX AI Android — Tıklayın ve konuşun">
-              <svg id="synaxAvatarSvg" viewBox="0 0 120 128" class="w-[140px] h-[146px]" aria-label="SYNAX AI Robot-Android Avatar">
-                <defs>
-                  <linearGradient id="sxShellGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#FFFFFF"/>
-                    <stop offset="100%" stop-color="#D6E6EB"/>
-                  </linearGradient>
-                  <linearGradient id="sxVisorGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#18323D"/>
-                    <stop offset="100%" stop-color="#0B1B24"/>
-                  </linearGradient>
-                  <linearGradient id="sxGlowGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#8EE2DB"/>
-                    <stop offset="100%" stop-color="#087F83"/>
-                  </linearGradient>
-                </defs>
-                <!-- Subtle Neural Telemetry Halo Ring -->
-                <circle class="sx-android-ring" cx="60" cy="58" r="53" fill="none" stroke="url(#sxGlowGrad)" stroke-width="1.7" stroke-dasharray="7 6"/>
-                <!-- Articulated Android Shoulders / Neck -->
-                <path d="M25 110 C28 90 42 83 60 83 C78 83 92 90 95 110 Z" fill="url(#sxShellGrad)" stroke="#BFD5DC" stroke-width="1.5"/>
-                <rect x="51" y="75" width="18" height="10" rx="4" fill="#18323D"/>
-                <!-- Engraved SYNAX AI Chest Emblem Pill -->
-                <rect x="33" y="92" width="54" height="16" rx="8" fill="#18323D"/>
-                <circle class="sx-android-core" cx="41" cy="100" r="2.6" fill="#8EE2DB"/>
-                <text x="63" y="103" text-anchor="middle" fill="#8EE2DB" font-family="Manrope, sans-serif" font-size="8.2" font-weight="800" letter-spacing="0.7">SYNAX AI</text>
-                <!-- Floating Android Head Assembly -->
-                <g class="sx-android-head">
-                  <!-- Antenna / Neural Sensor -->
-                  <line x1="60" y1="13" x2="60" y2="21" stroke="#087F83" stroke-width="2.2" stroke-linecap="round"/>
-                  <circle class="sx-android-core" cx="60" cy="11.5" r="3.4" fill="#8EE2DB" stroke="#087F83" stroke-width="1.4"/>
-                  <!-- Acoustic Ear Nodes -->
-                  <rect x="19" y="43" width="7.5" height="20" rx="3.7" fill="#18323D"/>
-                  <rect x="93.5" y="43" width="7.5" height="20" rx="3.7" fill="#18323D"/>
-                  <rect x="21" y="48" width="2.5" height="10" rx="1.2" fill="#8EE2DB"/>
-                  <rect x="96.5" y="48" width="2.5" height="10" rx="1.2" fill="#8EE2DB"/>
-                  <!-- Sculpted Ceramic Head Shell -->
-                  <rect x="25" y="21" width="70" height="56" rx="23" fill="url(#sxShellGrad)" stroke="#BFD5DC" stroke-width="1.7"/>
-                  <!-- Deep Glass Visor -->
-                  <rect x="32.5" y="32" width="55" height="34" rx="14" fill="url(#sxVisorGrad)"/>
-                  <path d="M39 35.8 H81" stroke="#8EE2DB" stroke-opacity="0.25" stroke-width="1.6" stroke-linecap="round"/>
-                  <!-- Expressive Luminous Eyes (Track Mouse + Blink) -->
-                  <g class="sx-android-eyes" id="synaxHeroEyes">
-                    <rect x="43" y="43.5" width="10.2" height="11.2" rx="5.1" fill="#8EE2DB"/>
-                    <rect x="66.8" y="43.5" width="10.2" height="11.2" rx="5.1" fill="#8EE2DB"/>
-                    <circle cx="46.4" cy="46.8" r="1.8" fill="#FFFFFF"/>
-                    <circle cx="70.2" cy="46.8" r="1.8" fill="#FFFFFF"/>
-                  </g>
-                  <!-- Subtle Smile / Live Voice Equalizer inside Visor -->
-                  <path d="M53.5 60.5 Q60 64.5 66.5 60.5" fill="none" stroke="#8EE2DB" stroke-width="1.7" stroke-linecap="round" opacity="0.72"/>
-                  <g class="sx-voice-bars" fill="#8EE2DB">
-                    <rect x="46" y="56" width="3" height="8.5" rx="1.5"/>
-                    <rect x="52" y="54" width="3" height="10.5" rx="1.5"/>
-                    <rect x="58.5" y="52" width="3" height="12.5" rx="1.5"/>
-                    <rect x="65" y="54" width="3" height="10.5" rx="1.5"/>
-                    <rect x="71" y="56" width="3" height="8.5" rx="1.5"/>
-                  </g>
-                </g>
-              </svg>
+              <img src="synax_avatar_3d.png" alt="SYNAX AI 3D Android Avatar" class="sx-android-photo" />
+              <span class="sx-android-wave-overlay" aria-hidden="true">
+                <svg viewBox="0 0 28 14" class="w-6 h-3 sx-voice-bars" style="opacity:1" fill="#8EE2DB">
+                  <rect x="1" y="4" width="3" height="6" rx="1.5"/>
+                  <rect x="7" y="2" width="3" height="10" rx="1.5"/>
+                  <rect x="13" y="1" width="3" height="12" rx="1.5"/>
+                  <rect x="19" y="2" width="3" height="10" rx="1.5"/>
+                  <rect x="25" y="4" width="3" height="6" rx="1.5"/>
+                </svg>
+              </span>
+              <span class="sx-android-badge-pill">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#8EE2DB]"></span>
+                <span>SYNAX AI</span>
+              </span>
             </button>
 
             <div class="space-y-2.5 min-w-0 flex-1">
@@ -669,23 +671,8 @@
         <!-- Docked Live SYNAX Android Companion Bar (Visible During Active Chat) -->
         <div id="synaxLiveCompanionBar" data-avatar-state="idle" class="hidden mb-5 px-3.5 py-2 rounded-[14px] sx-paper items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <button type="button" onclick="handleAvatarTap()" class="w-9 h-9 rounded-[10px] bg-[#18323D] flex items-center justify-center shrink-0 overflow-hidden" title="SYNAX Android Asistan">
-              <svg viewBox="0 0 120 120" class="w-8 h-8">
-                <circle class="sx-android-ring" cx="60" cy="60" r="52" fill="none" stroke="#8EE2DB" stroke-width="2.5" stroke-dasharray="10 8"/>
-                <rect x="24" y="24" width="72" height="60" rx="22" fill="#EBF3F5"/>
-                <rect x="32" y="36" width="56" height="34" rx="13" fill="#18323D"/>
-                <g class="sx-android-eyes">
-                  <rect x="43" y="47" width="10" height="11" rx="5" fill="#8EE2DB"/>
-                  <rect x="67" y="47" width="10" height="11" rx="5" fill="#8EE2DB"/>
-                </g>
-                <g class="sx-voice-bars" fill="#8EE2DB">
-                  <rect x="46" y="58" width="3" height="8" rx="1.5"/>
-                  <rect x="52" y="56" width="3" height="10" rx="1.5"/>
-                  <rect x="58.5" y="54" width="3" height="12" rx="1.5"/>
-                  <rect x="65" y="56" width="3" height="10" rx="1.5"/>
-                  <rect x="71" y="58" width="3" height="8" rx="1.5"/>
-                </g>
-              </svg>
+            <button type="button" onclick="handleAvatarTap()" class="w-10 h-10 rounded-[11px] bg-[#18323D] border border-[var(--line)] flex items-center justify-center shrink-0 overflow-hidden" title="SYNAX AI Android">
+              <img src="synax_avatar_3d.png" alt="SYNAX AI" class="w-full h-full object-cover" />
             </button>
             <div class="min-w-0">
               <div class="text-[12.5px] font-semibold sx-ink leading-tight">SYNAX AI</div>
@@ -992,15 +979,65 @@
         </div>
       </div>
 
-      <!-- 6-Tab Navigation Bar -->
+      <!-- 8-Tab Navigation Bar -->
       <div class="flex items-center gap-1.5 border-b border-slate-800 pb-2 overflow-x-auto text-xs font-bold">
-        <button onclick="switchCortexTab('tabOverview')" id="btnTabOverview" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 transition shrink-0">🌐 1. Öz-Beslenme</button>
+        <button onclick="switchCortexTab('tabAnalytics')" id="btnTabAnalytics" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 transition shrink-0">Canlı Trafik</button>
+        <button onclick="switchCortexTab('tabOverview')" id="btnTabOverview" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white transition shrink-0">1. Öz-Beslenme</button>
         <button onclick="switchCortexTab('tabPersonalize')" id="btnTabPersonalize" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white transition shrink-0">🎛️ 2. Kişiselleştir</button>
         <button onclick="switchCortexTab('tabMemory')" id="btnTabMemory" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white transition shrink-0">🧠 3. Bellek</button>
         <button onclick="switchCortexTab('tabSkills')" id="btnTabSkills" class="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-300 hover:text-white transition shrink-0">📈 4. Beceri</button>
         <button onclick="switchCortexTab('tabProviders')" id="btnTabProviders" class="px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 hover:text-white transition shrink-0">⚡ 5. Sağlayıcılar</button>
         <button onclick="switchCortexTab('tabCommercial')" id="btnTabCommercial" class="px-3 py-1.5 rounded-xl bg-slate-900 text-cyan-300 hover:text-white transition shrink-0">💳 6. Core LLM &amp; Kredi</button>
         <button onclick="switchCortexTab('tabDemoInvites')" id="btnTabDemoInvites" class="px-3 py-1.5 rounded-xl bg-slate-900 text-emerald-300 hover:text-white transition shrink-0">🎟️ 7. Demo &amp; Davet Linkleri</button>
+      </div>
+
+      <!-- TAB 0: FOUNDER REAL-TIME VISITOR & INFRASTRUCTURE ANALYTICS DASHBOARD -->
+      <div id="cortexTabAnalytics" class="hidden space-y-4 text-xs">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <div class="font-display font-bold text-sm sx-ink">Gerçek Zamanlı Ziyaretçi &amp; Sistem İstatistikleri</div>
+            <div id="faUpdatedAt" class="text-[11px] sx-muted">Canlı veri yükleniyor…</div>
+          </div>
+          <button type="button" onclick="loadFounderAnalytics()" class="sx-btn-outline px-3 py-1.5 rounded-[8px] text-[11px] font-semibold">Yenile</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
+            <div class="text-[11px] sx-muted">Şu An Çevrimiçi</div>
+            <div id="faOnlineNow" class="font-display text-2xl font-bold sx-accent mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
+            <div class="text-[11px] sx-muted">Bugünkü Tekil Ziyaretçi</div>
+            <div id="faTodayUnique" class="font-display text-2xl font-bold sx-ink mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
+            <div class="text-[11px] sx-muted">Bugünkü Zirve / İstek</div>
+            <div id="faPeakHits" class="font-display text-xl font-bold sx-ink mt-0.5">—</div>
+          </div>
+          <div class="p-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg)]">
+            <div class="text-[11px] sx-muted">Önbellek / VPS</div>
+            <div id="faInfraState" class="font-mono text-[12px] font-bold sx-accent mt-1.5">—</div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold sx-ink">24 Saatlik Trafik Dağılımı (UTC)</span>
+            <span id="faDeviceSplit" class="text-[11px] sx-muted">Masaüstü: — · Mobil: —</span>
+          </div>
+          <div id="faHourlyChart" class="h-24 flex items-end gap-1 pt-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+            <div class="font-semibold sx-ink">Alan Adı Dağılımı</div>
+            <div id="faSitesList" class="space-y-1.5 text-[11px]"></div>
+          </div>
+          <div class="p-3.5 rounded-[12px] border border-[var(--line)] bg-[var(--bg)] space-y-2">
+            <div class="font-semibold sx-ink">Son Canlı Hareketler</div>
+            <div id="faRecentFeed" class="space-y-1.5 max-h-40 overflow-y-auto text-[11px] font-mono"></div>
+          </div>
+        </div>
       </div>
 
       <!-- TAB 1: 7/24 OTONOM ÖZ-BESLENME & SADAKAT -->
@@ -1474,22 +1511,77 @@
       m.classList.remove('flex');
     }
 
-    function openCortexModal(defaultTab = 'tabOverview') {
+    let _founderAnalyticsTimer = null;
+    async function loadFounderAnalytics() {
+      if (!founderToken) return;
+      try {
+        const res = await fetch('api.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'founder_analytics' })
+        });
+        if (!res.ok) return;
+        const d = await res.json();
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('faUpdatedAt', `Son güncelleme: ${d.updated_utc || 'şimdi'} · Otomatik 10 sn yenileme`);
+        setTxt('faOnlineNow', String(d.online_now ?? 1));
+        setTxt('faTodayUnique', String(d.today_unique ?? 1));
+        setTxt('faPeakHits', `${d.peak_today ?? 1} zirve · ${d.total_hits_today ?? 0} istek`);
+        const gwOk = d.sovereign_gateway && d.sovereign_gateway.status === 'ok';
+        const cHits = d.cache ? `${d.cache.hits} isabet` : '0';
+        setTxt('faInfraState', `VPS: ${gwOk ? 'AKTİF' : 'BEKLEME'} · Cache: ${cHits}`);
+        const dev = d.devices || {};
+        setTxt('faDeviceSplit', `Masaüstü: ${dev['Masaüstü'] || 0} · Mobil: ${dev['Mobil'] || 0}`);
+
+        const chart = document.getElementById('faHourlyChart');
+        if (chart && d.hourly) {
+          const vals = Object.entries(d.hourly);
+          const maxV = Math.max(1, ...vals.map(([, v]) => v));
+          chart.innerHTML = vals.map(([h, v]) => {
+            const pct = Math.max(6, Math.round((v / maxV) * 100));
+            return `<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end" title="${h}:00 UTC — ${v} istek"><div style="height:${pct}%;background:${v > 0 ? 'var(--accent)' : 'var(--line)'};" class="w-full rounded-t-[4px] transition-all"></div><span class="text-[8px] sx-muted font-mono">${Number(h) % 4 === 0 ? h : ''}</span></div>`;
+          }).join('');
+        }
+        const sitesEl = document.getElementById('faSitesList');
+        if (sitesEl) {
+          const entries = Object.entries(d.sites || {}).sort((a, b) => b[1] - a[1]);
+          sitesEl.innerHTML = entries.length
+            ? entries.map(([s, c]) => `<div class="flex items-center justify-between py-1 border-b border-[var(--line)]"><span class="font-medium sx-ink truncate">${escapeHtml(s)}</span><span class="font-mono sx-accent font-semibold">${c}</span></div>`).join('')
+            : '<div class="sx-muted">Henüz alan adı kaydı yok.</div>';
+        }
+        const feedEl = document.getElementById('faRecentFeed');
+        if (feedEl) {
+          const rec = d.recent || [];
+          feedEl.innerHTML = rec.length
+            ? rec.slice(0, 15).map(ev => `<div class="flex items-center justify-between gap-2 py-1 border-b border-[var(--line)]"><span class="sx-ink truncate">${escapeHtml(ev.visitor)} · ${escapeHtml(ev.site)} (${escapeHtml(ev.device)})</span><span class="sx-muted shrink-0">${escapeHtml(ev.ts)}</span></div>`).join('')
+            : '<div class="sx-muted">Canlı hareket bekleniyor…</div>';
+        }
+      } catch (_) {}
+    }
+
+    function openCortexModal(defaultTab = 'tabAnalytics') {
       if (!founderToken) { openFounderLogin(); return; }
       const m = document.getElementById('cortexModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
       switchCortexTab(defaultTab);
       refreshAutonomousCortex(false);
+      clearInterval(_founderAnalyticsTimer);
+      _founderAnalyticsTimer = setInterval(() => {
+        if (!m.classList.contains('hidden')) loadFounderAnalytics();
+      }, 10000);
     }
     function closeCortexModal() {
       const m = document.getElementById('cortexModal');
       m.classList.add('hidden');
       m.classList.remove('flex');
+      clearInterval(_founderAnalyticsTimer);
     }
 
     function switchCortexTab(tabKey) {
       const tabs = {
+        tabAnalytics: ['cortexTabAnalytics', 'btnTabAnalytics'],
         tabOverview: ['cortexTabOverview', 'btnTabOverview'],
         tabPersonalize: ['cortexTabPersonalize', 'btnTabPersonalize'],
         tabMemory: ['cortexTabMemory', 'btnTabMemory'],
@@ -1498,6 +1590,7 @@
         tabCommercial: ['cortexTabCommercial', 'btnTabCommercial'],
         tabDemoInvites: ['cortexTabDemoInvites', 'btnTabDemoInvites']
       };
+      if (tabKey === 'tabAnalytics') loadFounderAnalytics();
       if (tabKey === 'tabCommercial') loadCommercialDashboard();
       if (tabKey === 'tabDemoInvites') loadDemoInvitesList();
       Object.keys(tabs).forEach(k => {
