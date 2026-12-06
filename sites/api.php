@@ -1875,7 +1875,7 @@ if (!$enable_web_rag || $is_greeting) {
 
 $stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver','var','mı','mi','mu','mü','bu','şu','o','ne','kim','kimdir','araştır','araştırır','mısın','misin','bul','bulur','incele','tara','sosyal','medya','hesap','hesabı','hesapları','hesabını','hesaplarını','profil','profili','profilleri','profilini','profillerini','internette','webde','herkese','kamuya','açık','kisisi','kişisi','kişi','haberleri','haberlerini','akademik','kayıtları','kayıtlarını','yayınları','yayınlarını','çalışmaları','çalışmalarını','son'];
 $clean_prompt_for_search = preg_replace('/[\'’](nın|nin|nun|nün|ın|in|un|ün|dan|den|tan|ten|da|de|ta|te|ya|ye|yı|yi|yu|yü|a|e|ı|i|u|ü)\b/iu', '', $prompt);
-preg_match_all('/[\p{L}\p{N}\.\-]+/u', $clean_prompt_for_search, $m_words);
+preg_match_all('/[\p{L}\p{N}\-]+/u', $clean_prompt_for_search, $m_words);
 $core_words = [];
 foreach (($m_words[0] ?? []) as $w) {
     if (mb_strlen($w, 'UTF-8') > 1 && !in_array(mb_strtolower($w, 'UTF-8'), $stop_words, true)) {
