@@ -3433,6 +3433,7 @@ $can_use_cache = !$want_sse_stream
     && !$enable_web_rag
     && empty($client_messages)
     && !$is_greeting
+    && empty($is_humor_or_wit)
     && $user_context_prompt === ''
     && mb_strlen($prompt, 'UTF-8') >= 12
     && mb_strlen($prompt, 'UTF-8') <= 600;
@@ -3511,6 +3512,11 @@ if ($vision_image_url !== '') {
         $self_route[0]['stream_timeout'] = 110;
         $self_route[0]['low_speed_time'] = 75;
     }
+}
+
+// For Turkish humor/creative wit, prioritize Llama-3.3-70B first for sharper idiomatic timing
+if (!empty($is_humor_or_wit) && $active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+    array_unshift($race_wave_1, ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.3-70b-versatile', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => 1500]);
 }
 
 $race_wave_1_healthy = synax_circuit_filter_routes($race_wave_1, $synax_circuit_file);
