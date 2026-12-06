@@ -3415,12 +3415,32 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
     ]];
 }
 
-// If a Multimodal Vision image is attached, route strictly to Vision-capable models (Groq Llama-4 Scout Vision -> SYNAX Core 2.0 Native Vision)
+// If a Multimodal Vision image is attached, route strictly to Vision-capable models (Groq Llama-4 Vision -> OpenRouter Gemma-4 Vision -> SYNAX Core 2.0 Native Vision)
 if ($vision_image_url !== '') {
+    // Keep vision payload clean & compatible across all OpenAI-compatible vision endpoints
+    $llm_messages = [
+        [
+            'role' => 'user',
+            'content' => [
+                ['type' => 'text', 'text' => "Sen SYNAX-Core 2.0 görsel analiz uzmanısın. Görseli dikkatle incele ve kullanıcının dilinde net, doğru cevap ver.\n\n" . $last_user_payload],
+                ['type' => 'image_url', 'image_url' => ['url' => $vision_image_url]],
+            ],
+        ],
+    ];
     $race_wave_1 = [];
     $race_wave_2 = [];
     if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 35, 'stream_timeout' => 75, 'max_tokens' => 2048];
+        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2048];
+        $race_wave_1[] = ['tier' => 'Groq Vision Maverick', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-maverick-17b-128e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2048];
+    }
+    if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
+        $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
+        $race_wave_2[] = ['tier' => 'OpenRouter Vision', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 35, 'stream_timeout' => 75, 'max_tokens' => 2048];
+    }
+    if (!empty($self_route)) {
+        $self_route[0]['timeout'] = 80;
+        $self_route[0]['stream_timeout'] = 110;
+        $self_route[0]['low_speed_time'] = 75;
     }
 }
 
