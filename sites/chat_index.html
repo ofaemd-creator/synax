@@ -654,10 +654,9 @@
         <!-- Calm Prototype-Faithful Welcome View + Living SYNAX Robot-Android Avatar -->
         <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
-            <!-- Living Photorealistic 3D SYNAX AI Android Avatar Stage (236x236px + 3D Tilt + Breathing + Visor Sweep) -->
-            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX AI Android — Canlı Asistan">
-              <img src="synax_avatar_3d.png" alt="SYNAX AI 3D Android Avatar" class="sx-android-photo" />
-              <span class="sx-android-sweep" aria-hidden="true"></span>
+            <!-- Living 60 FPS Interactive 3D Canvas SYNAX AI Android Avatar (Real 3D Turn, Blinking Eyes, Mouse Tracking) -->
+            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX AI 3D Android — Hareketlerinizi takip eder, tıklayın">
+              <canvas id="synax3dAvatarCanvas" width="472" height="472" class="w-full h-full block"></canvas>
               <span class="sx-android-orbit" aria-hidden="true"></span>
               <span class="sx-android-wave-overlay" aria-hidden="true">
                 <svg viewBox="0 0 28 14" class="w-7 h-3.5 sx-voice-bars" style="opacity:1" fill="#8EE2DB">
@@ -4274,14 +4273,29 @@
       if (notify) showToast(m === 'simple' ? 'Basit görünüm etkinleştirildi' : 'Gelişmiş çalışma araçları açıldı');
     }
 
-    /* ==================== SYNAX ROBOT-ANDROID AVATAR ENGINE ==================== */
+    /* ==================== SYNAX 60 FPS INTERACTIVE 3D ROBOT-ANDROID ENGINE ==================== */
     let _avatarTypingTimer = null;
+    const _sxAvatar = {
+      state: 'idle',
+      targetYaw: 0,
+      targetPitch: 0,
+      yaw: 0,
+      pitch: 0,
+      blink: 0,        // 0 = open, 1 = closed
+      nextBlinkAt: 0,
+      happyUntil: 0,
+      lastMouseAt: 0,
+      hovering: false,
+      running: false
+    };
+
     function setSynaxAvatarState(state, statusLabel) {
       const heroStage = document.getElementById('synaxHeroAvatarStage');
       const dockBar = document.getElementById('synaxLiveCompanionBar');
       const heroText = document.getElementById('synaxAvatarStatusText');
       const dockText = document.getElementById('synaxDockStatusText');
       const s = state || 'idle';
+      _sxAvatar.state = s;
       if (heroStage) heroStage.setAttribute('data-avatar-state', s);
       if (dockBar) dockBar.setAttribute('data-avatar-state', s);
       const label = statusLabel || (
@@ -4294,17 +4308,343 @@
     }
 
     function handleAvatarTap() {
+      _sxAvatar.happyUntil = performance.now() + 2000;
       setSynaxAvatarState('speaking', 'Merhaba, sizi dinliyorum');
       const inp = document.getElementById('chatInputBox');
       if (inp) inp.focus();
-      showToast('SYNAX Android hazır — yazabilir veya sesli sorabilirsiniz');
+      showToast('SYNAX AI hazır — yazabilir veya sesli sorabilirsiniz');
       setTimeout(() => {
         if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
-      }, 1800);
+      }, 1900);
+    }
+
+    function _drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function _renderSynax3dFrame(now) {
+      const canvas = document.getElementById('synax3dAvatarCanvas');
+      if (!canvas) return;
+      if (canvas.offsetParent !== null) {
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        const t = now * 0.001;
+        const isDark = document.documentElement.classList.contains('dark');
+
+        // 1. Autonomous gentle left-right look-around when mouse has been idle > 2.4s
+        if (now - _sxAvatar.lastMouseAt > 2400) {
+          if (_sxAvatar.state === 'listening') {
+            _sxAvatar.targetYaw = Math.sin(t * 1.1) * 0.14;
+            _sxAvatar.targetPitch = 0.28; // look attentively toward composer
+          } else if (_sxAvatar.state === 'thinking') {
+            _sxAvatar.targetYaw = Math.sin(t * 2.1) * 0.42;
+            _sxAvatar.targetPitch = -0.15 + Math.cos(t * 1.5) * 0.10;
+          } else {
+            _sxAvatar.targetYaw = Math.sin(t * 0.72) * 0.46 + Math.sin(t * 0.31) * 0.14;
+            _sxAvatar.targetPitch = Math.sin(t * 0.55) * 0.16;
+          }
+        }
+
+        // Smooth spring interpolation for real 3D head turn
+        _sxAvatar.yaw += (_sxAvatar.targetYaw - _sxAvatar.yaw) * 0.11;
+        _sxAvatar.pitch += (_sxAvatar.targetPitch - _sxAvatar.pitch) * 0.11;
+
+        // 2. Natural eye blinking (every 2.4 - 4.6s)
+        if (_sxAvatar.nextBlinkAt === 0) _sxAvatar.nextBlinkAt = now + 1800;
+        let blinkAmt = 0;
+        const sinceBlink = now - _sxAvatar.nextBlinkAt;
+        if (sinceBlink >= 0 && sinceBlink <= 190) {
+          blinkAmt = Math.sin((sinceBlink / 190) * Math.PI);
+        } else if (sinceBlink > 190) {
+          _sxAvatar.nextBlinkAt = now + 2400 + Math.random() * 2400;
+        }
+
+        const yaw = _sxAvatar.yaw;      // approx -1 .. +1
+        const pitch = _sxAvatar.pitch;  // approx -1 .. +1
+        const breathe = Math.sin(t * 2.2) * 5.5;
+        const isHappy = now < _sxAvatar.happyUntil || _sxAvatar.hovering || _sxAvatar.state === 'speaking';
+        const isThinking = _sxAvatar.state === 'thinking';
+        const isSpeaking = _sxAvatar.state === 'speaking';
+
+        // Background studio radial glow
+        const bgGrad = ctx.createRadialGradient(W * 0.5 + yaw * 18, H * 0.38, 22, W * 0.5, H * 0.5, W * 0.62);
+        if (isDark) {
+          bgGrad.addColorStop(0, '#16353D');
+          bgGrad.addColorStop(0.65, '#0D1924');
+          bgGrad.addColorStop(1, '#081018');
+        } else {
+          bgGrad.addColorStop(0, '#DFF3F3');
+          bgGrad.addColorStop(0.58, '#F2F9F9');
+          bgGrad.addColorStop(1, '#E7F2F4');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft studio halo ring behind head
+        ctx.save();
+        ctx.strokeStyle = isThinking ? 'rgba(45, 212, 191, 0.45)' : 'rgba(8, 127, 131, 0.22)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(W * 0.5 + yaw * 10, H * 0.44 + breathe * 0.4, 152 + Math.sin(t * 2.5) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // ==================== LAYER 1: SCULPTED 3D SHOULDERS & CHEST ====================
+        const shX = W * 0.5 + yaw * 10;
+        const shY = 362 + breathe * 0.45 + pitch * 5;
+        ctx.save();
+        // Metallic shoulder armor
+        const shGrad = ctx.createLinearGradient(shX - 150, shY - 30, shX + 150, shY + 95);
+        shGrad.addColorStop(0, '#FFFFFF');
+        shGrad.addColorStop(0.45, '#D7E3E8');
+        shGrad.addColorStop(1, '#9EB2BC');
+        ctx.fillStyle = shGrad;
+        ctx.beginPath();
+        ctx.moveTo(shX - 168, H + 10);
+        ctx.bezierCurveTo(shX - 154, shY - 12, shX - 92, shY - 34, shX, shY - 34);
+        ctx.bezierCurveTo(shX + 92, shY - 34, shX + 154, shY - 12, shX + 168, H + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(24, 50, 61, 0.22)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Brushed dark-titanium chest plate (shifts slightly in 3D with yaw)
+        const plateX = shX - 78 + yaw * 8;
+        const plateY = shY - 10;
+        const plateGrad = ctx.createLinearGradient(plateX, plateY, plateX + 156, plateY + 76);
+        plateGrad.addColorStop(0, '#2B4652');
+        plateGrad.addColorStop(0.5, '#18323D');
+        plateGrad.addColorStop(1, '#0F2029');
+        _drawRoundedRectPath(ctx, plateX, plateY, 156, 74, 20);
+        ctx.fillStyle = plateGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(142, 226, 219, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Luminous engraved SYNAX AI on chest plate
+        ctx.fillStyle = '#8EE2DB';
+        ctx.shadowColor = 'rgba(142, 226, 219, 0.75)';
+        ctx.shadowBlur = 10;
+        ctx.font = '800 22px Manrope, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SYNAX AI', plateX + 78, plateY + 42);
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        // ==================== LAYER 2: ARTICULATED TITANIUM NECK PISTONS ====================
+        const neckX = W * 0.5 + yaw * 14;
+        const neckY = 294 + breathe * 0.65;
+        ctx.save();
+        const nkGrad = ctx.createLinearGradient(neckX - 38, neckY, neckX + 38, neckY);
+        nkGrad.addColorStop(0, '#101F27');
+        nkGrad.addColorStop(0.5, '#334E5B');
+        nkGrad.addColorStop(1, '#0E1B22');
+        _drawRoundedRectPath(ctx, neckX - 34, neckY - 16, 68, 56, 14);
+        ctx.fillStyle = nkGrad;
+        ctx.fill();
+        // Metallic hydraulic pistons
+        ctx.strokeStyle = '#7E9AA6';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(neckX - 24, neckY - 8);
+        ctx.lineTo(neckX - 36 + yaw * 6, neckY + 42);
+        ctx.moveTo(neckX + 24, neckY - 8);
+        ctx.lineTo(neckX + 36 + yaw * 6, neckY + 42);
+        ctx.stroke();
+        ctx.restore();
+
+        // ==================== LAYER 3: 3D ROTATING HEAD ASSEMBLY ====================
+        const headX = W * 0.5 + yaw * 24;
+        const headY = 186 + breathe + pitch * 16;
+        const headTilt = yaw * 0.085; // natural 3D roll when turning left/right
+
+        ctx.save();
+        ctx.translate(headX, headY);
+        ctx.rotate(headTilt);
+
+        // Far ear pod (behind head, foreshortens in 3D!)
+        const drawEar = (side) => {
+          // side = -1 (left), +1 (right)
+          const depthFactor = 1 - side * yaw * 0.38;
+          const ex = side * (104 - Math.abs(yaw) * 10) - yaw * 14;
+          const ey = 6;
+          const ew = Math.max(12, 24 * depthFactor);
+          const eh = 72 * (0.92 + depthFactor * 0.08);
+          ctx.save();
+          _drawRoundedRectPath(ctx, ex - ew / 2, ey - eh / 2, ew, eh, ew * 0.48);
+          ctx.fillStyle = '#18323D';
+          ctx.fill();
+          ctx.strokeStyle = '#627E8A';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // Glowing turquoise acoustic ear ring
+          ctx.strokeStyle = '#8EE2DB';
+          ctx.shadowColor = '#2DD4BF';
+          ctx.shadowBlur = 10;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.ellipse(ex + side * 2, ey, ew * 0.28, eh * 0.28, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        };
+
+        // Draw far ear first (behind head), near ear after head for true 3D occlusion!
+        if (yaw >= 0) drawEar(1); else drawEar(-1);
+
+        // Sculpted metallic pearl-silver head shell (3D lighting shifts with yaw!)
+        const hGrad = ctx.createRadialGradient(-34 - yaw * 32, -52 - pitch * 20, 18, 0, 0, 138);
+        hGrad.addColorStop(0, '#FFFFFF');
+        hGrad.addColorStop(0.52, '#E2ECEF');
+        hGrad.addColorStop(0.84, '#B5C8D0');
+        hGrad.addColorStop(1, '#7D95A0');
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 108, 114, 0, 0, Math.PI * 2);
+        ctx.fillStyle = hGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(24, 50, 61, 0.24)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Top neural crown seam
+        ctx.strokeStyle = 'rgba(24, 50, 61, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(yaw * 10, -2, 106, -Math.PI * 0.78, -Math.PI * 0.22);
+        ctx.stroke();
+
+        // ==================== LAYER 4: CURVED OBSIDIAN GLASS VISOR ====================
+        const vx = yaw * 30;
+        const vy = 4 + pitch * 18;
+        const vw = 166 - Math.abs(yaw) * 16;
+        const vh = 148 - Math.abs(pitch) * 8;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(vx, vy, vw * 0.5, vh * 0.5, 0, 0, Math.PI * 2);
+        const vGrad = ctx.createRadialGradient(vx - 24 - yaw * 14, vy - 38, 10, vx, vy, vw * 0.62);
+        vGrad.addColorStop(0, '#223844');
+        vGrad.addColorStop(0.35, '#0C1820');
+        vGrad.addColorStop(1, '#04090E');
+        ctx.fillStyle = vGrad;
+        ctx.fill();
+        ctx.strokeStyle = '#7994A0';
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+
+        // Clip everything inside obsidian glass visor
+        ctx.clip();
+
+        // Dynamic studio specular glass reflection (shifts smoothly as head turns!)
+        const specGrad = ctx.createLinearGradient(vx - 70, vy - 75, vx + 40, vy + 10);
+        specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+        specGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.06)');
+        specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = specGrad;
+        ctx.beginPath();
+        ctx.ellipse(vx - 18 - yaw * 12, vy - 44 - pitch * 8, vw * 0.42, vh * 0.24, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Thinking mode cyan neural scanner beam
+        if (isThinking) {
+          const scanY = vy - 45 + ((Math.sin(t * 4.5) + 1) * 0.5) * 90;
+          const sGrad = ctx.createLinearGradient(vx - 80, scanY, vx + 80, scanY);
+          sGrad.addColorStop(0, 'rgba(45, 212, 191, 0)');
+          sGrad.addColorStop(0.5, 'rgba(142, 226, 219, 0.55)');
+          sGrad.addColorStop(1, 'rgba(45, 212, 191, 0)');
+          ctx.fillStyle = sGrad;
+          ctx.fillRect(vx - 85, scanY - 3, 170, 6);
+        }
+
+        // ==================== LAYER 5: REAL BLINKING EXPRESSIVE LUMINOUS EYES ====================
+        const eyeBaseX = vx + yaw * 16;
+        const eyeBaseY = vy - 8 + pitch * 14;
+        const eyeSep = 36 - Math.abs(yaw) * 4;
+        const openScale = Math.max(0.06, 1 - blinkAmt);
+
+        ctx.save();
+        ctx.strokeStyle = '#8EE2DB';
+        ctx.fillStyle = '#8EE2DB';
+        ctx.shadowColor = '#2DD4BF';
+        ctx.shadowBlur = 18;
+        ctx.lineCap = 'round';
+
+        [-1, 1].forEach((side) => {
+          const ex = eyeBaseX + side * eyeSep;
+          const ey = eyeBaseY;
+          const perspW = 1 - side * yaw * 0.14;
+
+          if (isHappy && blinkAmt < 0.35) {
+            // Happy glowing arched LED eyes (like user's uploaded reference!)
+            ctx.lineWidth = 10.5 * openScale;
+            ctx.beginPath();
+            ctx.arc(ex, ey + 9, 17 * perspW, Math.PI * 1.14, Math.PI * 1.86);
+            ctx.stroke();
+          } else {
+            // Smooth blinking luminous rounded eyes
+            const ew = 26 * perspW;
+            const eh = Math.max(3.5, (isThinking ? 16 : 26) * openScale);
+            _drawRoundedRectPath(ctx, ex - ew / 2, ey - eh / 2, ew, eh, eh * 0.48);
+            ctx.fill();
+            // Bright white inner eye glint when open
+            if (openScale > 0.5) {
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.arc(ex - ew * 0.18 + yaw * 2, ey - eh * 0.22 + pitch * 2, 3.6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#8EE2DB';
+              ctx.shadowBlur = 18;
+            }
+          }
+        });
+
+        // Lower visor: friendly glowing smile OR live 7-bar audio equalizer when speaking!
+        if (isSpeaking) {
+          for (let i = -3; i <= 3; i++) {
+            const barH = 6 + Math.abs(Math.sin(t * 14 + i * 0.9)) * 22;
+            _drawRoundedRectPath(ctx, eyeBaseX + i * 11 - 3, eyeBaseY + 38 - barH / 2, 6, barH, 3);
+            ctx.fill();
+          }
+        } else {
+          ctx.lineWidth = 5;
+          ctx.globalAlpha = 0.8;
+          ctx.beginPath();
+          ctx.arc(eyeBaseX, eyeBaseY + 28, 16, Math.PI * 0.18, Math.PI * 0.82);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+        ctx.restore(); // end visor clip
+
+        // Warm amber cheek indicator LED (just like user's reference!)
+        ctx.save();
+        ctx.fillStyle = '#FBBF24';
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 8;
+        _drawRoundedRectPath(ctx, vx + 34, vy + 66, 12, 5, 2.5);
+        ctx.fill();
+        ctx.restore();
+
+        // Draw near ear pod in front of head for true 3D depth!
+        if (yaw >= 0) drawEar(-1); else drawEar(1);
+
+        ctx.restore();
+      }
+      requestAnimationFrame(_renderSynax3dFrame);
     }
 
     function initSynaxAvatarTracking() {
-      const eyes = document.getElementById('synaxHeroEyes');
       const inp = document.getElementById('chatInputBox');
       if (inp) {
         inp.addEventListener('input', () => {
@@ -4322,18 +4662,28 @@
       }
       const stage = document.getElementById('synaxHeroAvatarStage');
       if (stage) {
+        stage.addEventListener('mouseenter', () => { _sxAvatar.hovering = true; });
+        stage.addEventListener('mouseleave', () => { _sxAvatar.hovering = false; });
         document.addEventListener('mousemove', (e) => {
           if (stage.offsetParent === null) return;
           const r = stage.getBoundingClientRect();
           const cx = r.left + r.width / 2;
           const cy = r.top + r.height / 2;
-          const ry = Math.max(-10, Math.min(10, (e.clientX - cx) / 48));
-          const rx = Math.max(-8, Math.min(8, -(e.clientY - cy) / 48));
-          stage.style.transform = `perspective(800px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          _sxAvatar.targetYaw = Math.max(-1, Math.min(1, (e.clientX - cx) / 360));
+          _sxAvatar.targetPitch = Math.max(-0.85, Math.min(0.85, (e.clientY - cy) / 320));
+          _sxAvatar.lastMouseAt = performance.now();
+          // Also subtle outer container 3D tilt for extra physical depth
+          const ry = (_sxAvatar.targetYaw * 12).toFixed(2);
+          const rx = (-_sxAvatar.targetPitch * 9).toFixed(2);
+          stage.style.transform = `perspective(820px) rotateX(${rx}deg) rotateY(${ry}deg)`;
         }, { passive: true });
         document.addEventListener('mouseleave', () => {
-          stage.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg)';
+          stage.style.transform = 'perspective(820px) rotateX(0deg) rotateY(0deg)';
         });
+      }
+      if (!_sxAvatar.running) {
+        _sxAvatar.running = true;
+        requestAnimationFrame(_renderSynax3dFrame);
       }
     }
 
