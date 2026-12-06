@@ -31,14 +31,15 @@ if [[ -n "${SYNAX_BASE_MODEL:-}" ]]; then
   BASE_MODEL="${SYNAX_BASE_MODEL}"
 elif (( GPU_VRAM_GB >= 20 )); then
   BASE_MODEL="qwen2.5:32b"
-elif (( GPU_VRAM_GB >= 10 || TOTAL_RAM_GB >= 24 )); then
-  BASE_MODEL="qwen2.5:14b"
+elif (( GPU_VRAM_GB >= 14 || TOTAL_RAM_GB >= 20 )); then
+  # MoE, ~3.6B aktif parametre: CPU'da 14B yoğun modelden hem hızlı hem güçlü; OMNI'deki gpt-oss-120b ile aynı aile.
+  BASE_MODEL="gpt-oss:20b"
 elif (( TOTAL_RAM_GB >= 12 )); then
-  BASE_MODEL="qwen2.5:7b"
+  BASE_MODEL="gemma3:12b"
 elif (( TOTAL_RAM_GB >= 6 )); then
-  BASE_MODEL="qwen2.5:3b"
+  BASE_MODEL="gemma3:4b"
 else
-  BASE_MODEL="qwen2.5:1.5b"
+  BASE_MODEL="gemma3:1b"
 fi
 
 echo "==> Sunucu tespiti: RAM=${TOTAL_RAM_GB}GB, GPU_VRAM=${GPU_VRAM_GB}GB -> Temel model: ${BASE_MODEL}"
@@ -57,7 +58,8 @@ echo "==> Temel model indiriliyor: ${BASE_MODEL}"
 ollama pull "${BASE_MODEL}"
 
 # 3. Build custom SYNAX-Core model from Modelfile
-mkdir -p "${INSTALL_DIR}" "${ENV_DIR}"
+mkdir -p "${INSTALL_DIR}" "${ENV_DIR}" /var/lib/synax-llm
+chmod 755 /var/lib/synax-llm
 cp "${SCRIPT_DIR}/server.py" "${INSTALL_DIR}/server.py"
 chmod 755 "${INSTALL_DIR}/server.py"
 sed "s|__BASE_MODEL__|${BASE_MODEL}|g" "${SCRIPT_DIR}/Modelfile.synax-core" > "${INSTALL_DIR}/Modelfile"
@@ -75,6 +77,7 @@ SYNAX_LLM_MODEL=${MODEL_NAME}
 SYNAX_LLM_API_KEY=${API_KEY}
 SYNAX_LLM_RPM=30
 SYNAX_LLM_TIMEOUT=120
+SYNAX_CALIBRATION_FILE=/var/lib/synax-llm/calibration_memory.jsonl
 EOF
   chmod 600 "${ENV_DIR}/env"
 else
@@ -96,7 +99,7 @@ Restart=always
 RestartSec=3
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/tmp
+ReadWritePaths=/tmp /var/lib/synax-llm
 
 [Install]
 WantedBy=multi-user.target

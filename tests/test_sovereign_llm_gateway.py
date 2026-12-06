@@ -138,6 +138,44 @@ class TestSovereignLLMGateway(unittest.TestCase):
             self.assertEqual(len(recs), 1)
             self.assertEqual(recs[0]["prompt"], "Soru 1")
 
+    def test_zero_error_math_verifier(self):
+        self.assertEqual(gw.verify_math_in_prompt("Hesapla: 3*47 - 29 + 13"), "3*47 - 29 + 13 = 125")
+        self.assertIsNone(gw.verify_math_in_prompt("Merhaba, bugün hava nasıl?"))
+        # Must reject unsafe/non-math expressions
+        self.assertIsNone(gw.verify_math_in_prompt("__import__('os').system('id')"))
+
+    def test_multimodal_payload_normalization(self):
+        norm = gw.normalize_chat_payload(
+            {
+                "model": "synax-core",
+                "messages": [{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "Bu görseli analiz et"},
+                        {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}},
+                    ],
+                }],
+            },
+            default_model="synax-core",
+        )
+        self.assertIsInstance(norm["messages"][-1]["content"], list)
+        self.assertEqual(len(norm["messages"][-1]["content"]), 2)
+        self.assertEqual(norm["messages"][-1]["content"][1]["type"], "image_url")
+
+    def test_calibration_memory_and_svg_generator(self):
+        with tempfile.TemporaryDirectory() as td:
+            cal_file = Path(td) / "calibration.jsonl"
+            with mock.patch.object(gw, "CALIBRATION_FILE", cal_file):
+                saved = gw.save_calibration_entry("SYNAX Core", "140+ dil destekler")
+                self.assertEqual(saved["topic"], "SYNAX Core")
+                hints = gw.load_calibrated_hints("SYNAX Core kaç dil destekler?")
+                self.assertTrue(any("140+ dil destekler" in h for h in hints) or "140+ dil destekler" in str(hints))
+
+        svg = gw.generate_sovereign_svg("SYNAX Core 2.0", "Sovereign Engine")
+        self.assertTrue(svg.startswith("<svg"))
+        self.assertIn("</svg>", svg)
+        self.assertIn("SYNAX Core 2.0", svg)
+
 
 if __name__ == "__main__":
     unittest.main()
