@@ -2878,11 +2878,13 @@ $is_humor_or_wit = (bool)preg_match(
     $prompt
 );
 if ($is_humor_or_wit) {
-    $system_prompt .= "\n\nSYNAX 2.0 KESKİN MİZAH & ZEKİ ESPRİTÜELLİK PROTOKOLÜ:\n"
-        . "- Gözleme dayalı, zeki, kuru (deadpan) ve beklenmedik ters köşeli (twist/punchline) gerçek mizah yap; güncel Türk mizahının ritmini, ironisini ve ince gözlem zekâsını yakala.\n"
-        . "- BAYAT KLİŞE YASAĞI: ASLA 'bilgisayar neden üşüttü/Windows açık kalmış', 'matematik kitabı neden üzgün', 'bir gün Temel...' gibi ilkokul/baba şakaları veya çeviri İngilizce kelime oyunları yapma.\n"
-        . "- ROBOTİK GİRİŞ/ÇIKIŞ YASAĞI: ASLA 'Tabii, işte harika bir espri:', 'Haha!', 'Umarım seni güldürmüşümdür 😊' gibi yapay kalıplar yazma. Doğrudan lafa gir, vurucu cümlede (punchline) kes ve bırak.\n"
-        . "- ASLA ESPRİYİ AÇIKLAMA: Şakanın ne anlama geldiğini parantez içinde veya sonunda anlatma. Kısa, keskin, zekice ve doğal ol.";
+    $system_prompt .= "\n\nSYNAX 2.0 KESKİN TÜRKÇE MİZAH & ZEKİ ESPRİTÜELLİK PROTOKOLÜ:\n"
+        . "- Kesinlikle İngilizce kelime oyunlarının Türkçeye çevrilmiş halini ('purr-fekt', 'fare-sız', 'Windows üşüdü' vb.) YAPMA; bu tür çeviri şakalar kesinlikle yasaktır.\n"
+        . "- Gerçek Türk günlük hayatından, insan psikolojisinden, iş/nöbet/aile/trafik/teknoloji absürtlüklerinden beslenen keskin gözlem mizahı ve beklenmedik ters köşe (punchline) kur.\n"
+        . "- TON VE KALİTE REFERANSI (bunları aynen tekrarlama, bu keskinlikte yepyeni özgün mizah üret):\n"
+        . "  * Gözlem tonu: \"Pazartesi diyete başlayıp salı öğlen 'hafta zaten bozuldu, haftaya temiz başlarım' diye lahmacun söyleyen insanın iç huzuru kimsede yok.\"\n"
+        . "  * Meslek/nöbet tonu: \"Gece 04:00'te acile 'hocam 3 yıldır dizim ağrıyor' diye gelen hastaya bakarken insanın tıp fakültesini değil, doğrudan insanlığı sorgulayası geliyor.\"\n"
+        . "- ROBOTİK GİRİŞ/ÇIKIŞ YASAĞI: 'Tabii!', 'İşte harika bir espri:', 'Haha!', 'Umarım güldürmüşümdür' YAZMA. Doğrudan lafa gir, vurucu cümlede bırak, asla espriyi açıklama.";
 }
 
 // Build multi-turn messages array for the LLM (up to 24 clean turns for deep conversational coherence)
