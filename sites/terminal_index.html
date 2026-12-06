@@ -151,7 +151,7 @@
       </div>
       <div id="termOutput" class="flex-1 overflow-y-auto overflow-x-auto p-4 space-y-2 text-[12px] sm:text-[13px] leading-relaxed select-text text-[#E2F0F2]"></div>
       <div class="p-3 border-t border-white/10 flex items-center gap-2" style="background:#142B35;">
-        <span class="text-[#7DD3CC] font-semibold shrink-0 hidden sm:inline">dr.aydin@synax:~#</span>
+        <span class="text-[#7DD3CC] font-semibold shrink-0 hidden sm:inline">misafir@synax:~#</span>
         <span class="text-[#7DD3CC] font-semibold shrink-0 sm:hidden">~#</span>
         <input id="cmdInput" type="text" autofocus autocomplete="off" spellcheck="false"
           placeholder="Komut yazın (status, step, evolve, q1, help)..."
@@ -196,14 +196,14 @@
     let historyIdx = -1;
 
     const DESKS_INFO = [
-      { id: 'synax-llm', name: 'Masa 1: SYNAX-LLM & Hub', role: 'Türkçe AI Orkestratör', status: 'ACTIVE · 100%' },
-      { id: 'agent-scholar', name: 'Masa 2: Agent-Scholar', role: 'PubMed · CrossRef · PRISMA 2020', status: 'ACTIVE · 100%' },
-      { id: 'agent-biostat', name: 'Masa 3: Agent-Biostat', role: 'DerSimonian-Laird Meta-Analiz', status: 'ACTIVE · 100%' },
-      { id: 'biomed-autocal', name: 'Masa 4: Agent-Lyapunov', role: 'V_{k+1} < V_k Sıfır-Sapma', status: 'ACTIVE · 100%' },
-      { id: 'egraph-prover', name: 'Masa 5: Agent-EGraph', role: '19/19 IEEE-754 0-ULP Kanıt', status: 'ACTIVE · 100%' },
-      { id: 'token-shield', name: 'Masa 6: Agent-Shield', role: '-%88.4 AST Token Kalkanı', status: 'ACTIVE · 100%' },
-      { id: 'context-vault', name: 'Masa 7: Agent-Vault', role: 'SHA-256 (<140 Tok) Kapsül', status: 'ACTIVE · 100%' },
-      { id: 'silicon-studio', name: 'Masa 8: Agent-Silicon', role: 'C11 · ARM64 NEON · AVX2 · MCU', status: 'ACTIVE · 100%' }
+      { id: 'synax-llm', name: 'Masa 1: SYNAX-LLM & Hub', role: 'Türkçe AI Orkestratör', status: 'HAZIR' },
+      { id: 'agent-scholar', name: 'Masa 2: Agent-Scholar', role: 'PubMed · CrossRef · PRISMA 2020', status: 'HAZIR' },
+      { id: 'agent-biostat', name: 'Masa 3: Agent-Biostat', role: 'DerSimonian-Laird Meta-Analiz', status: 'HAZIR' },
+      { id: 'biomed-autocal', name: 'Masa 4: Agent-Lyapunov', role: 'V_{k+1} < V_k Sıfır-Sapma', status: 'HAZIR' },
+      { id: 'egraph-prover', name: 'Masa 5: Agent-EGraph', role: '19/19 IEEE-754 0-ULP Kanıt', status: 'HAZIR' },
+      { id: 'token-shield', name: 'Masa 6: Agent-Shield', role: '-%88.4 AST Token Kalkanı', status: 'HAZIR' },
+      { id: 'context-vault', name: 'Masa 7: Agent-Vault', role: 'SHA-256 (<140 Tok) Kapsül', status: 'HAZIR' },
+      { id: 'silicon-studio', name: 'Masa 8: Agent-Silicon', role: 'C11 · ARM64 NEON · AVX2 · MCU', status: 'HAZIR' }
     ];
 
     function renderSideAgents() {
@@ -254,7 +254,7 @@
       cmdHistory.push(raw);
       historyIdx = cmdHistory.length;
 
-      printTerm(`<span class="text-emerald-400 font-bold">dr.aydin@synax-os:~#</span> <span class="text-amber-300 font-bold">${raw.replace(/</g, '&lt;')}</span>`);
+      printTerm(`<span class="text-emerald-400 font-bold">misafir@synax:~#</span> <span class="text-amber-300 font-bold">${raw.replace(/</g, '&lt;')}</span>`);
 
       const parts = raw.split(/\s+/);
       const cmd = parts[0].toLowerCase();

@@ -173,6 +173,8 @@
     @media (max-width: 768px) {
       .prose-msg { font-size: 0.94rem; }
       #chatInputBox { font-size: 16px !important; }
+      .sx-android-stage { width: 108px; height: 108px; border-radius: 24px; }
+      .sx-android-stage svg { width: 96px; height: 100px; }
     }
     @keyframes pulseDot { 0%, 100% { opacity: 0.3; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
     @keyframes msgFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -425,8 +427,8 @@
   <!-- ===================================================================== -->
   <div class="flex-1 flex flex-col h-full overflow-hidden relative min-w-0">
 
-    <!-- Serene Minimal Topbar (Matches Prototype) -->
-    <header class="sx-topbar h-[68px] px-4 sm:px-8 backdrop-blur-md flex items-center justify-between shrink-0 z-20 gap-3">
+    <!-- Serene Minimal Topbar (Matches Prototype, Zero Overflow on 360px+) -->
+    <header class="sx-topbar h-[64px] sm:h-[68px] px-3 sm:px-8 backdrop-blur-md flex items-center justify-between shrink-0 z-20 gap-2 min-w-0 overflow-hidden">
       <div class="flex items-center gap-2.5 min-w-0 flex-nowrap">
         <button id="openSidebarBtn" onclick="toggleSidebar()" class="lg:hidden sx-btn-outline inline-flex items-center justify-center h-9 w-9 rounded-[8px] text-sm shrink-0" title="Menüyü Aç">☰</button>
 
@@ -473,8 +475,8 @@
           <button type="button" id="btnModeAdvanced" onclick="setChatUiMode('advanced')" class="px-2.5 py-1 rounded-[6px] sx-muted hover:sx-ink transition">Gelişmiş</button>
         </div>
 
-        <button id="founderLoginBtn" onclick="founderBtnClick()" class="sx-btn-outline h-8 px-2.5 rounded-[8px] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition" title="Kurucu Girişi">
-          <span class="hidden md:inline">Kurucu</span>
+        <button id="founderLoginBtn" onclick="founderBtnClick()" class="hidden sm:inline-flex sx-btn-outline h-8 px-2.5 rounded-[8px] text-[11px] font-medium items-center gap-1 whitespace-nowrap shrink-0 transition" title="Kurucu Girişi">
+          <span>Kurucu</span>
         </button>
 
         <!-- Ecosystem Apps Dropdown (Zero Emojis) -->
@@ -524,8 +526,8 @@
     </header>
 
     <!-- Scrollable Editorial Stream -->
-    <main id="mainScrollArea" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col">
-      <div class="w-full max-w-[780px] mx-auto my-auto">
+    <main id="mainScrollArea" class="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-8 py-5 sm:py-10 flex flex-col min-w-0">
+      <div class="w-full max-w-[780px] mx-auto my-auto min-w-0">
 
         <!-- Calm Prototype-Faithful Welcome View + Living SYNAX Robot-Android Avatar -->
         <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
