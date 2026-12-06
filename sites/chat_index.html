@@ -487,7 +487,7 @@
     <div class="px-5 pt-2 pb-1.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="text-[11px] sx-muted font-medium whitespace-nowrap">Son sohbetler</span>
-        <span id="threadSyncPill" class="px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent text-[9px] font-medium whitespace-nowrap shrink-0">Kayıtlı</span>
+        <span id="threadSyncPill" title="Sohbet geçmişiniz yalnızca sizin cihazınızda ve size özel saklanır; diğer kullanıcılar göremez." class="px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent text-[9px] font-medium whitespace-nowrap shrink-0">🔒 Kişiye Özel</span>
       </div>
       <button onclick="clearAllThreads()" class="text-[11px] sx-muted hover:text-rose-500 transition shrink-0">Temizle</button>
     </div>
@@ -1516,8 +1516,13 @@
     }
     function founderLogout() {
       founderToken = ''; sessionStorage.removeItem('synax_founder_token');
+      // Privacy isolation: immediately wipe Founder's private threads from browser memory & sessionStorage on logout
+      try { sessionStorage.removeItem('synax_founder_threads_session'); } catch (_) {}
+      try { sessionStorage.removeItem('synax_founder_active_thread_id'); } catch (_) {}
+      try { localStorage.removeItem('synax_chat_threads_v67'); } catch (_) {}
       applyFounderUi(false);
       ['cortexModal', 'techInfoModal'].forEach(id => { const e = document.getElementById(id); if (e) { e.classList.add('hidden'); e.classList.remove('flex'); } });
+      reloadScopedThreads();
     }
     async function submitFounderLogin() {
       const msg = document.getElementById('founderLoginMsg');
@@ -1531,6 +1536,7 @@
         if (r.ok && d.authorized) {
           founderToken = d.sovereign_token; sessionStorage.setItem('synax_founder_token', founderToken);
           closeFounderLogin(); applyFounderUi(true);
+          reloadScopedThreads();
           personalizationLoadedOnce = false; refreshAutonomousCortex(false); loadFounderCloudThreads();
         } else {
           msg.className = 'text-[11px] font-mono text-rose-400'; msg.textContent = d.error || 'Doğrulama başarısız.';
@@ -1542,7 +1548,7 @@
       try {
         const r = await fetch('api.php?action=cortex_status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"cortex_status"}' });
         const d = await r.json();
-        if (d && d.authorized) { applyFounderUi(true); renderCortexData(d); loadFounderCloudThreads(); } else { founderLogout(); }
+        if (d && d.authorized) { applyFounderUi(true); reloadScopedThreads(); renderCortexData(d); loadFounderCloudThreads(); } else { founderLogout(); }
       } catch (e) {}
     }
 
@@ -1585,7 +1591,44 @@
     let currentArtifactTitle = 'SYNAX_Artifact.md';
     let attachedFileContent = '';
     let attachedFileName = '';
-    let threads = JSON.parse(localStorage.getItem('synax_chat_threads_v67') || '[]');
+    function _getPrivateThreadScope() {
+      if (founderToken) {
+        return { store: sessionStorage, key: 'synax_founder_threads_session', activeKey: 'synax_founder_active_thread_id', label: '🔒 Kurucu Özel' };
+      }
+      let gid = '';
+      try {
+        gid = localStorage.getItem('synax_guest_id') || '';
+        if (!gid) {
+          gid = 'g_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+          localStorage.setItem('synax_guest_id', gid);
+        }
+      } catch (_) { gid = 'local'; }
+      return { store: localStorage, key: 'synax_threads_private_' + gid, activeKey: 'synax_active_thread_' + gid, label: '🔒 Kişiye Özel' };
+    }
+    function _loadScopedThreadsFromStorage() {
+      const sc = _getPrivateThreadScope();
+      try {
+        const raw = sc.store.getItem(sc.key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+        // One-time safe migration from legacy shared key for non-founder guests, then immediately delete legacy key
+        if (!founderToken) {
+          const legacy = localStorage.getItem('synax_chat_threads_v67');
+          if (legacy) {
+            const parsedLegacy = JSON.parse(legacy);
+            localStorage.removeItem('synax_chat_threads_v67');
+            if (Array.isArray(parsedLegacy) && parsedLegacy.length) {
+              sc.store.setItem(sc.key, JSON.stringify(parsedLegacy.slice(0, 40)));
+              return parsedLegacy.slice(0, 40);
+            }
+          }
+        }
+      } catch (_) {}
+      return [];
+    }
+    let threads = _loadScopedThreadsFromStorage();
     let activeThreadId = null;
     let isGenerating = false;
 
@@ -2954,12 +2997,29 @@
       p.className = `px-1.5 py-0.5 rounded text-[9px] font-mono ${colorClass}`;
     }
 
+    function reloadScopedThreads() {
+      const sc = _getPrivateThreadScope();
+      threads = _loadScopedThreadsFromStorage();
+      let savedActive = null;
+      try { savedActive = sc.store.getItem(sc.activeKey); } catch (_) {}
+      if (threads.length === 0) {
+        activeThreadId = null;
+        createNewChatThread();
+      } else {
+        activeThreadId = (savedActive && threads.some(x => x.id === savedActive)) ? savedActive : threads[0].id;
+        renderThreadsSidebar();
+        renderActiveThreadMessages();
+      }
+      setSyncPill(sc.label);
+    }
+
     function saveThreads() {
+      const sc = _getPrivateThreadScope();
       const toStore = threads.slice(0, 40);
       try {
-        localStorage.setItem('synax_chat_threads_v67', JSON.stringify(toStore));
-        if (activeThreadId) localStorage.setItem('synax_active_thread_id', activeThreadId);
-        setSyncPill(founderToken ? 'Bulut' : 'Kayıtlı');
+        sc.store.setItem(sc.key, JSON.stringify(toStore));
+        if (activeThreadId) sc.store.setItem(sc.activeKey, activeThreadId);
+        setSyncPill(sc.label);
       } catch (e) {
         // QuotaExceededError fallback: strip heavy source snippets & retry so history is NEVER lost!
         try {
@@ -2969,8 +3029,8 @@
               role: m.role, content: (m.content || '').slice(0, 12000), model: m.model
             }))
           }));
-          localStorage.setItem('synax_chat_threads_v67', JSON.stringify(compact));
-          setSyncPill('● Sıkıştırılmış Kayıt', 'bg-amber-500/15 text-amber-300');
+          sc.store.setItem(sc.key, JSON.stringify(compact));
+          setSyncPill('🔒 Sıkıştırılmış', 'bg-amber-500/15 text-amber-300');
         } catch (e2) {}
       }
 
@@ -2979,13 +3039,13 @@
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(async () => {
           try {
-            setSyncPill('☁️ Eşitleniyor...', 'bg-cyan-500/15 text-cyan-300');
+            setSyncPill('🔒 Eşitleniyor...', 'bg-cyan-500/15 text-cyan-300');
             const r = await fetch('api.php?action=founder_threads_save', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ action: 'founder_threads_save', threads: toStore })
             });
-            if (r.ok) setSyncPill('☁️ Bulut Senkron ✓', 'bg-emerald-500/15 text-emerald-300');
+            if (r.ok) setSyncPill('🔒 Kurucu Özel ✓', 'bg-emerald-500/15 text-emerald-300');
           } catch (e) {}
         }, 500);
       }
@@ -3016,10 +3076,11 @@
           if (!threads.some(x => x.id === activeThreadId)) {
             activeThreadId = threads[0]?.id || null;
           }
-          localStorage.setItem('synax_chat_threads_v67', JSON.stringify(threads.slice(0, 40)));
+          const sc = _getPrivateThreadScope();
+          try { sc.store.setItem(sc.key, JSON.stringify(threads.slice(0, 40))); } catch (_) {}
           renderThreadsSidebar();
           renderActiveThreadMessages();
-          setSyncPill('☁️ Bulut Senkron ✓', 'bg-emerald-500/15 text-emerald-300');
+          setSyncPill('🔒 Kurucu Özel ✓', 'bg-emerald-500/15 text-emerald-300');
         } else if (threads.some(t => (t.messages || []).length > 0)) {
           saveThreads();
         }
@@ -3060,7 +3121,7 @@
 
     function selectThread(id) {
       activeThreadId = id;
-      try { localStorage.setItem('synax_active_thread_id', id); } catch (e) {}
+      try { _getPrivateThreadScope().store.setItem(_getPrivateThreadScope().activeKey, id); } catch (e) {}
       renderThreadsSidebar();
       renderActiveThreadMessages();
     }
@@ -4019,7 +4080,11 @@
 
       let successData = null;
       let requestError = '';
-      const requestTimer = setTimeout(() => requestController.abort(), 45000);
+      let requestTimer = setTimeout(() => requestController.abort(), 115000);
+      const bumpStreamWatchdog = () => {
+        clearTimeout(requestTimer);
+        requestTimer = setTimeout(() => requestController.abort(), 65000);
+      };
       const reqBody = {
         prompt,
         messages: historyPayload,
@@ -4071,6 +4136,7 @@
                 try {
                   const ev = JSON.parse(rawJson);
                   if (sseEvent === 'delta' && ev.token) {
+                    bumpStreamWatchdog();
                     if (!streamedText) setSynaxAvatarState('speaking', 'Canlı akışta yanıtlıyor…');
                     streamedText += ev.token;
                     if (stepsEl) stepsEl.classList.add('hidden');
@@ -4699,11 +4765,13 @@
       if (threads.length === 0) {
         createNewChatThread();
       } else {
-        const savedActive = localStorage.getItem('synax_active_thread_id');
+        const scInit = _getPrivateThreadScope();
+        const savedActive = (() => { try { return scInit.store.getItem(scInit.activeKey); } catch (_) { return null; } })();
         activeThreadId = (savedActive && threads.some(x => x.id === savedActive)) ? savedActive : threads[0].id;
         renderThreadsSidebar();
         renderActiveThreadMessages();
       }
+      setSyncPill(_getPrivateThreadScope().label);
       // Initial autonomous cortex sync + jittered background self-feeding with exponential backoff & tab-visibility guard (never enters a runaway request loop!)
       refreshAutonomousCortex(false);
       let bgFeedFailures = 0;

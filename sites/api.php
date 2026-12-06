@@ -2819,7 +2819,8 @@ if (!empty($data['_command_instruction'])) {
     $system_prompt .= "\nKullanıcı komutu: /" . $data['_command'] . "\n" . $data['_command_instruction'];
 }
 if (!empty($data['_active_skill_instructions'])) {
-    $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $data['_active_skill_instructions'];
+    $skill_proto_trimmed = mb_substr(trim((string)$data['_active_skill_instructions']), 0, 2600, 'UTF-8');
+    $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $skill_proto_trimmed;
 }
 
 // AUTOMATIC CONTEXT-AWARE SKILL ACTIVATION across all 572+ compiled SYNAX native skills
@@ -3031,34 +3032,43 @@ if (!$has_explicit_temp) {
     }
 }
 
-// DETERMINISTIC QUALITY-ORDERED FRONTIER CASCADE (v3.0 — Zero Race-Condition Quality Drops, Zero Pollinations):
+// DETERMINISTIC QUALITY-ORDERED FRONTIER CASCADE (v3.1 — Long-Form Q1 Safe & Smart Stall Detection):
+@set_time_limit(120);
 $provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'groq', 'evren', 'nvidia', 'openrouter', 'self_hosted'
 // Öz sunucu yalnız kurucuya: herkese açık olursa tek CPU'lu VPS tıkanır.
 if ($provider_pref !== 'auto' && !$is_sovereign_founder) $provider_pref = 'auto';
-$target_max_tokens = ($enable_deep_think || $is_specialist_agent) ? 8192 : 6144;
-$wave1_timeout = ($enable_deep_think || $is_specialist_agent) ? 16 : 10;
+$is_long_form = $enable_deep_think
+    || $is_specialist_agent
+    || $is_medical_or_academic
+    || !empty($data['_command'])
+    || !empty($data['_active_skill_instructions']);
+$target_max_tokens = $is_long_form ? 8192 : 6144;
+$wave1_timeout = $is_long_form ? 32 : 16;
+$wave1_stream_timeout = $is_long_form ? 85 : 45;
+$wave2_timeout = $is_long_form ? 28 : 18;
+$wave2_stream_timeout = $is_long_form ? 80 : 45;
 $race_wave_1 = [];
 $race_wave_2 = [];
 
 // Strict Quality Order: 1. Groq 120B Flagship -> 2. EVREN H200 DeepSeek -> 3. NVIDIA GLM-5.3
 if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-    $race_wave_1[] = ['tier' => 'Groq LPU', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'max_tokens' => $target_max_tokens];
+    $race_wave_1[] = ['tier' => 'Groq LPU', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
     $evren_headers = ['X-API-Key: ' . $server_evren_key];
-    $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => $wave1_timeout, 'max_tokens' => $target_max_tokens];
+    $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
-    $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => $wave1_timeout, 'max_tokens' => $target_max_tokens];
+    $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 
 // Secondary Emergency Fallbacks (Pollinations REMOVED permanently for privacy & quality!)
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
-    $race_wave_2[] = ['tier' => 'NVIDIA NIM Fallback', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
+    $race_wave_2[] = ['tier' => 'NVIDIA NIM Fallback', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
     $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 1.5'];
-    $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => $preferred_openrouter ?: 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 14, 'max_tokens' => $target_max_tokens];
+    $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => $preferred_openrouter ?: 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 
 // =========================================================================
@@ -3146,8 +3156,10 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => json_encode($payload),
         CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT => $route['timeout'] ?? 30,
+        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_LOW_SPEED_LIMIT => 1,
+        CURLOPT_LOW_SPEED_TIME => 24,
+        CURLOPT_TIMEOUT => $route['stream_timeout'] ?? ($route['timeout'] ?? 65),
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
             $buf .= $chunk;
@@ -3178,7 +3190,8 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
     $elapsed_ms = (microtime(true) - $t0) * 1000.0;
-    if ($code === 200 && trim($full_content) !== '') {
+    // Partial stream recovery: if tokens were already streamed cleanly, return them instead of throwing an error
+    if (($code === 200 || $code === 0) && trim($full_content) !== '') {
         return [
             'content' => trim($full_content),
             'reasoning' => trim($full_reasoning),
@@ -3240,7 +3253,8 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
         'model' => $server_self_hosted_model,
         'headers' => [],
         'no_think' => false,
-        'timeout' => 16,
+        'timeout' => $is_long_form ? 45 : 24,
+        'stream_timeout' => $is_long_form ? 90 : 50,
         'max_tokens' => $target_max_tokens,
     ]];
 }
