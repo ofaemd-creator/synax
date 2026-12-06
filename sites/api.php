@@ -2888,14 +2888,66 @@ if (!empty($client_messages)) {
         }
     }
 }
-// SYNAX 2.0 NATIVE COMMANDS: /gorsel (Zero-API Sovereign SVG Visual Gen) & /kalibre (Founder Live Self-Calibration)
+// SYNAX 2.0 NATIVE VISUAL ENGINE: /gorsel OR Natural-Language Image Generation ("resim üret", "görsel oluştur", "diyagram çiz", "generate image")
 $raw_prompt_trim = trim($prompt);
+$raw_img_check = trim((string)($data['image_data_url'] ?? ''));
 $is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel'], true) || (bool)preg_match('/^\/(gorsel|görsel)\b/iu', $raw_prompt_trim);
-if ($is_gorsel_cmd) {
+$is_natural_img_gen = ($raw_img_check === '') && empty($attached_context) && (bool)preg_match(
+    '/(görsel\w*\s*(üret|oluştur|çiz|tasarla|yap)|resim\w*\s*(üret|oluştur|çiz|tasarla|yap)|resmi\w*\s*(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s*(üret|oluştur|yap)|illüstrasyon\w*\s*(üret|oluştur|çiz)|diyagram\w*\s*(çiz|üret|oluştur)|şema\w*\s*(çiz|üret|oluştur)|generate\s+(an?\s+)?(image|picture|illustration|diagram)|create\s+(an?\s+)?(image|picture|illustration|diagram)|draw\s+(me\s+)?(an?\s+)?(image|picture|illustration|diagram))/iu',
+    $raw_prompt_trim
+);
+if ($is_gorsel_cmd || $is_natural_img_gen) {
     $img_topic = trim((string)preg_replace('/^\/(gorsel|görsel)\b\s*/iu', '', $raw_prompt_trim));
     if ($img_topic === '') $img_topic = 'SYNAX Core 2.0 Mimari';
     $svg_out = '';
-    if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+
+    // 1. Primary: AI-crafted custom detailed vector SVG illustration matching the exact user scene/diagram
+    if ($active_key) {
+        $svg_sys = "Sen uzman bir vektörel grafik ve illüstrasyon tasarımcısısın. Kullanıcının istediği sahneyi, nesneyi veya diyagramı doğrudan zengin, estetik, katmanlı bir SVG olarak çiz.\n"
+            . "KURALLAR:\n"
+            . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; öncesinde veya sonrasında hiçbir açıklama veya markdown ``` ekleme.\n"
+            . "- <defs> içinde linearGradient / radialGradient kullanarak derinlik, ışık, gölge ve canlı renk paleti oluştur.\n"
+            . "- Gerçek görsel öğeler çiz (manzaraysa dağlar, güneş, bulutlar, ağaçlar, su yansıması; tıbbi/teknik diyagramsa temiz kutular, oklar, okunaklı Türkçe başlıklar; objeyse detaylı vektörel formlar).\n"
+            . "- ASLA <script>, <foreignObject>, on* olayları veya harici http URL kullanma.";
+        $ch_svg = curl_init('https://api.groq.com/openai/v1/chat/completions');
+        curl_setopt_array($ch_svg, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode([
+                'model' => 'llama-3.3-70b-versatile',
+                'messages' => [
+                    ['role' => 'system', 'content' => $svg_sys],
+                    ['role' => 'user', 'content' => 'Şu görseli detaylı ve estetik bir SVG olarak çiz: ' . $img_topic],
+                ],
+                'temperature' => 0.55,
+                'max_tokens' => 3000,
+            ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 18,
+        ]);
+        $svg_raw_resp = curl_exec($ch_svg);
+        $svg_http = curl_getinfo($ch_svg, CURLINFO_HTTP_CODE);
+        curl_close($ch_svg);
+        if ($svg_http === 200 && is_string($svg_raw_resp)) {
+            $sj = json_decode($svg_raw_resp, true);
+            $scontent = (string)($sj['choices'][0]['message']['content'] ?? '');
+            if (preg_match('/<svg\b[\s\S]*?<\/svg>/i', $scontent, $sm)) {
+                $cand_svg = $sm[0];
+                // Strict security sanitization (zero XSS)
+                $cand_svg = preg_replace('/<script\b[\s\S]*?<\/script>/i', '', $cand_svg);
+                $cand_svg = preg_replace('/<foreignObject\b[\s\S]*?<\/foreignObject>/i', '', $cand_svg);
+                $cand_svg = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $cand_svg);
+                $cand_svg = preg_replace('/javascript\s*:/i', '', $cand_svg);
+                if (strlen($cand_svg) >= 250) {
+                    $svg_out = $cand_svg;
+                }
+            }
+        }
+    }
+
+    // 2. Fallback: Zero-API VPS Sovereign SVG Engine
+    if ($svg_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
         $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
         $ch_g = curl_init($gen_url);
         curl_setopt_array($ch_g, [
@@ -2913,16 +2965,16 @@ if ($is_gorsel_cmd) {
     }
     if ($svg_out === '') {
         $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
-        $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 2.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">Sıfır-API Egemen Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
+        $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 2.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">SYNAX 2.0 Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
     }
     $svg_b64 = base64_encode($svg_out);
-    $vis_reply = "### SYNAX 2.0 Egemen Görsel Üretildi\n\n**Konu:** {$img_topic}\n\n![{$img_topic}](data:image/svg+xml;base64,{$svg_b64})\n\n*Bu vektörel görsel harici görsel API kullanılmadan doğrudan **SYNAX Core 2.0** motorunda üretildi.*";
+    $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:image/svg+xml;base64,{$svg_b64})\n\n*İstersen renk, stil veya detay değişikliği isteyebilir ya da farklı bir konu için doğrudan **\"... görseli üret\"** yazabilirsin.*";
     echo json_encode([
         'reply' => $vis_reply,
         'model_label' => 'SYNAX-Core 2.0 Visual',
         'sources' => [],
-        'thinking_steps' => ['SYNAX Core 2.0 yerel görsel motoru tetiklendi (0 harici API).'],
-        'follow_ups' => ['/gorsel Klinik karar akış diyagramı', '/gorsel SYNAX 2.0 sinir ağı mimarisi'],
+        'thinking_steps' => ['SYNAX 2.0 görsel sentez motoru çalıştırıldı.'],
+        'follow_ups' => ['Daha detaylı ve farklı renk paletiyle yeniden çiz', '/gorsel Klinik acil karar akış diyagramı'],
         'quota' => $quota_info,
     ], JSON_UNESCAPED_UNICODE);
     exit;
