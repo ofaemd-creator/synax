@@ -1873,8 +1873,9 @@ if (!$enable_web_rag || $is_greeting) {
     $should_run_rag = $needs_live_web && (mb_strlen($prompt, 'UTF-8') > 12);
 }
 
-$stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver','var','mı','mi','mu','mü','bu','şu','o','ne','kim','kimdir','araştır','araştırır','mısın','misin','bul','bulur','incele','tara','sosyal','medya','hesap','hesabı','hesapları','hesabını','hesaplarını','profil','profili','profilleri','profilini','profillerini','internette','webde','herkese','açık','kisisi','kişisi','kişi'];
-preg_match_all('/[\p{L}\p{N}\.\-]+/u', $prompt, $m_words);
+$stop_words = ['bana','için','göre','anlat','açıkla','yaz','üret','oluştur','hesaplayan','bir','ve','ile','nasıl','nedir','nelerdir','güncel','kılavuzlara','python','kodu','fonksiyon','uygulama','lütfen','detaylı','hakkında','bilgi','ver','var','mı','mi','mu','mü','bu','şu','o','ne','kim','kimdir','araştır','araştırır','mısın','misin','bul','bulur','incele','tara','sosyal','medya','hesap','hesabı','hesapları','hesabını','hesaplarını','profil','profili','profilleri','profilini','profillerini','internette','webde','herkese','kamuya','açık','kisisi','kişisi','kişi','haberleri','haberlerini','akademik','kayıtları','kayıtlarını','yayınları','yayınlarını','çalışmaları','çalışmalarını','son'];
+$clean_prompt_for_search = preg_replace('/[\'’](nın|nin|nun|nün|ın|in|un|ün|dan|den|tan|ten|da|de|ta|te|ya|ye|yı|yi|yu|yü|a|e|ı|i|u|ü)\b/iu', '', $prompt);
+preg_match_all('/[\p{L}\p{N}\.\-]+/u', $clean_prompt_for_search, $m_words);
 $core_words = [];
 foreach (($m_words[0] ?? []) as $w) {
     if (mb_strlen($w, 'UTF-8') > 1 && !in_array(mb_strtolower($w, 'UTF-8'), $stop_words, true)) {
@@ -1882,7 +1883,7 @@ foreach (($m_words[0] ?? []) as $w) {
     }
 }
 $tr_query = implode(' ', array_slice($core_words, 0, 5)) ?: mb_substr($prompt, 0, 48);
-$entity_query = implode(' ', array_slice($core_words, 0, 4)) ?: $tr_query;
+$entity_query = implode(' ', array_slice($core_words, 0, 3)) ?: $tr_query;
 $en_query = !empty($en_terms) ? implode(' ', array_slice($en_terms, 0, 2)) : $tr_query;
 
 $sources = [];
@@ -1905,13 +1906,14 @@ if ($should_run_rag) {
 
     // 2. General Real-Time Web Search (Bing RSS + Public Profiles + Google News TR + Wikipedia TR/EN + DuckDuckGo)
     if ($run_search_engines && in_array($web_search_mode, ['all', 'web_news', 'tech_code'], true)) {
+        $bing_q = $is_person_or_entity_research ? ('"' . $entity_query . '" ' . trim(str_replace($entity_query, '', $tr_query))) : $tr_query;
         $parallel_requests['bing_web'] = [
-            'url' => 'https://www.bing.com/search?q=' . urlencode($tr_query) . '&format=rss&setlang=tr-TR',
+            'url' => 'https://www.bing.com/search?q=' . urlencode(trim($bing_q)) . '&format=rss&setlang=tr-TR',
             'headers' => ['Accept: application/rss+xml, application/xml, text/xml'],
         ];
         if ($is_person_or_entity_research) {
             $parallel_requests['bing_profiles'] = [
-                'url' => 'https://www.bing.com/search?q=' . urlencode($entity_query . ' (linkedin OR instagram OR twitter OR scholar OR orcid OR github OR youtube)') . '&format=rss',
+                'url' => 'https://www.bing.com/search?q=' . urlencode('"' . $entity_query . '" linkedin OR instagram OR scholar OR github') . '&format=rss',
                 'headers' => ['Accept: application/rss+xml, application/xml, text/xml'],
             ];
             $parallel_requests['orcid_person'] = [
@@ -1920,9 +1922,9 @@ if ($should_run_rag) {
             ];
             $parallel_requests['wiki_en'] = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($entity_query) . '&format=json&srlimit=2';
         }
-        $parallel_requests['ddg_html'] = 'https://html.duckduckgo.com/html/?q=' . urlencode($tr_query);
-        $parallel_requests['ddg_ia'] = 'https://api.duckduckgo.com/?q=' . urlencode($tr_query) . '&format=json&no_html=1&skip_disambig=1';
-        $parallel_requests['gnews_tr'] = 'https://news.google.com/rss/search?q=' . urlencode($entity_query) . '&hl=tr&gl=TR&ceid=TR:tr';
+        $parallel_requests['ddg_html'] = 'https://html.duckduckgo.com/html/?q=' . urlencode(trim($bing_q));
+        $parallel_requests['ddg_ia'] = 'https://api.duckduckgo.com/?q=' . urlencode($entity_query) . '&format=json&no_html=1&skip_disambig=1';
+        $parallel_requests['gnews_tr'] = 'https://news.google.com/rss/search?q=' . urlencode('"' . $entity_query . '"') . '&hl=tr&gl=TR&ceid=TR:tr';
         $parallel_requests['wiki_tr'] = 'https://tr.wikipedia.org/w/api.php?action=query&list=search&srsearch=' . urlencode($entity_query) . '&format=json&srlimit=2';
     }
 
