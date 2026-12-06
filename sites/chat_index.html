@@ -236,63 +236,130 @@
       0%, 100% { opacity: 0.72; }
       50% { opacity: 1; }
     }
+    @keyframes sxAliveBreathe {
+      0%, 100% { transform: scale(1.02) translateY(0px); filter: saturate(1.02) brightness(1); }
+      50% { transform: scale(1.055) translateY(-5px); filter: saturate(1.08) brightness(1.03); }
+    }
+    @keyframes sxVisorSweep {
+      0%, 62% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+      72% { opacity: 0.45; }
+      88% { transform: translateX(180%) skewX(-22deg); opacity: 0; }
+      100% { transform: translateX(180%) skewX(-22deg); opacity: 0; }
+    }
+    @keyframes sxAuraRing {
+      0%, 100% { box-shadow: 0 20px 52px rgba(8, 127, 131, 0.16), 0 0 0 1.5px rgba(142, 226, 219, 0.55); }
+      50% { box-shadow: 0 24px 62px rgba(8, 127, 131, 0.28), 0 0 0 4px rgba(142, 226, 219, 0.35); }
+    }
+    @keyframes sxRadarSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
     .sx-android-stage {
       position: relative;
-      width: 184px;
-      height: 184px;
-      border-radius: 30px;
+      width: 236px;
+      height: 236px;
+      border-radius: 36px;
       background: radial-gradient(circle at 50% 34%, var(--soft) 0%, var(--paper) 78%);
-      border: 1.5px solid #C6DCE1;
-      box-shadow: 0 18px 44px rgba(24, 50, 61, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      border: 2px solid rgba(8, 127, 131, 0.32);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       cursor: pointer;
-      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
+      animation: sxAuraRing 4.2s ease-in-out infinite;
+      transition: transform 0.18s ease-out, border-color 0.22s ease;
       flex-shrink: 0;
+    }
+    .sx-android-stage:hover {
+      border-color: var(--accent);
     }
     .sx-android-photo {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      animation: sxAndroidFloat 4.8s ease-in-out infinite;
+      animation: sxAliveBreathe 4.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .sx-android-sweep {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(142, 226, 219, 0.42) 50%, transparent 100%);
+      width: 55%;
+      pointer-events: none;
+      animation: sxVisorSweep 6.2s ease-in-out infinite;
+    }
+    .sx-android-orbit {
+      position: absolute;
+      inset: 6px;
+      border-radius: 30px;
+      border: 1.5px dashed rgba(142, 226, 219, 0.45);
+      pointer-events: none;
+      opacity: 0.45;
+      transition: opacity 0.25s ease;
+    }
+    [data-avatar-state="thinking"] .sx-android-orbit,
+    [data-avatar-state="speaking"] .sx-android-orbit {
+      opacity: 0.95;
+      border-color: #2DD4BF;
+      animation: sxRadarSpin 9s linear infinite;
+    }
+    [data-avatar-state="thinking"] .sx-android-photo {
+      animation: sxAliveBreathe 1.8s ease-in-out infinite;
+    }
+    [data-avatar-state="speaking"] .sx-android-photo {
+      animation: sxAliveBreathe 1.25s ease-in-out infinite;
     }
     .sx-android-badge-pill {
       position: absolute;
-      bottom: 8px;
+      bottom: 11px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(16, 35, 43, 0.90);
-      backdrop-filter: blur(8px);
+      background: rgba(16, 35, 43, 0.92);
+      backdrop-filter: blur(10px);
       color: #8EE2DB;
-      border: 1px solid rgba(142, 226, 219, 0.45);
-      padding: 3px 12px;
+      border: 1px solid rgba(142, 226, 219, 0.55);
+      padding: 4px 15px;
       border-radius: 999px;
       font-family: 'Manrope', sans-serif;
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.09em;
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      z-index: 3;
     }
     .sx-android-wave-overlay {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      background: rgba(16, 35, 43, 0.82);
+      top: 12px;
+      right: 12px;
+      background: rgba(16, 35, 43, 0.86);
+      border: 1px solid rgba(142, 226, 219, 0.4);
       border-radius: 999px;
-      padding: 4px 7px;
-      opacity: 0;
-      transition: opacity 0.2s ease;
+      padding: 5px 9px;
+      opacity: 0.78;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 3;
     }
+    .sx-android-wave-overlay rect { animation: sxVoiceWave 1.9s ease-in-out infinite; }
+    .sx-android-wave-overlay rect:nth-child(2) { animation-delay: 0.18s; }
+    .sx-android-wave-overlay rect:nth-child(3) { animation-delay: 0.36s; }
+    .sx-android-wave-overlay rect:nth-child(4) { animation-delay: 0.24s; }
+    .sx-android-wave-overlay rect:nth-child(5) { animation-delay: 0.12s; }
     [data-avatar-state="speaking"] .sx-android-wave-overlay,
     [data-avatar-state="thinking"] .sx-android-wave-overlay,
-    [data-avatar-state="listening"] .sx-android-wave-overlay { opacity: 1; }
+    [data-avatar-state="listening"] .sx-android-wave-overlay {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    [data-avatar-state="speaking"] .sx-android-wave-overlay rect { animation-duration: 0.42s; }
+    [data-avatar-state="thinking"] .sx-android-wave-overlay rect { animation-duration: 0.65s; }
+    [data-avatar-state="listening"] .sx-android-wave-overlay rect { animation-duration: 0.85s; }
     .sx-android-stage:hover {
       transform: translateY(-2px);
       border-color: var(--accent);
@@ -330,8 +397,8 @@
       overflow-x: hidden;
     }
     @media (max-width: 768px) {
-      .sx-android-stage { width: 118px !important; height: 118px !important; border-radius: 24px !important; }
-      .sx-android-badge-pill { font-size: 9.5px; padding: 2px 8px; bottom: 5px; }
+      .sx-android-stage { width: 148px !important; height: 148px !important; border-radius: 26px !important; }
+      .sx-android-badge-pill { font-size: 10.5px; padding: 3px 10px; bottom: 7px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .sx-android-head, .sx-android-eyes, .sx-android-ring, .sx-voice-bars rect { animation: none !important; }
@@ -587,11 +654,13 @@
         <!-- Calm Prototype-Faithful Welcome View + Living SYNAX Robot-Android Avatar -->
         <div id="emptyHeroState" class="py-4 sm:py-6 space-y-7 msg-enter">
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
-            <!-- Photorealistic 3D SYNAX AI Android Avatar Stage (184x184px) -->
-            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX AI Android — Tıklayın ve konuşun">
+            <!-- Living Photorealistic 3D SYNAX AI Android Avatar Stage (236x236px + 3D Tilt + Breathing + Visor Sweep) -->
+            <button type="button" id="synaxHeroAvatarStage" data-avatar-state="idle" onclick="handleAvatarTap()" class="sx-android-stage" title="SYNAX AI Android — Canlı Asistan">
               <img src="synax_avatar_3d.png" alt="SYNAX AI 3D Android Avatar" class="sx-android-photo" />
+              <span class="sx-android-sweep" aria-hidden="true"></span>
+              <span class="sx-android-orbit" aria-hidden="true"></span>
               <span class="sx-android-wave-overlay" aria-hidden="true">
-                <svg viewBox="0 0 28 14" class="w-6 h-3 sx-voice-bars" style="opacity:1" fill="#8EE2DB">
+                <svg viewBox="0 0 28 14" class="w-7 h-3.5 sx-voice-bars" style="opacity:1" fill="#8EE2DB">
                   <rect x="1" y="4" width="3" height="6" rx="1.5"/>
                   <rect x="7" y="2" width="3" height="10" rx="1.5"/>
                   <rect x="13" y="1" width="3" height="12" rx="1.5"/>
@@ -600,7 +669,7 @@
                 </svg>
               </span>
               <span class="sx-android-badge-pill">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#8EE2DB]"></span>
+                <span class="w-2 h-2 rounded-full bg-[#8EE2DB] animate-pulse"></span>
                 <span>SYNAX AI</span>
               </span>
             </button>
@@ -4251,17 +4320,20 @@
           }
         });
       }
-      if (eyes) {
+      const stage = document.getElementById('synaxHeroAvatarStage');
+      if (stage) {
         document.addEventListener('mousemove', (e) => {
-          const stage = document.getElementById('synaxHeroAvatarStage');
-          if (!stage || stage.offsetParent === null) return;
+          if (stage.offsetParent === null) return;
           const r = stage.getBoundingClientRect();
           const cx = r.left + r.width / 2;
           const cy = r.top + r.height / 2;
-          const dx = Math.max(-3.2, Math.min(3.2, (e.clientX - cx) / 110));
-          const dy = Math.max(-2.2, Math.min(2.2, (e.clientY - cy) / 110));
-          eyes.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+          const ry = Math.max(-10, Math.min(10, (e.clientX - cx) / 48));
+          const rx = Math.max(-8, Math.min(8, -(e.clientY - cy) / 48));
+          stage.style.transform = `perspective(800px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
         }, { passive: true });
+        document.addEventListener('mouseleave', () => {
+          stage.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg)';
+        });
       }
     }
 
