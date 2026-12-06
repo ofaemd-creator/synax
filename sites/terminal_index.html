@@ -170,19 +170,19 @@
       <div class="grid grid-cols-2 gap-2.5">
         <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
           <div class="text-[11px] text-[var(--muted)]">Evrim Epoch</div>
-          <div id="tMetricEpoch" class="font-display text-base font-bold text-[var(--accent)] mt-0.5">Epoch #3018</div>
+          <div id="tMetricEpoch" class="font-display text-base font-bold text-[var(--accent)] mt-0.5">—</div>
         </div>
         <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
           <div class="text-[11px] text-[var(--muted)]">Aktif Beceri</div>
           <div id="tMetricSkills" class="font-display text-base font-bold mt-0.5">46+ Beceri</div>
         </div>
         <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
-          <div class="text-[11px] text-[var(--muted)]">0-ULP &amp; Lyapunov</div>
-          <div class="font-display text-sm font-bold text-[var(--accent)] mt-0.5">19/19 Verified</div>
+          <div class="text-[11px] text-[var(--muted)]">Yanıtlanan istek</div>
+          <div id="tMetricReq" class="font-display text-sm font-bold text-[var(--accent)] mt-0.5">—</div>
         </div>
         <div class="p-3 rounded-[12px] bg-[var(--bg)] border border-[var(--line)]">
-          <div class="text-[11px] text-[var(--muted)]">Token Shield</div>
-          <div class="font-display text-sm font-bold mt-0.5">-%88.4 AST</div>
+          <div class="text-[11px] text-[var(--muted)]">Önbellekten yanıt</div>
+          <div id="tMetricCache" class="font-display text-sm font-bold mt-0.5">—</div>
         </div>
       </div>
 
@@ -293,7 +293,7 @@
       }
       if (cmd === 'prove') {
         printTerm(
-          `🛡️ [FORMAL PROVER & LYAPUNOV VERIFIER v6.5]\n` +
+          `🛡️ [FORMAL PROVER — DEMO ÇIKTISI, gerçek doğrulama çalışmadı]\n` +
           `  • Interval Abstract Interpretation : [-7.0000, +7.0000] -> 0-ULP IEEE-754 SAFE\n` +
           `  • Non-Finite Fault Injection       : NaN / +Inf / -Inf -> heal(0.0) [19/19 PASSED]\n` +
           `  • Contractive Lyapunov Energy      : V_1 = 1.9847 -> V_20 = 0.000083 (%99.984 Drift Suppressed)\n` +
@@ -305,7 +305,7 @@
       if (cmd === 'compile') {
         const k = argStr || 'synax_ecg_zero_drift_autocal.sx';
         printTerm(
-          `🔩 [SYNAXC MULTI-SILICON COMPILER v6.5] Derleniyor: ${k}\n` +
+          `🔩 [SYNAXC — DEMO ÇIKTISI, gerçek derleme çalışmadı] ${k}\n` +
           `  ✓ [1/5] ANSI C11 Fallback       : fmaf(ecg_raw - baseline, 0.985f, 0.0f) [0-ULP]\n` +
           `  ✓ [2/5] ARM64 Apple NEON SIMD   : vmulq_n_f32(vsubq_f32(v_a, v_b), 0.985f) [18.4 µs / 100K]\n` +
           `  ✓ [3/5] x86_64 AVX2 FMA3        : _mm256_mul_ps(_mm256_sub_ps(v_a, v_b), _mm256_set1_ps(0.985f))\n` +
@@ -341,7 +341,7 @@
             const r = await fetch(ep);
             if (r.ok) {
               const d = await r.json();
-              document.getElementById('tMetricEpoch').textContent = `Epoch #${d.evolution_epoch || 3018}`;
+              document.getElementById('tMetricEpoch').textContent = `Epoch #${d.evolution_epoch || '—'}`;
               document.getElementById('tMetricSkills').textContent = `${d.total_installed_skills || 46} Beceri`;
               printTerm(JSON.stringify(d, null, 2), 'text-emerald-300');
               return;
@@ -358,7 +358,7 @@
             const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
             if (r.ok) {
               const m = await r.json();
-              document.getElementById('tMetricEpoch').textContent = `Epoch #${m.evolution_epoch || 3019}`;
+              document.getElementById('tMetricEpoch').textContent = `Epoch #${m.evolution_epoch || '—'}`;
               document.getElementById('tMetricSkills').textContent = `${m.total_installed_skills || 47} Beceri`;
               printTerm(
                 `✅ [OTONOM VARDİYA TAMAMLANDI: ${m.mission_id}]\n` +
@@ -386,6 +386,7 @@
               const sk = d.latest_evolved_skill || {};
               document.getElementById('tMetricEpoch').textContent = `Epoch #${d.evolution_epoch}`;
               document.getElementById('tMetricSkills').textContent = `${d.total_installed_skills} Beceri`;
+            if (d.live) { const t = d.live.cache_hits + d.live.cache_misses; document.getElementById('tMetricReq').textContent = t.toLocaleString('tr-TR'); document.getElementById('tMetricCache').textContent = t ? '%' + Math.round(100 * d.live.cache_hits / t) : '—'; }
               printTerm(
                 `🧬 [ÖZ-EVRİM EPOCH #${d.evolution_epoch} TAMAMLANDI]\n` +
                 `  • Yeni Beceri ID : ${sk.id}\n` +
@@ -434,8 +435,8 @@
         `SYNAX-OS v6.5 — Otonom Çoklu Ajan & 0-ULP Silikon Terminali\n` +
         `──────────────────────────────────────────────────────────────────────\n` +
         `Ana bilgisayar : terminal.synaxcode.com\n` +
-        `Çekirdek       : SYNAX-Core (Tier-0 Sovereign) + SYNAX-OMNI 1.5\n` +
-        `Aktif ajanlar  : 8 uzman masa · 19/19 IEEE-754 0-ULP doğrulandı\n\n` +
+        `Çekirdek       : SYNAX-Core (Tier-0 Sovereign) + SYNAX-OMNI 2.0\n` +
+        `Aktif ajanlar  : 8 uzman masa\n\n` +
         `Hazır. Komut listesi için 'help', canlı durum için 'status', yeni vardiya için 'step' yazın.`,
         'text-[#8EE2DB]'
       );
@@ -443,6 +444,7 @@
         if (d && d.evolution_epoch) {
           document.getElementById('tMetricEpoch').textContent = `Epoch #${d.evolution_epoch}`;
           document.getElementById('tMetricSkills').textContent = `${d.total_installed_skills} Beceri`;
+            if (d.live) { const t = d.live.cache_hits + d.live.cache_misses; document.getElementById('tMetricReq').textContent = t.toLocaleString('tr-TR'); document.getElementById('tMetricCache').textContent = t ? '%' + Math.round(100 * d.live.cache_hits / t) : '—'; }
         }
       }).catch(() => {});
       setInterval(() => {
@@ -450,6 +452,7 @@
           if (d && d.evolution_epoch) {
             document.getElementById('tMetricEpoch').textContent = `Epoch #${d.evolution_epoch}`;
             document.getElementById('tMetricSkills').textContent = `${d.total_installed_skills} Beceri`;
+            if (d.live) { const t = d.live.cache_hits + d.live.cache_misses; document.getElementById('tMetricReq').textContent = t.toLocaleString('tr-TR'); document.getElementById('tMetricCache').textContent = t ? '%' + Math.round(100 * d.live.cache_hits / t) : '—'; }
           }
         }).catch(() => {});
       }, 10000);

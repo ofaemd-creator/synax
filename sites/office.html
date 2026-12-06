@@ -935,7 +935,7 @@
           <h3 style="font-size:13px;color:#38bdf8;margin-bottom:10px;">🔗 1. Kendi AI Hesabını / API Anahtarını Bağla</h3>
           <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">Yapay Zeka Sağlayıcısı Seçin:</label>
           <select id="userProviderSelect" class="desk-input" style="width:100%;margin-bottom:9px;padding:7px;">
-            <option value="SYNAX-OMNI 1.5 Mesh">🚀 SYNAX-OMNI 1.5 Mesh (NVIDIA NIM + OpenRouter + Canlı Web · Varsayılan)</option>
+            <option value="SYNAX-OMNI 2.0 Mesh">🚀 SYNAX-OMNI 2.0 Mesh (NVIDIA NIM + OpenRouter + Canlı Web · Varsayılan)</option>
             <option value="Anthropic Claude Code">Anthropic Claude / Claude Code (sk-ant-...)</option>
             <option value="OpenAI Codex">OpenAI Codex / GPT-4o (sk-...)</option>
             <option value="Google Gemini">Google Gemini 2.5 Flash/Pro (AIza...)</option>
@@ -947,13 +947,13 @@
           <input type="password" id="userApiKeyInput" class="desk-input" style="width:100%;margin-bottom:9px;padding:7px;" placeholder="sk-ant-... / sk-... / AIza... / sk-or-... (Anahtarsız için boş bırakın)" />
 
           <label style="font-size:11px;color:#cbd5e1;display:block;margin-bottom:4px;">Model Adı (İsteğe Bağlı):</label>
-          <input type="text" id="userModelInput" class="desk-input" style="width:100%;margin-bottom:11px;padding:7px;" placeholder="Örn: SYNAX-OMNI 1.5 Ultra, SYNAX-Core 1.5" />
+          <input type="text" id="userModelInput" class="desk-input" style="width:100%;margin-bottom:11px;padding:7px;" placeholder="Örn: SYNAX-OMNI 2.0 Ultra, SYNAX-Core 2.0" />
 
           <div style="display:flex;gap:7px;">
             <button class="btn-assign" style="flex:1;padding:8px;" onclick="saveUserAccountConnection()">🔗 Hesabımı Bağla &amp; Tüm Ajanlara Uygula</button>
             <button class="btn-view-work" onclick="clearUserAccountConnection()">Sıfırla</button>
           </div>
-          <div id="accountConnStatusMsg" style="font-size:11px;color:#34d399;margin-top:8px;">● Aktif: SYNAX-OMNI 1.5 Mesh (Canlı İnternet + PubMed + NVIDIA NIM)</div>
+          <div id="accountConnStatusMsg" style="font-size:11px;color:#34d399;margin-top:8px;">● Aktif: SYNAX-OMNI 2.0 Mesh (Canlı İnternet + PubMed + NVIDIA NIM)</div>
         </div>
 
         <!-- RIGHT: ADD YOUR OWN CUSTOM AGENT TO THE 3D OFFICE & CLAUDE/CODEX -->
@@ -1030,7 +1030,7 @@
       <div class="omnibox-hero-top">
         <div class="omnibox-title-row">
           <div style="display:flex;align-items:center;gap:9px;">
-            <span style="font-size:15px;font-weight:800;">SYNAX-OMNI 1.5 — Ajan Komuta ve Canlı Sohbet Merkezi</span>
+            <span style="font-size:15px;font-weight:800;">SYNAX-OMNI 2.0 — Ajan Komuta ve Canlı Sohbet Merkezi</span>
             <span id="officeQuotaBadge" style="font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;">Canlı Web &amp; PubMed</span>
           </div>
           <div style="display:flex;gap:6px;">
@@ -1056,12 +1056,12 @@
         <div class="omnibox-controls-row">
           <div class="omnibox-select-group">
             <select id="omniModelSelect" class="omnibox-select" title="AI Modeli Seç">
-              <option value="SYNAX-OMNI 1.5 Ultra">SYNAX-OMNI 1.5 Ultra</option>
-              <option value="SYNAX-Core 1.5">SYNAX-Core 1.5 (Özgün Çekirdek)</option>
-              <option value="SYNAX-Med & Q1 Scholar 1.5">SYNAX-Med &amp; Q1 Scholar</option>
-              <option value="SYNAX-Silicon & Code 1.5">SYNAX-Silicon &amp; Code</option>
-              <option value="SYNAX-Biostat & Lyapunov 1.5">SYNAX-Biostat &amp; Lyapunov</option>
-              <option value="SYNAX-Turbo 1.5 Flash">SYNAX-Turbo 1.5 Flash</option>
+              <option value="SYNAX-OMNI 2.0 Ultra">SYNAX-OMNI 2.0 Ultra</option>
+              <option value="SYNAX-Core 2.0">SYNAX-Core 2.0 (Özgün Çekirdek)</option>
+              <option value="SYNAX-Med & Q1 Scholar 2.0">SYNAX-Med &amp; Q1 Scholar</option>
+              <option value="SYNAX-Silicon & Code 2.0">SYNAX-Silicon &amp; Code</option>
+              <option value="SYNAX-Biostat & Lyapunov 2.0">SYNAX-Biostat &amp; Lyapunov</option>
+              <option value="SYNAX-Turbo 2.0 Flash">SYNAX-Turbo 2.0 Flash</option>
             </select>
             <select id="omniTargetAgentSelect" class="omnibox-select" title="Hedef Ajan Seç">
               <option value="all">Tüm 8 Ajan (Ortak Sentez)</option>
@@ -1132,27 +1132,27 @@
       <!-- SCREEN 2: ACADEMIC & PRISMA QUICK MISSIONS -->
       <div id="selectionScreenAcademic" style="display:none;">
         <div class="mission-cards-grid">
-          <button class="mission-card" onclick="runMissionFromCard('PRISMA-S ve PRISMA-AI standartlarına göre acil serviste yapay zeka destekli sepsis erken uyarı sistemleri için tam sistematik derleme ve meta-analiz protokolü oluştur.', 'SYNAX-Med & Q1 Scholar 1.5', 'desk-1')">
+          <button class="mission-card" onclick="runMissionFromCard('PRISMA-S ve PRISMA-AI standartlarına göre acil serviste yapay zeka destekli sepsis erken uyarı sistemleri için tam sistematik derleme ve meta-analiz protokolü oluştur.', 'SYNAX-Med & Q1 Scholar 2.0', 'desk-1')">
             <div style="font-size:13px;font-weight:900;color:#38bdf8;">📚 Sistematik Derleme &amp; PRISMA-AI</div>
             <div style="font-size:11.5px;color:#94a3b8;">Klasik temel çalışmalardan bugüne (Kasım 2026) PubMed, EuropePMC &amp; CrossRef sentezi + RoB-2 / GRADE tablosu.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Q1 SCIE dergi (Lancet Digital Health / NEJM AI / Critical Care) standartlarında IMRaD yapısında özgün makale taslağı, Research-in-Context paneli ve CRediT beyanı hazırla.', 'SYNAX-Med & Q1 Scholar 1.5', 'desk-3')">
+          <button class="mission-card" onclick="runMissionFromCard('Q1 SCIE dergi (Lancet Digital Health / NEJM AI / Critical Care) standartlarında IMRaD yapısında özgün makale taslağı, Research-in-Context paneli ve CRediT beyanı hazırla.', 'SYNAX-Med & Q1 Scholar 2.0', 'desk-3')">
             <div style="font-size:13px;font-weight:900;color:#34d399;">✍️ Q1 SCIE Makale Yazımı (IMRaD)</div>
             <div style="font-size:11.5px;color:#94a3b8;">EQUATOR (CONSORT-AI, TRIPOD+AI, STROBE) uyumlu, sıfır uydurma kaynaklı Q1 makale üretimi.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Klinik çalışma verisi için örneklem büyüklüğü (power analysis), ROC/DeLong AUC karşılaştırması, Kaplan-Meier & Cox regresyon ve heterojenite (I², DerSimonian-Laird) biyoistatistik planı hazırla.', 'SYNAX-Biostat & Lyapunov 1.5', 'desk-2')">
+          <button class="mission-card" onclick="runMissionFromCard('Klinik çalışma verisi için örneklem büyüklüğü (power analysis), ROC/DeLong AUC karşılaştırması, Kaplan-Meier & Cox regresyon ve heterojenite (I², DerSimonian-Laird) biyoistatistik planı hazırla.', 'SYNAX-Biostat & Lyapunov 2.0', 'desk-2')">
             <div style="font-size:13px;font-weight:900;color:#fde047;">📊 Biyoistatistik &amp; Meta-Analiz</div>
             <div style="font-size:11.5px;color:#94a3b8;">Random-effects havuzlama, hassasiyet analizi, yayın yanlılığı (Egger) ve R/Python kodları.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Makalem için 3 bağımsız Q1 hakem simülasyonu (Metodolojist, Biyoistatistikçi, Editör) yap; 0-100 Hazırlık Skoru ve madde madde Major/Minor düzeltme (Rebuttal) planı çıkar.', 'SYNAX-Med & Q1 Scholar 1.5', 'desk-3')">
+          <button class="mission-card" onclick="runMissionFromCard('Makalem için 3 bağımsız Q1 hakem simülasyonu (Metodolojist, Biyoistatistikçi, Editör) yap; 0-100 Hazırlık Skoru ve madde madde Major/Minor düzeltme (Rebuttal) planı çıkar.', 'SYNAX-Med & Q1 Scholar 2.0', 'desk-3')">
             <div style="font-size:13px;font-weight:900;color:#c084fc;">⚖️ 3-Hakem Q1 Kör Değerlendirme</div>
             <div style="font-size:11.5px;color:#94a3b8;">Gönderim öncesi hakem eleştirilerini önceden gör ve puanlı düzeltme matrisi üret.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Acil tıp ve yoğun bakım için en güncel 2026 ESC/AHA/Surviving Sepsis kılavuzlarına göre tanı-tedavi karar ağacı ve kritik doz tablosu oluştur.', 'SYNAX-Med & Q1 Scholar 1.5', 'desk-1')">
+          <button class="mission-card" onclick="runMissionFromCard('Acil tıp ve yoğun bakım için en güncel 2026 ESC/AHA/Surviving Sepsis kılavuzlarına göre tanı-tedavi karar ağacı ve kritik doz tablosu oluştur.', 'SYNAX-Med & Q1 Scholar 2.0', 'desk-1')">
             <div style="font-size:13px;font-weight:900;color:#f472b6;">🩺 Güncel Klinik Karar &amp; Kılavuzlar</div>
             <div style="font-size:11.5px;color:#94a3b8;">Canlı internet ve PubMed erişimiyle bugünün en güncel klinik protokollerini özetler.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Uluslararası kongre için 10 slaytlık bilimsel sunum metni, konuşmacı notları ve hasta dostu Sade Dil Özeti (Plain Language Summary) hazırla.', 'SYNAX-OMNI 1.5 Ultra', 'desk-3')">
+          <button class="mission-card" onclick="runMissionFromCard('Uluslararası kongre için 10 slaytlık bilimsel sunum metni, konuşmacı notları ve hasta dostu Sade Dil Özeti (Plain Language Summary) hazırla.', 'SYNAX-OMNI 2.0 Ultra', 'desk-3')">
             <div style="font-size:13px;font-weight:900;color:#fb923c;">🎤 Kongre Sunumu &amp; Poster Tasarımı</div>
             <div style="font-size:11.5px;color:#94a3b8;">10 slaytlık uluslararası kongre akışı, görsel şema önerileri ve sade dil özeti.</div>
           </button>
@@ -1162,15 +1162,15 @@
       <!-- SCREEN 3: SILICON & ENGINEERING QUICK MISSIONS -->
       <div id="selectionScreenSilicon" style="display:none;">
         <div class="mission-cards-grid">
-          <button class="mission-card" onclick="runMissionFromCard('EKG ve invaziv kan basıncı (IBP) dalga formu için Lyapunov-Kalman sıfır-sapmalı (V_{k+1} < V_k) SYNAX (.sx) çekirdeği, C11 ve ARM64 NEON SIMD kodu üret.', 'SYNAX-Silicon & Code 1.5', 'desk-5')">
+          <button class="mission-card" onclick="runMissionFromCard('EKG ve invaziv kan basıncı (IBP) dalga formu için Lyapunov-Kalman sıfır-sapmalı (V_{k+1} < V_k) SYNAX (.sx) çekirdeği, C11 ve ARM64 NEON SIMD kodu üret.', 'SYNAX-Silicon & Code 2.0', 'desk-5')">
             <div style="font-size:13px;font-weight:900;color:#38bdf8;">🔩 ARM64 NEON &amp; C11 Firmware</div>
             <div style="font-size:11.5px;color:#94a3b8;">Sıfır-sapma Lyapunov-Kalman kalibrasyonu + NaN/Inf kendi kendini iyileştiren tıbbi cihaz kodu.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Verilen sayısal çekirdek için Interval Abstract Interpretation ile 0-ULP formal güvenlik kanıtı ve E-Graph cebirsel sadeleştirme analizi yap.', 'SYNAX-Biostat & Lyapunov 1.5', 'desk-7')">
+          <button class="mission-card" onclick="runMissionFromCard('Verilen sayısal çekirdek için Interval Abstract Interpretation ile 0-ULP formal güvenlik kanıtı ve E-Graph cebirsel sadeleştirme analizi yap.', 'SYNAX-Biostat & Lyapunov 2.0', 'desk-7')">
             <div style="font-size:13px;font-weight:900;color:#34d399;">🛡️ 0-ULP Formal Kanıt &amp; E-Graph</div>
             <div style="font-size:11.5px;color:#94a3b8;">IEEE-754 taşma/NaN analizi, aralık kanıtı ve matematiksel doğruluk sertifikası.</div>
           </button>
-          <button class="mission-card" onclick="runMissionFromCard('Üretim ortamı için güvenli, ölçeklenebilir, testleri (TDD) yazılmış tam-yığın (Full-Stack) API ve mimari tasarım belgesi + kod üret.', 'SYNAX-Silicon & Code 1.5', 'desk-4')">
+          <button class="mission-card" onclick="runMissionFromCard('Üretim ortamı için güvenli, ölçeklenebilir, testleri (TDD) yazılmış tam-yığın (Full-Stack) API ve mimari tasarım belgesi + kod üret.', 'SYNAX-Silicon & Code 2.0', 'desk-4')">
             <div style="font-size:13px;font-weight:900;color:#fde047;">💻 Full-Stack Mimari &amp; TDD Kod</div>
             <div style="font-size:11.5px;color:#94a3b8;">Temiz mimari, güvenlik kontrolleri ve birim testleriyle üretime hazır yazılım sentezi.</div>
           </button>
@@ -1981,7 +1981,7 @@
       const engSel = document.getElementById('engine-' + agentId);
       const taskText = (inp ? inp.value.trim() : '') || desk.defaultTask;
       const engineName = engSel ? engSel.value : desk.engine;
-      const selectedModel = (document.getElementById('omniModelSelect') && document.getElementById('omniModelSelect').value) || 'SYNAX-OMNI 1.5 Ultra';
+      const selectedModel = (document.getElementById('omniModelSelect') && document.getElementById('omniModelSelect').value) || 'SYNAX-OMNI 2.0 Ultra';
 
       switchRightPanelMode('chat');
       focusPixarCharacter(desk.index);
@@ -2049,9 +2049,9 @@
         prompt: promptText,
         messages: officeConversationHistory,
         target_agent_id: targetAgentId || 'synax-llm',
-        engine_provider: userConnectedProvider || 'SYNAX-OMNI 1.5 Mesh',
+        engine_provider: userConnectedProvider || 'SYNAX-OMNI 2.0 Mesh',
         user_api_key: userConnectedApiKey || '',
-        user_model: userConnectedModel || selectedModel || 'SYNAX-OMNI 1.5 Ultra',
+        user_model: userConnectedModel || selectedModel || 'SYNAX-OMNI 2.0 Ultra',
         custom_system_prompt: customSysPrompt || '',
         web_search: true,
         invite_code: demoInvCode,
@@ -2093,7 +2093,7 @@
       if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Gönder ↵'; }
 
       if (!workData) {
-        workData = synthesizeClientSideWork(promptText, targetAgentId, selectedModel || 'SYNAX-OMNI 1.5');
+        workData = synthesizeClientSideWork(promptText, targetAgentId, selectedModel || 'SYNAX-OMNI 2.0');
         const directReply = await callBrowserDirectLLM(promptText, customSysPrompt || '');
         if (directReply) {
           workData.reply = directReply;
@@ -2105,7 +2105,7 @@
         if (!workData.bespoke_artifact) {
           workData.bespoke_artifact = {
             type: 'markdown',
-            title: `SYNAX-OMNI 1.5 Çıktısı: ${promptText.slice(0, 52)}`,
+            title: `SYNAX-OMNI 2.0 Çıktısı: ${promptText.slice(0, 52)}`,
             content: workData.reply
           };
         }
@@ -2118,7 +2118,7 @@
       if (!box) return null;
       const el = document.createElement('div');
       el.className = 'bubble ai';
-      el.innerHTML = `<div class="bubble-head"><span>✨ SYNAX-OMNI 1.5</span><span>Canlı Sentez</span></div><div style="display:flex;align-items:center;gap:10px;color:#38bdf8;font-size:12.5px;"><span class="typing-dots"><span></span><span></span><span></span></span><span>${statusText}</span></div>`;
+      el.innerHTML = `<div class="bubble-head"><span>✨ SYNAX-OMNI 2.0</span><span>Canlı Sentez</span></div><div style="display:flex;align-items:center;gap:10px;color:#38bdf8;font-size:12.5px;"><span class="typing-dots"><span></span><span></span><span></span></span><span>${statusText}</span></div>`;
       box.appendChild(el);
       box.scrollTop = box.scrollHeight;
       return el;
@@ -2126,7 +2126,7 @@
 
     async function dispatchAll8Agents(customPrompt) {
       const prompt = customPrompt || 'Acil serviste güncel hiperkalemi tanı ve tedavisini 2026 kılavuzlarıyla özetle ve Python potasyum hesaplayıcı kodu yaz';
-      const selectedModel = (document.getElementById('omniModelSelect') && document.getElementById('omniModelSelect').value) || 'SYNAX-OMNI 1.5 Ultra';
+      const selectedModel = (document.getElementById('omniModelSelect') && document.getElementById('omniModelSelect').value) || 'SYNAX-OMNI 2.0 Ultra';
 
       switchRightPanelMode('chat');
       resetCameraZoom();
@@ -2136,7 +2136,7 @@
       AGENT_DESKS.forEach((d, idx) => {
         d.active = true;
         d.progress = 30 + (idx * 5);
-        d.speech = `SYNAX-OMNI 1.5 #${idx + 1} çalışıyor...`;
+        d.speech = `SYNAX-OMNI 2.0 #${idx + 1} çalışıyor...`;
         spawnTycoonBurst(idx);
       });
       renderDesksMatrix();
@@ -2495,7 +2495,7 @@ irm https://raw.githubusercontent.com/ofaemd-creator/synax-agent-office/main/ins
           </div>
         `;
 
-        div.innerHTML = `<div class="bubble-head"><span>${metaLabel || 'SYNAX-OMNI 1.5'}</span></div>` + formatSimpleMarkdown(text) + sourcesHtml + actionsHtml;
+        div.innerHTML = `<div class="bubble-head"><span>${metaLabel || 'SYNAX-OMNI 2.0'}</span></div>` + formatSimpleMarkdown(text) + sourcesHtml + actionsHtml;
       } else {
         div.textContent = text;
       }
@@ -2514,7 +2514,7 @@ irm https://raw.githubusercontent.com/ofaemd-creator/synax-agent-office/main/ins
       if (fmt === 'pdf') {
         const w = window.open('', '_blank', 'width=880,height=700');
         if (!w) return;
-        w.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>SYNAX-OMNI 1.5 Raporu</title><style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:32px;color:#0f172a;line-height:1.65;}pre{background:#f1f5f9;padding:12px;border-radius:8px;overflow:auto;}h1,h2,h3{color:#0369a1;}</style></head><body><h1>SYNAX-OMNI 1.5 — Ajan Ofisi Çıktısı</h1><div>${formatSimpleMarkdown(txt)}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+        w.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>SYNAX-OMNI 2.0 Raporu</title><style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:32px;color:#0f172a;line-height:1.65;}pre{background:#f1f5f9;padding:12px;border-radius:8px;overflow:auto;}h1,h2,h3{color:#0369a1;}</style></head><body><h1>SYNAX-OMNI 2.0 — Ajan Ofisi Çıktısı</h1><div>${formatSimpleMarkdown(txt)}</div><script>window.onload=function(){window.print();};<\/script></body></html>`);
         w.document.close();
         return;
       }
@@ -2569,7 +2569,7 @@ irm https://raw.githubusercontent.com/ofaemd-creator/synax-agent-office/main/ins
       const box = document.getElementById('chatMessagesBox');
       if (box) box.innerHTML = '';
       officeConversationHistory = [];
-      appendChatBubble('ai', 'Sohbet temizlendi. **SYNAX-OMNI 1.5** ve 8 uzman ajanı yeni görevleriniz için hazır!', 'SYNAX-OMNI 1.5');
+      appendChatBubble('ai', 'Sohbet temizlendi. **SYNAX-OMNI 2.0** ve 8 uzman ajanı yeni görevleriniz için hazır!', 'SYNAX-OMNI 2.0');
     }
 
     function startTurkishVoiceInput() {
@@ -2817,7 +2817,7 @@ irm https://raw.githubusercontent.com/ofaemd-creator/synax-agent-office/main/ins
       _autoLoopTimer = setInterval(() => { if (_autoLoopEnabled) triggerAutonomousOfficeShift(true); }, 35000);
       const chatBox = document.getElementById('chatMessagesBox');
       if (chatBox) {
-        chatBox.innerHTML = `<div style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:2px 4px;"><span><strong style="color:var(--text-main);">SYNAX-OMNI 1.5</strong> ve <strong>8 Uzman Ajan</strong> hazır — yukarıdaki arama çubuğundan soru sorabilir veya aşağıdaki seçim ekranlarından görev başlatabilirsiniz.</span><span style="color:var(--cyan);font-size:11px;font-weight:700;">Canlı Web + PubMed + 0-ULP Aktif</span></div>`;
+        chatBox.innerHTML = `<div style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:2px 4px;"><span><strong style="color:var(--text-main);">SYNAX-OMNI 2.0</strong> ve <strong>8 Uzman Ajan</strong> hazır — yukarıdaki arama çubuğundan soru sorabilir veya aşağıdaki seçim ekranlarından görev başlatabilirsiniz.</span><span style="color:var(--cyan);font-size:11px;font-weight:700;">Canlı Web + PubMed + 0-ULP Aktif</span></div>`;
       }
       document.addEventListener('click', (e) => {
         const dd = document.getElementById('appsDropdownMenu');

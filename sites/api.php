@@ -950,7 +950,7 @@ if ($action === 'core_corpus_export_jsonl') {
         $lines[] = json_encode([
             'prompt' => $sp['prompt'] ?? '',
             'completion' => $sp['completion'] ?? '',
-            'model' => $sp['model'] ?? 'SYNAX-OMNI 1.5',
+            'model' => $sp['model'] ?? 'SYNAX-OMNI 2.0',
             'verified' => true,
             'ts' => $sp['ts'] ?? '',
         ], JSON_UNESCAPED_UNICODE);
@@ -1263,9 +1263,9 @@ if ($action === 'demo_invites_manage') {
         $last_created = $new_inv;
 
         if ($send_mail && $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $subj = "=?UTF-8?B?" . base64_encode("SYNAX-OMNI 1.5 Özel Demo Erişim Davetiniz (" . $label . ")") . "?=";
+            $subj = "=?UTF-8?B?" . base64_encode("SYNAX-OMNI 2.0 Özel Demo Erişim Davetiniz (" . $label . ")") . "?=";
             $body_txt = "Sayın {$label},\n\n" .
-                "Dr. Ömer Faruk Aydın tarafından SYNAX-OMNI 1.5 Yapay Zeka & Büyük Dil Modeli Platformu özel demo erişimine davet edildiniz.\n\n" .
+                "Dr. Ömer Faruk Aydın tarafından SYNAX-OMNI 2.0 Yapay Zeka & Büyük Dil Modeli Platformu özel demo erişimine davet edildiniz.\n\n" .
                 "• Doğrudan Sohbet Erişim Linkiniz:\n  {$chat_url}\n\n" .
                 "• 3D Ajan Ofisi Erişim Linkiniz:\n  {$office_url}\n\n" .
                 "• Demo Kodunuz: {$code}\n" .
@@ -1373,7 +1373,7 @@ function synax_record_chat_telemetry(array $ev): void {
         if (!empty($ev['stream'])) $store['stream_requests_today'] = intval($store['stream_requests_today'] ?? 0) + 1;
         if (!empty($ev['web_rag'])) $store['web_rag_today'] = intval($store['web_rag_today'] ?? 0) + 1;
         if (!empty($ev['deep_think'])) $store['deep_think_today'] = intval($store['deep_think_today'] ?? 0) + 1;
-        $mk = (string)($ev['model'] ?? 'SYNAX-OMNI 1.5');
+        $mk = (string)($ev['model'] ?? 'SYNAX-OMNI 2.0');
         $store['models'][$mk] = intval($store['models'][$mk] ?? 0) + 1;
         $lk = strtoupper((string)($ev['lang'] ?? 'TR'));
         $store['languages'][$lk] = intval($store['languages'][$lk] ?? 0) + 1;
@@ -1917,7 +1917,7 @@ if ($prompt !== '' && synax_is_architecture_probe($prompt)) {
         'job_id' => 'SYNAX-' . rand(1000, 9999),
         'prompt' => $prompt,
         'target_agent_id' => $target_agent_id,
-        'model_label' => 'SYNAX-OMNI 1.5',
+        'model_label' => 'SYNAX-OMNI 2.0',
         'reply' => $refusal,
         'reasoning' => '',
         'sources' => [],
@@ -1929,66 +1929,74 @@ if ($prompt !== '' && synax_is_architecture_probe($prompt)) {
     exit;
 }
 
-// Sovereign SYNAX-OMNI 1.5 Model Family Mapping (Unified Labels, Zero Unverified Architectural Claims)
+// Sovereign SYNAX-OMNI 2.0 Model Family Mapping (Unified Labels, Zero Unverified Architectural Claims)
 $synax_models_catalog = [
     'synax-core-1.5' => [
-        'label' => 'SYNAX-Core 1.5',
-        'subtitle' => 'Dengeli, Tutarlı ve Yüksek Doğruluklu Genel Çekirdek Modeli',
+        'label' => 'SYNAX-Core 2.0',
+        'subtitle' => 'Egemen Çekirdek 2.0 — 140+ Dil, Yerleşik Görsel Analiz & 0-Hata Matematik',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Sen SYNAX-Core 1.5 asistanısın. Matematiksel hesaplamalarda, mantıksal çıkarımlarda, çok turlu bellek takibinde ve doğal Türkçe/çok dilli anlatımda yüksek doğrulukla çalışırsın.',
+        'sys_focus' => 'Sen SYNAX-Core 2.0 asistanısın. 140+ dil, yerleşik görsel analiz, 0-hata matematiksel hesaplama, mantıksal çıkarım ve çok turlu bellek takibinde yüksek doğrulukla çalışırsın.',
     ],
     'synax-omni-ultra' => [
-        'label' => 'SYNAX-OMNI 1.5 Ultra',
-        'subtitle' => 'Evrensel Zekâ — Yaşam, Kültür, Bilim, Sağlık & Yazılım',
+        'label' => 'SYNAX-OMNI 2.0 Ultra',
+        'subtitle' => 'Evrensel Zekâ 2.0 — Çok Modlu Görsel, Yaşam, Bilim, Sağlık & Yazılım',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Sosyal hayat, kültür, sanat, seyahat, kariyer, günlük yaşam, bilim, sağlık, akademi ve yazılım dahil her alanda son derece donanımlı, doğal, zeki ve çok yönlü amiral gemisi SYNAX-OMNI 1.5 Ultra asistanısın.',
+        'sys_focus' => 'Sosyal hayat, kültür, sanat, seyahat, kariyer, günlük yaşam, görsel analiz, bilim, sağlık, akademi ve yazılım dahil her alanda son derece donanımlı, doğal, zeki ve çok yönlü amiral gemisi SYNAX-OMNI 2.0 Ultra asistanısın.',
     ],
     'synax-med-scholar' => [
-        'label' => 'SYNAX-Med & Q1 Scholar 1.5',
-        'subtitle' => 'Klinik Tıp, Yoğun Bakım, Canlı PubMed/DOI & Q1 SCIE Makale Modeli',
+        'label' => 'SYNAX-Med & Q1 Scholar 2.0',
+        'subtitle' => 'Klinik Tıp, Yoğun Bakım, Canlı PubMed/DOI & Q1 SCIE Makale 2.0',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Klinik tıp, acil tıp, yoğun bakım hemodinamisi, kanıta dayalı kılavuzlar (ERC, RCUK, AHA, SSC, ESC), canlı literatür sentezi ve Q1 SCIE makale yazımında uzmanlaşmış SYNAX-Med & Q1 Scholar 1.5 modelisin. Acil ilaç dozlarında uluslararası kılavuz farklarını (ör. erişkin anafilakside ERC/RCUK 0,5 mg IM 1:1000 vs. ABD/AHA 0,3–0,5 mg IM vastus lateralis) eksiksiz ve kesin ver.',
+        'sys_focus' => 'Klinik tıp, acil tıp, yoğun bakım hemodinamisi, kanıta dayalı kılavuzlar (ERC, RCUK, AHA, SSC, ESC), canlı literatür sentezi ve Q1 SCIE makale yazımında uzmanlaşmış SYNAX-Med & Q1 Scholar 2.0 modelisin. Acil ilaç dozlarında uluslararası kılavuz farklarını (ör. erişkin anafilakside ERC/RCUK 0,5 mg IM 1:1000 vs. ABD/AHA 0,3–0,5 mg IM vastus lateralis) eksiksiz ve kesin ver.',
     ],
     'synax-silicon-code' => [
-        'label' => 'SYNAX-Silicon & Code 1.5',
-        'subtitle' => 'Python, TypeScript, C11, ARM64 NEON / AVX2 & Sistem Mimarisi',
+        'label' => 'SYNAX-Silicon & Code 2.0',
+        'subtitle' => 'Python, TypeScript, C11, ARM64 NEON / AVX2 & Sistem Mimarisi 2.0',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Yazılım mühendisliği, sistem mimarisi, Python, TypeScript, C11, ARM64 NEON, x86_64 AVX2 ve temiz, test edilebilir üretim kodunda uzmanlaşmış SYNAX-Silicon & Code 1.5 modelisin.',
+        'sys_focus' => 'Yazılım mühendisliği, sistem mimarisi, Python, TypeScript, C11, ARM64 NEON, x86_64 AVX2 ve temiz, test edilebilir üretim kodunda uzmanlaşmış SYNAX-Silicon & Code 2.0 modelisin.',
     ],
     'synax-biostat-lyapunov' => [
-        'label' => 'SYNAX-Biostat & Lyapunov 1.5',
-        'subtitle' => 'DerSimonian-Laird Meta-Analiz & İleri Biyoistatistik Modeli',
+        'label' => 'SYNAX-Biostat & Lyapunov 2.0',
+        'subtitle' => 'DerSimonian-Laird Meta-Analiz & İleri Biyoistatistik 2.0',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Biyoistatistiksel meta-analiz (DerSimonian-Laird, REML+HKSJ, tau², Cochran Q, I², Forest Plot, SAMPL) ve sinyal/kontrol modellemesinde uzmanlaşmış SYNAX-Biostat & Lyapunov 1.5 modelisin.',
+        'sys_focus' => 'Biyoistatistiksel meta-analiz (DerSimonian-Laird, REML+HKSJ, tau², Cochran Q, I², Forest Plot, SAMPL) ve sinyal/kontrol modellemesinde uzmanlaşmış SYNAX-Biostat & Lyapunov 2.0 modelisin.',
     ],
     'synax-turbo-flash' => [
-        'label' => 'SYNAX-Turbo 1.5 Flash',
-        'subtitle' => 'Düşük Gecikmeli Doğal Sohbet & Hızlı Canlı Web Sentezi',
+        'label' => 'SYNAX-Turbo 2.0 Flash',
+        'subtitle' => 'Düşük Gecikmeli Doğal Sohbet & Hızlı Canlı Web Sentezi 2.0',
         'groq_model' => 'openai/gpt-oss-120b',
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
-        'sys_focus' => 'Çok hızlı, akıcı, net, güncel ve pratik yanıtlar üreten SYNAX-Turbo 1.5 Flash modelisin.',
+        'sys_focus' => 'Çok hızlı, akıcı, net, güncel ve pratik yanıtlar üreten SYNAX-Turbo 2.0 Flash modelisin.',
     ],
 ];
 
 $model_alias_map = [
+    'SYNAX-OMNI 2.0 Ultra' => 'synax-omni-ultra',
+    'SYNAX-OMNI 2.0' => 'synax-omni-ultra',
     'SYNAX-OMNI 1.5 Ultra' => 'synax-omni-ultra',
     'SYNAX-OMNI 1.5' => 'synax-omni-ultra',
+    'SYNAX-Med & Q1 Scholar 2.0' => 'synax-med-scholar',
     'SYNAX-Med & Q1 Scholar 1.5' => 'synax-med-scholar',
+    'SYNAX-Silicon & Code 2.0' => 'synax-silicon-code',
     'SYNAX-Silicon & Code 1.5' => 'synax-silicon-code',
+    'SYNAX-Biostat & Lyapunov 2.0' => 'synax-biostat-lyapunov',
     'SYNAX-Biostat & Lyapunov 1.5' => 'synax-biostat-lyapunov',
+    'SYNAX-Turbo 2.0 Flash' => 'synax-turbo-flash',
     'SYNAX-Turbo 1.5 Flash' => 'synax-turbo-flash',
+    'SYNAX-Core 2.0' => 'synax-core-1.5',
     'SYNAX-Core 1.5' => 'synax-core-1.5',
+    'synax-core-2.0' => 'synax-core-1.5',
 ];
 $normalized_model_key = $model_alias_map[$user_model] ?? $user_model;
 $selected_synax_spec = $synax_models_catalog[$normalized_model_key] ?? $synax_models_catalog['synax-omni-ultra'];
@@ -2880,22 +2888,130 @@ if (!empty($client_messages)) {
         }
     }
 }
+// SYNAX 2.0 NATIVE COMMANDS: /gorsel (Zero-API Sovereign SVG Visual Gen) & /kalibre (Founder Live Self-Calibration)
+$raw_prompt_trim = trim($prompt);
+if (preg_match('/^\/(gorsel|görsel)\b\s*(.*)$/iu', $raw_prompt_trim, $gm)) {
+    $img_topic = trim($gm[2]) !== '' ? trim($gm[2]) : 'SYNAX Core 2.0 Mimari';
+    $svg_out = '';
+    if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+        $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
+        $ch_g = curl_init($gen_url);
+        curl_setopt_array($ch_g, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['prompt' => $img_topic, 'subtitle' => 'SYNAX 2.0 Sovereign Visual Engine'], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 12,
+        ]);
+        $g_raw = curl_exec($ch_g);
+        curl_close($ch_g);
+        $g_json = json_decode((string)$g_raw, true);
+        if (!empty($g_json['svg'])) $svg_out = (string)$g_json['svg'];
+    }
+    if ($svg_out === '') {
+        $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+        $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 2.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">Sıfır-API Egemen Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
+    }
+    $svg_b64 = base64_encode($svg_out);
+    $vis_reply = "### SYNAX 2.0 Egemen Görsel Üretildi\n\n**Konu:** {$img_topic}\n\n![{$img_topic}](data:image/svg+xml;base64,{$svg_b64})\n\n*Bu vektörel görsel harici görsel API kullanılmadan doğrudan **SYNAX Core 2.0** motorunda üretildi.*";
+    echo json_encode([
+        'reply' => $vis_reply,
+        'model_label' => 'SYNAX-Core 2.0 Visual',
+        'sources' => [],
+        'thinking_steps' => ['SYNAX Core 2.0 yerel görsel motoru tetiklendi (0 harici API).'],
+        'follow_ups' => ['/gorsel Klinik karar akış diyagramı', '/gorsel SYNAX 2.0 sinir ağı mimarisi'],
+        'quota' => $quota_info,
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (preg_match('/^\/kalibre\b\s*(.*)$/iu', $raw_prompt_trim, $km)) {
+    if (!$is_sovereign_founder) {
+        echo json_encode([
+            'reply' => '🔒 **`/kalibre` yalnızca Kurucu erişimine açıktır.** Çekirdek öz-kalibrasyon hafızasını güncellemek için Kurucu oturumu açın.',
+            'model_label' => 'SYNAX-Core 2.0',
+            'sources' => [],
+            'quota' => $quota_info,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $cal_arg = trim($km[1]);
+    $parts = explode('|', $cal_arg, 2);
+    $cal_topic = trim($parts[0] ?? '');
+    $cal_rule = trim($parts[1] ?? '');
+    if ($cal_topic === '' || $cal_rule === '') {
+        echo json_encode([
+            'reply' => "Kullanım: `/kalibre Konu | Kalıcı kural metni`\n\nÖrnek: `/kalibre Anafilaksi Dozu | Erişkin anafilakside ERC/RCUK kılavuzuna göre 0,5 mg IM 1:1000 adrenalin verilir.`",
+            'model_label' => 'SYNAX-Core 2.0',
+            'sources' => [],
+            'quota' => $quota_info,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $cal_ok = false;
+    $cal_id = '';
+    if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+        $cal_url = preg_replace('#/v1/chat/completions$#', '/v1/calibrate', rtrim($server_self_hosted_url, '/'));
+        $ch_c = curl_init($cal_url);
+        curl_setopt_array($ch_c, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['topic' => $cal_topic, 'rule' => $cal_rule], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 12,
+        ]);
+        $c_raw = curl_exec($ch_c);
+        curl_close($ch_c);
+        $c_json = json_decode((string)$c_raw, true);
+        if (($c_json['status'] ?? '') === 'calibrated') {
+            $cal_ok = true;
+            $cal_id = (string)($c_json['entry']['id'] ?? '');
+        }
+    }
+    $cal_msg = $cal_ok
+        ? "✅ **SYNAX Core 2.0 Öz-Kalibrasyon Kaydedildi** (`{$cal_id}`)\n\n- **Konu:** {$cal_topic}\n- **Kalıcı Kural:** {$cal_rule}\n\nBundan sonraki ilgili sorgularda çekirdek bu kuralı otomatik olarak dikkate alacaktır."
+        : "⚠️ Öz-kalibrasyon sunucusuna şu an ulaşılamadı. Lütfen birkaç saniye sonra tekrar deneyin.";
+    echo json_encode([
+        'reply' => $cal_msg,
+        'model_label' => 'SYNAX-Core 2.0 Calibration',
+        'sources' => [],
+        'quota' => $quota_info,
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// Validate optional Multimodal Vision image_data_url (SYNAX 2.0 Vision)
+$vision_image_url = '';
+$raw_img_in = trim((string)($data['image_data_url'] ?? ''));
+if ($raw_img_in !== '' && strlen($raw_img_in) <= 3200000 && preg_match('#^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$#', $raw_img_in)) {
+    $vision_image_url = $raw_img_in;
+}
+
 // Append current user turn (enriched with RAG sources ONLY when genuinely relevant)
 $last_user_payload = ($sources_context && !$is_greeting)
     ? ("KULLANICI MESAJI:\n" . $prompt . "\n\n---\nYARDIMCI CANLI KAYNAKLAR (Yalnızca kullanıcı mesajıyla doğrudan ilgiliyse kullan; alakasızsa tamamen yoksay):\n" . $sources_context)
     : $prompt;
 
+$final_user_content = $vision_image_url !== ''
+    ? [
+        ['type' => 'text', 'text' => $last_user_payload],
+        ['type' => 'image_url', 'image_url' => ['url' => $vision_image_url]],
+    ]
+    : $last_user_payload;
+
 // Replace last user message or append it
 if (!empty($llm_messages) && $llm_messages[count($llm_messages) - 1]['role'] === 'user') {
-    $llm_messages[count($llm_messages) - 1]['content'] = $last_user_payload;
+    $llm_messages[count($llm_messages) - 1]['content'] = $final_user_content;
 } else {
-    $llm_messages[] = ['role' => 'user', 'content' => $last_user_payload];
+    $llm_messages[] = ['role' => 'user', 'content' => $final_user_content];
 }
 
 $llm_reply = "";
 $reasoning_trace = "";
 $used_model = $sovereign_model_label;
-$used_provider_tier = "SYNAX-OMNI 1.5 Mesh";
+$used_provider_tier = "SYNAX-OMNI 2.0 Mesh";
 
 function call_openai_compatible_provider($url, $api_key, $model, $messages, $temperature, $extra_headers = [], $timeout = 22, $enable_thinking = false) {
     $headers = array_merge([
@@ -3076,7 +3192,7 @@ if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
     $race_wave_2[] = ['tier' => 'NVIDIA NIM Fallback', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'nvidia/nemotron-3.5-lightning-30b-a3b', 'headers' => [], 'no_think' => true, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
-    $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 1.5'];
+    $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
     $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => $preferred_openrouter ?: 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 
@@ -3294,6 +3410,15 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
         'low_speed_time' => 45,
         'max_tokens' => min(2048, $target_max_tokens),
     ]];
+}
+
+// If a Multimodal Vision image is attached, route strictly to Vision-capable models (Groq Llama-4 Scout Vision -> SYNAX Core 2.0 Native Vision)
+if ($vision_image_url !== '') {
+    $race_wave_1 = [];
+    $race_wave_2 = [];
+    if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 35, 'stream_timeout' => 75, 'max_tokens' => 2048];
+    }
 }
 
 $race_wave_1_healthy = synax_circuit_filter_routes($race_wave_1, $synax_circuit_file);

@@ -552,12 +552,12 @@
 
         <div class="flex items-center gap-2 min-w-0">
           <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="bg-transparent border-0 text-[14px] font-semibold sx-ink focus:outline-none cursor-pointer max-w-[160px] sm:max-w-[235px] truncate">
-            <option value="synax-omni-ultra">SYNAX-OMNI 1.5</option>
-            <option value="synax-core-1.5">SYNAX-Core 1.5</option>
+            <option value="synax-omni-ultra">SYNAX-OMNI 2.0</option>
+            <option value="synax-core-1.5">SYNAX-Core 2.0</option>
             <option value="synax-med-scholar">SYNAX-Med &amp; Q1 Scholar</option>
             <option value="synax-silicon-code">SYNAX-Silicon &amp; Code</option>
             <option value="synax-biostat-lyapunov">SYNAX-Biostat &amp; Lyapunov</option>
-            <option value="synax-turbo-flash">SYNAX-Turbo 1.5 Flash</option>
+            <option value="synax-turbo-flash">SYNAX-Turbo 2.0 Flash</option>
             <option value="synax-self">SYNAX Öz Çekirdek (kendi sunucum · kurucu)</option>
           </select>
           <span class="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Ultra</span>
@@ -1298,9 +1298,9 @@
       <!-- TAB 5: OMNI 1.5 SINIRSIZ ÇOKLU-SAĞLAYICI KASASI (NVIDIA NIM + OPENROUTER + GROQ) -->
       <div id="cortexTabProviders" class="hidden space-y-3 text-xs">
         <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-500/10 via-cyan-500/10 to-amber-500/10 border border-cyan-500/30 space-y-1.5">
-          <div class="font-black text-cyan-300">⚡ SYNAX-OMNI 1.5 Sınırsız Çoklu-Sağlayıcı Ağı (Failover Mesh)</div>
+          <div class="font-black text-cyan-300">⚡ SYNAX-OMNI 2.0 Sınırsız Çoklu-Sağlayıcı Ağı (Failover Mesh)</div>
           <p class="text-[11px] text-slate-300 leading-relaxed">
-            Anahtarlar sunucuda <code>&lt;?php exit; ?&gt;</code> korumalı <code>.synax_providers.php</code> kasasında saklanır ve yalnızca Kurucu oturumuyla güncellenir. Bir sağlayıcı kota sınırına ulaşırsa SYNAX-OMNI 1.5 milisaniyeler içinde sıradaki sağlayıcıya (NVIDIA NIM → OpenRouter Free/Frontier → Groq LPU → Sınırsız Bulut Yedeği) otomatik geçer.
+            Anahtarlar sunucuda <code>&lt;?php exit; ?&gt;</code> korumalı <code>.synax_providers.php</code> kasasında saklanır ve yalnızca Kurucu oturumuyla güncellenir. Bir sağlayıcı kota sınırına ulaşırsa SYNAX-OMNI 2.0 milisaniyeler içinde sıradaki sağlayıcıya (NVIDIA NIM → OpenRouter Free/Frontier → Groq LPU → Sınırsız Bulut Yedeği) otomatik geçer.
           </p>
           <div class="flex flex-wrap gap-2 pt-1 font-mono text-[10px]">
             <span id="pvBadgeNvidia" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">NVIDIA NIM: Bekliyor</span>
@@ -1389,7 +1389,7 @@
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
               <div class="font-black text-emerald-300">🎟️ VIP Demo Hesabı, Tek Tık Davet Linki &amp; E-Posta Daveti Oluştur</div>
-              <div class="text-[11px] text-slate-400">Davet linkine tıklayan kişi şifre girmeden doğrudan tanımladığınız mesaj kotası ve süreyle SYNAX-OMNI 1.5 ve 3D Ajan Ofisi'ni test eder.</div>
+              <div class="text-[11px] text-slate-400">Davet linkine tıklayan kişi şifre girmeden doğrudan tanımladığınız mesaj kotası ve süreyle SYNAX-OMNI 2.0 ve 3D Ajan Ofisi'ni test eder.</div>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -1577,12 +1577,12 @@
     ];
 
     const MODEL_DESCRIPTIONS = {
-      'synax-omni-ultra': 'SYNAX-OMNI 1.5 Ultra · Canlı Kasım 2026 İnternet Çapalı & Sınırsız Çoklu-Motor',
-      'synax-core-1.5': 'SYNAX-Core 1.5 · Öz Çekirdek (SynaxTransformer) + Sürekli Damıtma & 0-ULP',
-      'synax-med-scholar': 'SYNAX-Med & Q1 Scholar 1.5 · Klinik Tıp, 2025-2026 PRISMA & Q1 SCIE Makale',
-      'synax-silicon-code': 'SYNAX-Silicon & Code 1.5 · .SX Derleyici, ARM64 NEON / AVX2 & 0-ULP Kanıt',
-      'synax-biostat-lyapunov': 'SYNAX-Biostat & Lyapunov 1.5 · DerSimonian-Laird Meta-Analiz & V_{k+1}<V_k',
-      'synax-turbo-flash': 'SYNAX-Turbo 1.5 Flash · Ultra-Düşük Gecikmeli Doğal Sohbet & Anlık Web'
+      'synax-omni-ultra': 'SYNAX-OMNI 2.0 Ultra · Canlı Kasım 2026 İnternet Çapalı & Sınırsız Çoklu-Motor',
+      'synax-core-1.5': 'SYNAX-Core 2.0 · Öz Çekirdek (SynaxTransformer) + Sürekli Damıtma & 0-ULP',
+      'synax-med-scholar': 'SYNAX-Med & Q1 Scholar 2.0 · Klinik Tıp, 2025-2026 PRISMA & Q1 SCIE Makale',
+      'synax-silicon-code': 'SYNAX-Silicon & Code 2.0 · .SX Derleyici, ARM64 NEON / AVX2 & 0-ULP Kanıt',
+      'synax-biostat-lyapunov': 'SYNAX-Biostat & Lyapunov 2.0 · DerSimonian-Laird Meta-Analiz & V_{k+1}<V_k',
+      'synax-turbo-flash': 'SYNAX-Turbo 2.0 Flash · Ultra-Düşük Gecikmeli Doğal Sohbet & Anlık Web'
     };
 
     let deepThinkEnabled = false;
@@ -2069,8 +2069,8 @@
           if (u) u.textContent = d.created.chat_url;
           if (t) t.textContent = `✅ ${d.created.label} için Demo Linki Hazır! ${d.email_sent ? '(✉️ E-Posta Gönderildi)' : ''}`;
           const qTxt = d.created.quota_limit === 0 ? 'Sınırsız' : `${d.created.quota_limit} Mesaj`;
-          const msgBody = `Sayın ${d.created.label},\n\nSYNAX-OMNI 1.5 Yapay Zeka & Büyük Dil Modeli Platformu özel demo erişim linkiniz hazırdır:\n\n• AI Sohbet: ${d.created.chat_url}\n• 3D Ajan Ofisi: ${d.created.office_url}\n• Kota: ${qTxt} (${d.created.days} Gün Geçerli)\n\nLinke tıklayarak doğrudan giriş yapabilirsiniz.\n\nDr. Ömer Faruk Aydın — SYNAX AI`;
-          if (m) m.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('SYNAX-OMNI 1.5 Özel Demo Erişim Davetiniz')}&body=${encodeURIComponent(msgBody)}`;
+          const msgBody = `Sayın ${d.created.label},\n\nSYNAX-OMNI 2.0 Yapay Zeka & Büyük Dil Modeli Platformu özel demo erişim linkiniz hazırdır:\n\n• AI Sohbet: ${d.created.chat_url}\n• 3D Ajan Ofisi: ${d.created.office_url}\n• Kota: ${qTxt} (${d.created.days} Gün Geçerli)\n\nLinke tıklayarak doğrudan giriş yapabilirsiniz.\n\nDr. Ömer Faruk Aydın — SYNAX AI`;
+          if (m) m.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('SYNAX-OMNI 2.0 Özel Demo Erişim Davetiniz')}&body=${encodeURIComponent(msgBody)}`;
           document.getElementById('demoGuestLabel').value = '';
           document.getElementById('demoGuestEmail').value = '';
           showToast('🎟️ Demo davet linki oluşturuldu!');
@@ -2089,7 +2089,7 @@
       if (!lastCreatedDemoInvite) return;
       const c = lastCreatedDemoInvite;
       const qTxt = c.quota_limit === 0 ? 'Sınırsız' : `${c.quota_limit} Mesaj`;
-      const msg = `Sayın ${c.label},\n\nSYNAX-OMNI 1.5 Yapay Zeka & Büyük Dil Modeli Platformu özel demo erişim linkiniz:\n👉 ${c.chat_url}\n🏢 3D Ajan Ofisi: ${c.office_url}\n🎟️ Kota: ${qTxt} (${c.days} Gün Geçerli)\n\nDr. Ömer Faruk Aydın — SYNAX AI`;
+      const msg = `Sayın ${c.label},\n\nSYNAX-OMNI 2.0 Yapay Zeka & Büyük Dil Modeli Platformu özel demo erişim linkiniz:\n👉 ${c.chat_url}\n🏢 3D Ajan Ofisi: ${c.office_url}\n🎟️ Kota: ${qTxt} (${c.days} Gün Geçerli)\n\nDr. Ömer Faruk Aydın — SYNAX AI`;
       navigator.clipboard.writeText(msg);
       showToast('📨 Davet mesajı panoya kopyalandı!');
     }
@@ -2566,7 +2566,7 @@
       return `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #0f172a; line-height: 1.65; font-size: 11.5pt; max-width: 100%;">
           <div style="border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 16px;">
-            <div style="font-size: 9pt; color: #0284c7; font-weight: 700; letter-spacing: 0.05em;">SYNAX-OMNI 1.5 · BELGE ÇIKTISI</div>
+            <div style="font-size: 9pt; color: #0284c7; font-weight: 700; letter-spacing: 0.05em;">SYNAX-OMNI 2.0 · BELGE ÇIKTISI</div>
             <h1 style="margin: 4px 0 0; font-size: 16pt; color: #0f172a;">${escapeHtml(title || 'SYNAX Raporu')}</h1>
             <div style="font-size: 8.5pt; color: #64748b; margin-top: 2px;">Tarih: ${new Date().toLocaleString('tr-TR')}</div>
           </div>
@@ -2672,7 +2672,7 @@
         return;
       }
       const md = t.messages.map(m =>
-        `## ${m.role === 'user' ? 'Kullanıcı' : (m.model || 'SYNAX-OMNI 1.5')}\n\n${m.content}\n`
+        `## ${m.role === 'user' ? 'Kullanıcı' : (m.model || 'SYNAX-OMNI 2.0')}\n\n${m.content}\n`
       ).join('\n---\n\n');
       exportDocument(t.title || 'SYNAX_Sohbet', md, format);
     }
@@ -3208,6 +3208,8 @@
     const SLASH_COMMANDS = [
       { cmd: '/prisma', cat: 'akademik', icon: '🩺', desc: 'PRISMA 2020 + EQUATOR sistematik derleme & PICO protokolü' },
       { cmd: '/q1', cat: 'akademik', icon: '📝', desc: 'Q1 SCIE dergi standardında (IMRaD) makale taslağı' },
+      { cmd: '/gorsel', cat: 'üretim', icon: '🎨', desc: 'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üret' },
+      { cmd: '/kalibre', cat: 'sistem', icon: '🎯', desc: 'Kurucu: Çekirdek öz-kalibrasyon hafızasına kural ekle (Konu | Kural)' },
       { cmd: '/meta', cat: 'akademik', icon: '📊', desc: 'DerSimonian-Laird + HKSJ meta-analiz & heterojenlik' },
       { cmd: '/humanize', cat: 'akademik', icon: '✍️', desc: 'De-AI Akademik Humanizer (AMA 11th Ed., sıfır klişe)' },
       { cmd: '/klinik', cat: 'akademik', icon: '🏥', desc: 'Kanıta dayalı acil tıp / yoğun bakım klinik protokolü' },
@@ -4005,7 +4007,10 @@
 
       let userVisibleText = prompt;
       let msgAttachment = null;
+      let attachedVisionImage = '';
       if (attachedFileContent) {
+        const imgFile = (attachedFilesList || []).find(f => f && typeof f.thumb === 'string' && f.thumb.startsWith('data:image/'));
+        if (imgFile) attachedVisionImage = imgFile.thumb;
         userVisibleText = prompt || `${attachedFileName} belgesini incele ve değerlendir.`;
         msgAttachment = attachedFileMeta || { name: attachedFileName, pages: null, kb: Math.round(attachedFileContent.length / 1024 * 10) / 10, icon: '📎' };
         prompt = `${userVisibleText}\n\n[EKLENEN BELGE METNİ: ${attachedFileName}]\n${attachedFileContent}`;
@@ -4100,6 +4105,7 @@
         invite_code: activeDemoInviteCode,
         guest_id: getOrCreateGuestId(),
         active_skills: Array.from(activeSkillIds),
+        image_data_url: attachedVisionImage || '',
         stream: true
       };
       try {
