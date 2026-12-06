@@ -2890,8 +2890,10 @@ if (!empty($client_messages)) {
 }
 // SYNAX 2.0 NATIVE COMMANDS: /gorsel (Zero-API Sovereign SVG Visual Gen) & /kalibre (Founder Live Self-Calibration)
 $raw_prompt_trim = trim($prompt);
-if (preg_match('/^\/(gorsel|görsel)\b\s*(.*)$/iu', $raw_prompt_trim, $gm)) {
-    $img_topic = trim($gm[2]) !== '' ? trim($gm[2]) : 'SYNAX Core 2.0 Mimari';
+$is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel'], true) || (bool)preg_match('/^\/(gorsel|görsel)\b/iu', $raw_prompt_trim);
+if ($is_gorsel_cmd) {
+    $img_topic = trim((string)preg_replace('/^\/(gorsel|görsel)\b\s*/iu', '', $raw_prompt_trim));
+    if ($img_topic === '') $img_topic = 'SYNAX Core 2.0 Mimari';
     $svg_out = '';
     if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
         $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
@@ -2926,7 +2928,8 @@ if (preg_match('/^\/(gorsel|görsel)\b\s*(.*)$/iu', $raw_prompt_trim, $gm)) {
     exit;
 }
 
-if (preg_match('/^\/kalibre\b\s*(.*)$/iu', $raw_prompt_trim, $km)) {
+$is_kalibre_cmd = ($cmd_name === 'kalibre') || (bool)preg_match('/^\/kalibre\b/iu', $raw_prompt_trim);
+if ($is_kalibre_cmd) {
     if (!$is_sovereign_founder) {
         echo json_encode([
             'reply' => '🔒 **`/kalibre` yalnızca Kurucu erişimine açıktır.** Çekirdek öz-kalibrasyon hafızasını güncellemek için Kurucu oturumu açın.',
@@ -2936,7 +2939,7 @@ if (preg_match('/^\/kalibre\b\s*(.*)$/iu', $raw_prompt_trim, $km)) {
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    $cal_arg = trim($km[1]);
+    $cal_arg = trim((string)preg_replace('/^\/kalibre\b\s*/iu', '', $raw_prompt_trim));
     $parts = explode('|', $cal_arg, 2);
     $cal_topic = trim($parts[0] ?? '');
     $cal_rule = trim($parts[1] ?? '');

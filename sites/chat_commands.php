@@ -36,6 +36,24 @@ function synax_skill_catalog(): array {
             'Q1 SCIE (Nature Medicine / Lancet / JAMA) standardında IMRaD akademik taslak hazırla: net boşluk tanımı, yöntem izlenebilirliği, kısıtlılıklar ve kaynak destekli tartışma. Eksik veriyi açıkça belirt; uydurma p-değeri, örneklem veya dergi kabulü yazma.',
             'akademik'
         ],
+        'gorsel' => [
+            'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üretimi',
+            'synax-core-1.5', false, 'all',
+            'SYNAX Core 2.0 yerel görsel motoru ile vektörel görsel oluştur.',
+            'üretim'
+        ],
+        'görsel' => [
+            'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üretimi',
+            'synax-core-1.5', false, 'all',
+            'SYNAX Core 2.0 yerel görsel motoru ile vektörel görsel oluştur.',
+            'üretim'
+        ],
+        'kalibre' => [
+            'Kurucu: SYNAX Core 2.0 öz-kalibrasyon hafızasına kural ekle (Konu | Kural)',
+            'synax-core-1.5', false, 'all',
+            'SYNAX Core 2.0 öz-kalibrasyon kuralını kaydet.',
+            'sistem'
+        ],
         'meta' => [
             'Veriye dayalı meta-analiz ve biyoistatistik desteği',
             'synax-biostat-lyapunov', true, 'academic',
