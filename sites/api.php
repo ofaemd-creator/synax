@@ -3179,6 +3179,7 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
     }
 
     $buf = '';
+    $err_body = '';
     $full_content = '';
     $full_reasoning = '';
     $in_think_tag = false;
@@ -3187,14 +3188,15 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
     $ch = curl_init($route['url']);
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode($payload),
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_LOW_SPEED_LIMIT => 1,
         CURLOPT_LOW_SPEED_TIME => intval($route['low_speed_time'] ?? 24),
         CURLOPT_TIMEOUT => $route['stream_timeout'] ?? ($route['timeout'] ?? 65),
         CURLOPT_RETURNTRANSFER => false,
-        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
+        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$err_body, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
+            if (strlen($err_body) < 400) $err_body .= $chunk;
             $buf .= $chunk;
             while (($pos = strpos($buf, "\n")) !== false) {
                 $line = trim(substr($buf, 0, $pos));
@@ -3221,6 +3223,7 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
     ]);
     curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curl_errno = curl_errno($ch);
     curl_close($ch);
     $elapsed_ms = (microtime(true) - $t0) * 1000.0;
     // Partial stream recovery: if tokens were already streamed cleanly, return them instead of throwing an error
@@ -3233,7 +3236,7 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
             'elapsed_ms' => $elapsed_ms,
         ];
     }
-    return null;
+    return ['_failed' => true, '_http' => $code, '_errno' => $curl_errno, '_ms' => (int)$elapsed_ms];
 }
 
 // LRU Prompt-Hash Response Cache (10-min TTL for deterministic non-personal, non-web, non-file prompts)
@@ -3323,6 +3326,7 @@ if ($cache_hit_reply) {
         ? array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy)
         : array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy);
 
+    $route_diag_codes = [];
     foreach ($stream_candidates as $cand) {
         $provider_attempt_count++;
         $emitted_any = false;
@@ -3330,11 +3334,17 @@ if ($cache_hit_reply) {
             $emitted_any = true;
             synax_sse_emit('delta', ['token' => $tok]);
         });
-        if ($stream_win) {
+        if ($stream_win && empty($stream_win['_failed'])) {
             synax_circuit_record($synax_circuit_file, $cand['tier'], true, $stream_win['elapsed_ms']);
             $win = $stream_win;
             break;
         }
+        $route_diag_codes[] = [
+            'i' => $provider_attempt_count,
+            'http' => intval($stream_win['_http'] ?? 0),
+            'err' => intval($stream_win['_errno'] ?? 0),
+            'ms' => intval($stream_win['_ms'] ?? 0),
+        ];
         synax_circuit_record($synax_circuit_file, $cand['tier'], false);
         if ($emitted_any) break; // Never splice half-streams from two providers
     }
