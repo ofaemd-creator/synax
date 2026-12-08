@@ -1,6 +1,7 @@
 const { chatEnvironment, findChatScript } = require('./chat-config');
 const vscode = require('vscode');
 const child_process = require('child_process');
+const https = require('https');
 const path = require('path');
 const fs = require('fs');
 
@@ -329,6 +330,9 @@ class SynaxChatViewProvider {
     _attachWebviewListeners(webview) {
         webview.onDidReceiveMessage(async (data) => {
             switch (data.type) {
+                case 'synaxChatSend':
+                    await this._streamSynaxCloudChat(webview, data.payload || {});
+                    break;
                 case 'sendMessage':
                     await this._handleUserMessage(data.text);
                     break;
@@ -383,7 +387,6 @@ class SynaxChatViewProvider {
         this._lastHtml = this._getHtmlForWebview();
         webviewView.webview.html = this._lastHtml;
         this._attachWebviewListeners(webviewView.webview);
-        this._ensureBackend();
     }
 
     openFullChatEditorPanel() {
@@ -393,7 +396,7 @@ class SynaxChatViewProvider {
         }
         const panel = vscode.window.createWebviewPanel(
             'synaxChatEditorPanel',
-            '💬 SYNAX Chat & Autonomous Studio',
+            'SYNAX Chat 2.0',
             vscode.ViewColumn.One,
             { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [this._extensionUri] }
         );
@@ -405,7 +408,105 @@ class SynaxChatViewProvider {
         panel.onDidDispose(() => {
             this._chatPanel = null;
         });
-        this._ensureBackend();
+    }
+
+    async _streamSynaxCloudChat(webview, payload) {
+        let prompt = String(payload.prompt || '').trim();
+        if (payload.include_editor_context) {
+            const ed = vscode.window.activeTextEditor;
+            if (ed && ed.document) {
+                const fileName = path.basename(ed.document.fileName || 'untitled');
+                const langId = ed.document.languageId || 'plaintext';
+                const selText = ed.selection && !ed.selection.isEmpty ? ed.document.getText(ed.selection) : '';
+                const codeText = (selText || ed.document.getText() || '').slice(0, 10000);
+                if (codeText.trim()) {
+                    prompt = `Aktif VS Code Dosyası: ${fileName} (${langId})${selText ? ' [Seçili Kod]' : ''}\n\`\`\`${langId}\n${codeText}\n\`\`\`\n\nKullanıcı İsteği: ${prompt}`;
+                }
+            }
+        }
+
+        const bodyStr = JSON.stringify({
+            prompt,
+            messages: Array.isArray(payload.messages) ? payload.messages : [],
+            user_model: payload.user_model || 'synax-silicon-code',
+            web_search: !!payload.web_search,
+            deep_think: !!payload.deep_think,
+            image_data_url: payload.image_data_url || '',
+            guest_id: 'synax_vscode_ext_v7',
+            stream: true
+        });
+
+        const req = https.request({
+            hostname: 'chat.synaxcode.com',
+            path: '/api.php',
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'text/event-stream, application/json',
+                'Origin': 'https://code.synaxcode.com',
+                'Content-Length': Buffer.byteLength(bodyStr)
+            },
+            timeout: 110000
+        }, (res) => {
+            const ct = String(res.headers['content-type'] || '').toLowerCase();
+            if (ct.includes('text/event-stream')) {
+                let buf = '';
+                let evName = 'message';
+                let acc = '';
+                let modelLabel = 'SYNAX 2.0';
+                let finished = false;
+                res.setEncoding('utf8');
+                res.on('data', (chunk) => {
+                    buf += chunk;
+                    let idx;
+                    while ((idx = buf.indexOf('\n')) !== -1) {
+                        const line = buf.slice(0, idx).trim();
+                        buf = buf.slice(idx + 1);
+                        if (line.startsWith('event:')) {
+                            evName = line.slice(6).trim();
+                        } else if (line.startsWith('data:')) {
+                            try {
+                                const d = JSON.parse(line.slice(5).trim());
+                                if (evName === 'meta' && d.model_label) modelLabel = d.model_label;
+                                else if (evName === 'delta' && d.token) {
+                                    acc += d.token;
+                                    webview.postMessage({ type: 'chatDelta', token: d.token });
+                                } else if (evName === 'done') {
+                                    finished = true;
+                                    webview.postMessage({ type: 'chatDone', reply: d.reply || acc, model_label: d.model_label || modelLabel });
+                                } else if (evName === 'error') {
+                                    finished = true;
+                                    webview.postMessage({ type: 'chatError', error: d.reply || d.error || 'Yanıt alınamadı.' });
+                                }
+                            } catch (_) {}
+                        }
+                    }
+                });
+                res.on('end', () => {
+                    if (!finished) {
+                        if (acc.trim()) webview.postMessage({ type: 'chatDone', reply: acc, model_label: modelLabel });
+                        else webview.postMessage({ type: 'chatError', error: 'Sunucu yanıtı boş döndü.' });
+                    }
+                });
+            } else {
+                let raw = '';
+                res.setEncoding('utf8');
+                res.on('data', (c) => { raw += c; });
+                res.on('end', () => {
+                    try {
+                        const d = JSON.parse(raw);
+                        if (d.reply) webview.postMessage({ type: 'chatDone', reply: d.reply, model_label: d.model_label || 'SYNAX 2.0' });
+                        else webview.postMessage({ type: 'chatError', error: d.error || `HTTP ${res.statusCode}` });
+                    } catch (e) {
+                        webview.postMessage({ type: 'chatError', error: `HTTP ${res.statusCode}` });
+                    }
+                });
+            }
+        });
+        req.on('timeout', () => { req.destroy(); webview.postMessage({ type: 'chatError', error: 'İstek zaman aşımına uğradı.' }); });
+        req.on('error', (err) => { webview.postMessage({ type: 'chatError', error: err.message }); });
+        req.write(bodyStr);
+        req.end();
     }
 
     openFullStudioPanel() {

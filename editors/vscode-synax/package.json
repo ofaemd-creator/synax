@@ -1,8 +1,8 @@
 {
   "name": "synax-lang",
-  "displayName": "SYNAX-OMNI v5.0 Super-LLM & 3D Pixar-Tycoon Agent Office (ChatGPT + Claude + Perplexity)",
-  "description": "Trained Native Turkish Conversational AI (SYNAX-LLM v2.1) & 3D Isometric Multitask Agent Office (6 Autonomous Agents: LLM, Lyapunov Autocal, E-Graph 0-ULP, Token Shield -88%, SHA-256 Context Vault, 5-Target Silicon).",
-  "version": "5.0.0",
+  "displayName": "SYNAX Chat 2.0",
+  "description": "Clean, fast SYNAX 2.0 AI Chat tab for Visual Studio Code with active file context, 1-click code insert, and Multimodal Vision.",
+  "version": "7.0.0",
   "publisher": "synaxcode",
   "icon": "media/synax-logo.png",
   "author": {
@@ -54,7 +54,7 @@
       "activitybar": [
         {
           "id": "synax-sidebar",
-          "title": "SYNAX Chat & Studio",
+          "title": "SYNAX Chat",
           "icon": "media/synax-icon.svg"
         }
       ],
@@ -87,7 +87,7 @@
     "commands": [
       {
         "command": "synax.openChatEditor",
-        "title": "SYNAX Chat: Sohbet Uygulamasını Aç (Tam Ekran Sekme)",
+        "title": "SYNAX Chat 2.0: Sohbet Sekmesini Aç",
         "category": "SYNAX",
         "icon": {
           "light": "media/synax-logo-color.svg",
