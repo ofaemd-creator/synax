@@ -144,6 +144,24 @@
       background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; flex-shrink: 0;
     }
     .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .tool-card {
+      margin: 4px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--code-bg); font-size: 11.5px; line-height: 1.45;
+    }
+    .tool-card.approval { border-color: #F59E0B; background: rgba(245, 158, 11, 0.10); }
+    .tool-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+    .tool-pre {
+      font-family: var(--vscode-editor-font-family, "JetBrains Mono", monospace);
+      font-size: 11px; color: var(--muted); white-space: pre-wrap; max-height: 95px; overflow-y: auto; margin-top: 4px;
+    }
+    .apr-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .apr-btn {
+      padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer;
+      font-size: 11px; font-weight: 700; background: var(--surface); color: var(--ink);
+    }
+    .apr-btn.ok { background: #059669; border-color: #059669; color: #fff; }
+    .apr-btn.auto { background: #087F83; border-color: #087F83; color: #fff; }
+    .apr-btn.no { background: rgba(220, 38, 38, 0.16); border-color: #DC2626; color: #F87171; }
   </style>
 </head>
 <body>
@@ -174,6 +192,7 @@
       </div>
       <div class="toolbar">
         <div class="pills">
+          <button type="button" class="pill on" id="pillComputer" onclick="toggleOpt('computer')" title="SYNAX 2.0'ın bilgisayarındaki dosyaları okuyup düzenlemesine ve terminal komutu çalıştırmasına izin ver (yazma/komut için onay sorar)">Bilgisayar Erişimi</button>
           <button type="button" class="pill on" id="pillEditor" onclick="toggleOpt('editor')" title="VS Code'daki açık dosya veya seçili kodu otomatik ekle">+ Açık Dosya</button>
           <button type="button" class="pill" id="pillWeb" onclick="toggleOpt('web')" title="Canlı Web Araması">Web</button>
           <button type="button" class="pill" id="pillDeep" onclick="toggleOpt('deep')" title="Derin Düşünme">Derin</button>
@@ -192,7 +211,7 @@
     const vscode = (typeof acquireVsCodeApi === 'function') ? acquireVsCodeApi() : null;
     const STORAGE_KEY = 'synax_vscode_pure_chat_v7';
     let history = [];
-    let opts = { editor: true, web: false, deep: false };
+    let opts = { computer: true, editor: true, web: false, deep: false };
     let pendingImageUrl = '';
     let pendingImageName = '';
     let isStreaming = false;
@@ -360,6 +379,7 @@
         prompt: userText,
         messages: history.slice(-12).map(m => ({ role: m.role, content: m.content })),
         user_model: document.getElementById('modelSelect').value,
+        computer_access: opts.computer,
         web_search: opts.web,
         deep_think: opts.deep,
         include_editor_context: opts.editor,
@@ -385,12 +405,49 @@
       currentStreamText = '';
     }
 
+    function respondApproval(approvalId, approved, autoApproveAll) {
+      const card = document.getElementById('apr_' + approvalId);
+      if (card) {
+        const btns = card.querySelector('.apr-actions');
+        if (btns) btns.innerHTML = `<span style="font-size:11px;font-weight:700;color:${approved ? '#34D399' : '#F87171'};">${approved ? (autoApproveAll ? '✓ Onaylandı (bu oturumda otomatik)' : '✓ Onaylandı') : '✕ Reddedildi'}</span>`;
+      }
+      if (vscode) vscode.postMessage({ type: 'toolApprovalResponse', approvalId, approved, autoApproveAll: !!autoApproveAll });
+    }
+
     window.addEventListener('message', (ev) => {
       const msg = ev.data || {};
-      if (msg.type === 'chatDelta' && currentStreamEl) {
+      const box = document.getElementById('messagesBox');
+      if (msg.type === 'toolStep') {
+        const id = 'tstep_' + msg.step + '_' + msg.tool;
+        let card = document.getElementById(id);
+        if (!card) {
+          card = document.createElement('div');
+          card.id = id;
+          card.className = 'tool-card';
+          box.insertBefore(card, currentStreamEl ? currentStreamEl.closest('.msg') : null);
+        }
+        const stBadge = msg.status === 'running' ? '⏳ Çalışıyor…' : (msg.status === 'ok' ? '✓ Tamamlandı' : '⚠ Hata');
+        card.innerHTML = `<div class="tool-head"><span>⚡ ${escapeHtml(msg.summary || msg.tool)}</span><span>${stBadge}</span></div>`
+          + (msg.preview ? `<div class="tool-pre">${escapeHtml(msg.preview)}</div>` : '');
+        box.scrollTop = box.scrollHeight;
+      } else if (msg.type === 'toolApprovalRequest') {
+        const card = document.createElement('div');
+        card.id = 'apr_' + msg.approvalId;
+        card.className = 'tool-card approval';
+        card.innerHTML = `
+          <div class="tool-head"><span>🛡️ Onay Gerekli — ${escapeHtml(msg.tool)}</span></div>
+          <div>${escapeHtml(msg.summary || '')}</div>
+          ${msg.detail ? `<div class="tool-pre">${escapeHtml(msg.detail)}</div>` : ''}
+          <div class="apr-actions">
+            <button type="button" class="apr-btn ok" onclick="respondApproval('${escapeHtml(msg.approvalId)}', true, false)">✓ Onayla</button>
+            <button type="button" class="apr-btn auto" onclick="respondApproval('${escapeHtml(msg.approvalId)}', true, true)">✓ Bu Oturumda Hep Onayla</button>
+            <button type="button" class="apr-btn no" onclick="respondApproval('${escapeHtml(msg.approvalId)}', false, false)">✕ Reddet</button>
+          </div>`;
+        box.insertBefore(card, currentStreamEl ? currentStreamEl.closest('.msg') : null);
+        box.scrollTop = box.scrollHeight;
+      } else if (msg.type === 'chatDelta' && currentStreamEl) {
         currentStreamText += (msg.token || '');
         currentStreamEl.textContent = currentStreamText + ' ▍';
-        const box = document.getElementById('messagesBox');
         box.scrollTop = box.scrollHeight;
       } else if (msg.type === 'chatDone') {
         finishStream(msg.reply || currentStreamText, msg.model_label || 'SYNAX 2.0');

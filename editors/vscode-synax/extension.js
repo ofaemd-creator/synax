@@ -2,6 +2,7 @@ const { chatEnvironment, findChatScript } = require('./chat-config');
 const vscode = require('vscode');
 const child_process = require('child_process');
 const https = require('https');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 
@@ -325,13 +326,31 @@ class SynaxChatViewProvider {
         this._dreamModeEnabled = true;
         this._manualDisconnect = false;
         this._lastHtml = '';
+        this._pendingApprovals = new Map();
+        this._autoApproveSession = false;
     }
 
     _attachWebviewListeners(webview) {
         webview.onDidReceiveMessage(async (data) => {
             switch (data.type) {
                 case 'synaxChatSend':
-                    await this._streamSynaxCloudChat(webview, data.payload || {});
+                    if (data.payload && data.payload.computer_access) {
+                        await this._runSynaxComputerAgent(webview, data.payload);
+                    } else {
+                        await this._streamSynaxCloudChat(webview, data.payload || {});
+                    }
+                    break;
+                case 'toolApprovalResponse': {
+                    const resolver = this._pendingApprovals.get(data.approvalId);
+                    if (resolver) {
+                        this._pendingApprovals.delete(data.approvalId);
+                        if (data.autoApproveAll) this._autoApproveSession = true;
+                        resolver(!!data.approved);
+                    }
+                    break;
+                }
+                case 'setAutoApprove':
+                    this._autoApproveSession = !!data.enabled;
                     break;
                 case 'sendMessage':
                     await this._handleUserMessage(data.text);
@@ -507,6 +526,271 @@ class SynaxChatViewProvider {
         req.on('error', (err) => { webview.postMessage({ type: 'chatError', error: err.message }); });
         req.write(bodyStr);
         req.end();
+    }
+
+    _getWorkspaceRoot() {
+        const folders = vscode.workspace.workspaceFolders;
+        if (folders && folders.length > 0) return folders[0].uri.fsPath;
+        const ed = vscode.window.activeTextEditor;
+        if (ed && ed.document && ed.document.fileName && !ed.document.isUntitled) {
+            return path.dirname(ed.document.fileName);
+        }
+        return os.homedir();
+    }
+
+    _resolveSafePath(rootDir, relPath) {
+        const clean = String(relPath || '.').trim();
+        const target = path.isAbsolute(clean) ? path.normalize(clean) : path.resolve(rootDir, clean);
+        return target;
+    }
+
+    _isDangerousCommand(cmd) {
+        const s = String(cmd || '').toLowerCase();
+        const blocked = [
+            /\brm\s+-[a-z]*r[a-z]*f[a-z]*\s+(\/|~|\$home|\*)/i,
+            /\bsudo\b/i,
+            /\bmkfs\b/i,
+            /\bdd\s+if=/i,
+            /:\(\)\s*\{/,
+            /\b(shutdown|reboot|halt|poweroff)\b/i,
+            /\bchmod\s+-r\s+777\s+\//i,
+            /\bcurl\b.*\|\s*(sh|bash|zsh)\b/i
+        ];
+        return blocked.some((rx) => rx.test(s));
+    }
+
+    _requestToolApproval(webview, toolName, summary, detail) {
+        if (this._autoApproveSession) return Promise.resolve(true);
+        const approvalId = 'apr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        return new Promise((resolve) => {
+            this._pendingApprovals.set(approvalId, resolve);
+            webview.postMessage({
+                type: 'toolApprovalRequest',
+                approvalId,
+                tool: toolName,
+                summary,
+                detail: String(detail || '').slice(0, 600)
+            });
+        });
+    }
+
+    async _execLocalTool(webview, toolName, args, rootDir) {
+        args = args || {};
+        if (toolName === 'list_files') {
+            const dir = this._resolveSafePath(rootDir, args.dir || '.');
+            if (!fs.existsSync(dir)) return { ok: false, output: `Dizin bulunamadı: ${dir}` };
+            const items = [];
+            const walk = (cur, depth) => {
+                if (depth > 2 || items.length >= 120) return;
+                let entries = [];
+                try { entries = fs.readdirSync(cur, { withFileTypes: true }); } catch (_) { return; }
+                for (const ent of entries) {
+                    if (items.length >= 120) break;
+                    if (ent.name === '.git' || ent.name === 'node_modules' || ent.name === '__pycache__' || ent.name === '.venv') continue;
+                    const full = path.join(cur, ent.name);
+                    const rel = path.relative(rootDir, full) || ent.name;
+                    items.push(ent.isDirectory() ? rel + '/' : rel);
+                    if (ent.isDirectory()) walk(full, depth + 1);
+                }
+            };
+            walk(dir, 0);
+            return { ok: true, output: items.join('\n') || '(boş dizin)' };
+        }
+
+        if (toolName === 'read_file') {
+            const fp = this._resolveSafePath(rootDir, args.path || '');
+            if (!args.path || !fs.existsSync(fp)) return { ok: false, output: `Dosya bulunamadı: ${args.path}` };
+            const stat = fs.statSync(fp);
+            if (stat.isDirectory()) return { ok: false, output: `Bu bir dizin, dosya değil: ${args.path}` };
+            const raw = fs.readFileSync(fp, 'utf8');
+            return { ok: true, output: raw.length > 14000 ? raw.slice(0, 14000) + '\n...[kısaltıldı]' : raw };
+        }
+
+        if (toolName === 'search_text') {
+            const q = String(args.query || '').trim().toLowerCase();
+            if (!q) return { ok: false, output: 'Arama sorgusu boş.' };
+            const dir = this._resolveSafePath(rootDir, args.dir || '.');
+            const hits = [];
+            const scan = (cur, depth) => {
+                if (depth > 3 || hits.length >= 35) return;
+                let entries = [];
+                try { entries = fs.readdirSync(cur, { withFileTypes: true }); } catch (_) { return; }
+                for (const ent of entries) {
+                    if (hits.length >= 35) break;
+                    if (ent.name === '.git' || ent.name === 'node_modules' || ent.name === '__pycache__') continue;
+                    const full = path.join(cur, ent.name);
+                    if (ent.isDirectory()) { scan(full, depth + 1); continue; }
+                    try {
+                        const st = fs.statSync(full);
+                        if (st.size > 250000) continue;
+                        const lines = fs.readFileSync(full, 'utf8').split('\n');
+                        lines.forEach((ln, idx) => {
+                            if (hits.length < 35 && ln.toLowerCase().includes(q)) {
+                                hits.push(`${path.relative(rootDir, full)}:${idx + 1}: ${ln.trim().slice(0, 120)}`);
+                            }
+                        });
+                    } catch (_) {}
+                }
+            };
+            scan(dir, 0);
+            return { ok: true, output: hits.join('\n') || 'Eşleşme bulunamadı.' };
+        }
+
+        if (toolName === 'write_file') {
+            const fp = this._resolveSafePath(rootDir, args.path || '');
+            const content = String(args.content ?? '');
+            const rel = path.relative(rootDir, fp) || fp;
+            const approved = await this._requestToolApproval(
+                webview, 'write_file',
+                `Dosya yazılacak: ${rel} (${content.length} karakter)`,
+                content.slice(0, 400)
+            );
+            if (!approved) return { ok: false, output: 'Kullanıcı dosya yazma işlemini reddetti.' };
+            fs.mkdirSync(path.dirname(fp), { recursive: true });
+            fs.writeFileSync(fp, content, 'utf8');
+            try {
+                const doc = await vscode.workspace.openTextDocument(fp);
+                await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
+            } catch (_) {}
+            return { ok: true, output: `✓ Dosya yazıldı: ${rel} (${content.length} karakter)` };
+        }
+
+        if (toolName === 'run_command') {
+            const cmd = String(args.command || '').trim();
+            if (!cmd) return { ok: false, output: 'Boş komut.' };
+            if (this._isDangerousCommand(cmd)) {
+                return { ok: false, output: `🛡️ Güvenlik Kalkanı: Tehlikeli komut engellendi (${cmd})` };
+            }
+            const approved = await this._requestToolApproval(
+                webview, 'run_command',
+                `Terminal komutu çalıştırılacak`,
+                `$ ${cmd}\n(dizin: ${rootDir})`
+            );
+            if (!approved) return { ok: false, output: 'Kullanıcı terminal komutunu reddetti.' };
+            return await new Promise((resolve) => {
+                child_process.exec(cmd, { cwd: rootDir, timeout: 20000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
+                    const out = ((stdout || '') + (stderr ? '\n[stderr]\n' + stderr : '')).trim();
+                    const clipped = out.length > 8000 ? out.slice(0, 8000) + '\n...[kısaltıldı]' : out;
+                    resolve({
+                        ok: !err,
+                        output: (err ? `[exit ${err.code || 1}]\n` : '[exit 0]\n') + (clipped || '(çıktı yok)')
+                    });
+                });
+            });
+        }
+
+        return { ok: false, output: `Bilinmeyen araç: ${toolName}` };
+    }
+
+    _callSynaxCloudJson(reqPayload) {
+        return new Promise((resolve, reject) => {
+            const bodyStr = JSON.stringify(reqPayload);
+            const req = https.request({
+                hostname: 'chat.synaxcode.com',
+                path: '/api.php',
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Origin': 'https://code.synaxcode.com',
+                    'Content-Length': Buffer.byteLength(bodyStr)
+                },
+                timeout: 90000
+            }, (res) => {
+                let raw = '';
+                res.setEncoding('utf8');
+                res.on('data', (c) => { raw += c; });
+                res.on('end', () => {
+                    try { resolve(JSON.parse(raw)); }
+                    catch (e) { reject(new Error(`HTTP ${res.statusCode}: geçersiz yanıt`)); }
+                });
+            });
+            req.on('timeout', () => { req.destroy(); reject(new Error('İstek zaman aşımına uğradı.')); });
+            req.on('error', reject);
+            req.write(bodyStr);
+            req.end();
+        });
+    }
+
+    async _runSynaxComputerAgent(webview, payload) {
+        const rootDir = this._getWorkspaceRoot();
+        const userGoal = String(payload.prompt || '').trim();
+        let activeFileHint = '';
+        const ed = vscode.window.activeTextEditor;
+        if (ed && ed.document && !ed.document.isUntitled) {
+            activeFileHint = `\nAktif açık dosya: ${path.relative(rootDir, ed.document.fileName)}`;
+        }
+
+        const toolSystem = [
+            `Sen VS Code içinde kullanıcının Mac bilgisayarına doğrudan erişebilen SYNAX 2.0 Yerel Kodlama Ajanısın.`,
+            `Çalışma dizini: ${rootDir}${activeFileHint}`,
+            `KULLANABİLECEĞİN YEREL ARAÇLAR (bir araç çağırmak istediğinde SADECE şu etiketi yaz):`,
+            `<synax_tool>{"tool":"list_files","args":{"dir":"."}}</synax_tool>`,
+            `<synax_tool>{"tool":"read_file","args":{"path":"dosya.py"}}</synax_tool>`,
+            `<synax_tool>{"tool":"search_text","args":{"query":"aranacak","dir":"."}}</synax_tool>`,
+            `<synax_tool>{"tool":"write_file","args":{"path":"dosya.py","content":"tam dosya içeriği"}}</synax_tool>`,
+            `<synax_tool>{"tool":"run_command","args":{"command":"python3 --version"}}</synax_tool>`,
+            `KURALLAR:`,
+            `- Her adımda en fazla 1 <synax_tool> çağrısı yap ve sonucu bekle.`,
+            `- Dosyayı düzenlemeden önce mutlaka read_file ile oku.`,
+            `- İşin bittiğinde veya araç gerekmiyorsa <synax_tool> yazmadan doğrudan net Türkçe final yanıtını ver.`
+        ].join('\n');
+
+        const loopMessages = Array.isArray(payload.messages)
+            ? payload.messages.slice(-8).map(m => ({ role: m.role, content: String(m.content || '') }))
+            : [];
+        let currentPrompt = `${toolSystem}\n\nKULLANICI GÖREVİ: ${userGoal}`;
+        let finalReply = '';
+        let modelLabel = 'SYNAX 2.0 Local Agent';
+
+        try {
+            for (let step = 1; step <= 8; step++) {
+                const res = await this._callSynaxCloudJson({
+                    prompt: currentPrompt,
+                    messages: loopMessages,
+                    user_model: payload.user_model || 'synax-silicon-code',
+                    web_search: !!payload.web_search,
+                    deep_think: !!payload.deep_think,
+                    image_data_url: step === 1 ? (payload.image_data_url || '') : '',
+                    guest_id: 'synax_vscode_agent_v71',
+                    stream: false
+                });
+                const reply = String(res.reply || '').trim();
+                if (res.model_label) modelLabel = res.model_label + ' · Yerel Erişim';
+                if (!reply) throw new Error(res.error || 'Model boş yanıt döndü.');
+
+                const match = reply.match(/<synax_tool>\s*(\{[\s\S]*?\})\s*<\/synax_tool>/i);
+                if (!match) {
+                    finalReply = reply;
+                    break;
+                }
+
+                let toolCall;
+                try { toolCall = JSON.parse(match[1]); }
+                catch (_) { finalReply = reply.replace(/<\/?synax_tool>/gi, ''); break; }
+
+                const tName = String(toolCall.tool || '').trim();
+                const tArgs = toolCall.args || {};
+                const argPreview = tArgs.path || tArgs.command || tArgs.query || tArgs.dir || '.';
+                webview.postMessage({ type: 'toolStep', step, tool: tName, status: 'running', summary: `${tName}(${argPreview})` });
+
+                const execRes = await this._execLocalTool(webview, tName, tArgs, rootDir);
+                webview.postMessage({
+                    type: 'toolStep', step, tool: tName,
+                    status: execRes.ok ? 'ok' : 'err',
+                    summary: `${tName}(${argPreview})`,
+                    preview: String(execRes.output || '').slice(0, 260)
+                });
+
+                loopMessages.push({ role: 'user', content: step === 1 ? userGoal : currentPrompt });
+                loopMessages.push({ role: 'assistant', content: reply });
+                currentPrompt = `[YEREL ARAÇ SONUCU — ${tName} (${execRes.ok ? 'BAŞARILI' : 'HATA'})]:\n${execRes.output}\n\nŞimdi bir sonraki araç çağrısını yap veya görev tamamlandıysa kullanıcıya net Türkçe özet ver.`;
+                if (step === 8) finalReply = `İşlem 8 adımda tamamlandı.\n\nSon araç çıktısı:\n\`\`\`\n${String(execRes.output || '').slice(0, 1500)}\n\`\`\``;
+            }
+            webview.postMessage({ type: 'chatDone', reply: finalReply || 'Tamamlandı.', model_label: modelLabel });
+        } catch (err) {
+            webview.postMessage({ type: 'chatError', error: err.message || 'Yerel ajan hatası.' });
+        }
     }
 
     openFullStudioPanel() {

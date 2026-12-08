@@ -1,8 +1,8 @@
 {
   "name": "synax-lang",
   "displayName": "SYNAX Chat 2.0",
-  "description": "Clean, fast SYNAX 2.0 AI Chat tab for Visual Studio Code with active file context, 1-click code insert, and Multimodal Vision.",
-  "version": "7.0.0",
+  "description": "Clean SYNAX 2.0 AI Chat tab for Visual Studio Code with optional Local Computer Access (read/write files & run terminal commands with safety approval).",
+  "version": "7.1.0",
   "publisher": "synaxcode",
   "icon": "media/synax-logo.png",
   "author": {
