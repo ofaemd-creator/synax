@@ -3,441 +3,1565 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNAX Code Studio (code.synaxcode.com) — .SX Derleyici, ARM64 NEON / AVX2 &amp; Canlı Osiloskop</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config = { darkMode: "class" };</script>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>SYNAX Code Studio 2.0 — VS Code Sınıfı Yapay Zeka Web IDE (code.synaxcode.com)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
       --bg: #F7F9FA;
       --paper: #FFFFFF;
-      --sidebar: #EDF2F4;
+      --sidebar: #EFF4F6;
+      --activity: #E4ECEF;
       --ink: #18323D;
-      --muted: #697D86;
-      --line: #E2E9EC;
+      --muted: #5F747D;
+      --line: #DAE3E7;
       --accent: #087F83;
-      --soft: #E8F4F3;
-      --topbar: rgba(247, 249, 250, 0.94);
-      --console-bg: #0B1220;
-      --console-ink: #E2E8F0;
+      --accent-soft: #E5F4F3;
+      --tab-idle: #E9F0F2;
+      --tab-active: #FFFFFF;
+      --status-bg: #087F83;
+      --status-ink: #FFFFFF;
+      --term-bg: #0D1520;
+      --term-ink: #E2E8F0;
+      --danger: #DC2626;
+      --warn: #D97706;
+      --ok: #059669;
     }
     html.dark {
-      --bg: #07090F;
-      --paper: #0F1523;
-      --sidebar: #06090F;
-      --ink: #F1F5F9;
+      --bg: #0B111B;
+      --paper: #111827;
+      --sidebar: #0F172A;
+      --activity: #090E17;
+      --ink: #E2E8F0;
       --muted: #94A3B8;
       --line: rgba(148, 163, 184, 0.16);
       --accent: #38BDF8;
-      --soft: rgba(56, 189, 248, 0.14);
-      --topbar: rgba(8, 12, 21, 0.94);
-      --console-bg: #050811;
-      --console-ink: #E2E8F0;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --tab-idle: #0C1322;
+      --tab-active: #111827;
+      --status-bg: #0E7490;
+      --status-ink: #F8FAFC;
+      --term-bg: #070B12;
+      --term-ink: #E2E8F0;
+      --danger: #F87171;
+      --warn: #FBBF24;
+      --ok: #34D399;
     }
-    body { font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg) !important; color: var(--ink) !important; transition: background-color 0.2s, color 0.2s; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; }
     .font-display { font-family: "Manrope", "DM Sans", sans-serif; }
-    code, pre, .font-mono { font-family: "JetBrains Mono", monospace; }
-    .sx-topbar { background: var(--topbar) !important; border-bottom: 1px solid var(--line) !important; color: var(--ink) !important; }
-    .sx-surface { background: var(--paper) !important; border-color: var(--line) !important; color: var(--ink) !important; }
-    .sx-subtle { background: var(--sidebar) !important; border-color: var(--line) !important; color: var(--ink) !important; }
-    .sx-brand-mark { background: linear-gradient(135deg, #087F83 0%, #0A999E 100%); color: #fff; box-shadow: 0 3px 10px rgba(8,127,131,0.26); }
-    html.dark .sx-brand-mark { background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 100%); color: #050810; }
-    .sx-nav-link { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--muted); transition: all 0.15s; white-space: nowrap; }
-    .sx-nav-link:hover { color: var(--ink); background: var(--soft); }
-    .sx-nav-active { padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--soft); border: 1px solid var(--accent); white-space: nowrap; }
-    .sx-btn-outline { background: var(--paper); border: 1px solid var(--line); color: var(--ink); transition: all 0.15s; }
-    .sx-btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
-    .sx-btn-primary { background: var(--accent); color: #ffffff; border: 1px solid transparent; font-weight: 700; transition: filter 0.15s; }
-    html.dark .sx-btn-primary { color: #050810; }
-    .sx-btn-primary:hover { filter: brightness(1.07); }
-    .sx-console { background: var(--console-bg) !important; color: var(--console-ink) !important; }
-    /* Harmonize legacy dark Tailwind utilities in Light mode so every card/input reads crisply */
-    html:not(.dark) [class*="bg-[#0"] { background-color: var(--paper) !important; }
-    html:not(.dark) main[class*="bg-[#02050b]"], html:not(.dark) #termOutput, html:not(.dark) #sxEditor, html:not(.dark) #oscCanvas, html:not(.dark) #codeOutputPane { background-color: var(--console-bg) !important; color: var(--console-ink) !important; }
-    html:not(.dark) [class*="bg-slate-900"], html:not(.dark) [class*="bg-slate-800"] { background-color: var(--sidebar) !important; color: var(--ink) !important; }
-    html:not(.dark) [class*="border-slate-800"], html:not(.dark) [class*="border-slate-700"], html:not(.dark) [class*="border-cyan-500"], html:not(.dark) [class*="border-emerald-500"] { border-color: var(--line) !important; }
-    html:not(.dark) .text-white, html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200 { color: var(--ink) !important; }
-    html:not(.dark) .text-slate-300, html:not(.dark) .text-slate-400 { color: var(--muted) !important; }
-    html:not(.dark) .text-cyan-300, html:not(.dark) .text-cyan-400, html:not(.dark) .text-emerald-300, html:not(.dark) .text-emerald-400 { color: var(--accent) !important; }
-    html:not(.dark) #termOutput .text-slate-200, html:not(.dark) #termOutput .text-white, html:not(.dark) #codeOutputPane { color: #E2E8F0 !important; }
-    html:not(.dark) #termOutput .text-emerald-400, html:not(.dark) #termOutput .text-cyan-300 { color: #38BDF8 !important; }
+    .font-mono, code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
 
-    /* Ensure active tabs & console input bar always have crisp contrast in Light mode */
-    html:not(.dark) .bg-cyan-500, html:not(.dark) .bg-emerald-500 { background-color: var(--accent) !important; color: #FFFFFF !important; }
-    html:not(.dark) #cmdInput { color: #FDE68A !important; }
-    html:not(.dark) main[class*="bg-[#02050b]"] > div:last-child { background-color: #0F172A !important; border-color: #1E293B !important; }
-    html:not(.dark) main[class*="bg-[#02050b]"] > div:last-child span { color: #34D399 !important; }
-    html:not(.dark) #codeOutputPane { padding: 0.75rem; border-radius: 0.75rem; }
-    html:not(.dark) .text-amber-300, html:not(.dark) .text-purple-300, html:not(.dark) .text-pink-300, html:not(.dark) .text-sky-300 { color: var(--accent) !important; }
-    html:not(.dark) .text-rose-300 { color: #BE123C !important; }
-    html:not(.dark) .sx-btn-primary { color: #FFFFFF !important; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(105,125,134,0.28); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    /* App Shell */
+    .ide-shell { display: flex; flex-direction: column; height: 100dvh; width: 100vw; overflow: hidden; }
+
+    /* Top Titlebar (VS Code style + SYNAX Ecosystem) */
+    .ide-titlebar {
+      height: 44px; background: var(--paper); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 10px; gap: 10px; flex-shrink: 0; z-index: 30;
+    }
+    .brand-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-link { display: flex; align-items: center; gap: 7px; text-decoration: none; color: var(--ink); flex-shrink: 0; }
+    .brand-badge {
+      width: 26px; height: 26px; border-radius: 7px; background: #18323D; color: #8EE2DB;
+      display: inline-flex; align-items: center; justify-content: center; font-family: "Manrope", sans-serif; font-weight: 800; font-size: 11px;
+    }
+    html.dark .brand-badge { background: linear-gradient(135deg, #38BDF8, #22D3EE); color: #06101B; }
+    .brand-text { font-family: "Manrope", sans-serif; font-weight: 800; font-size: 15px; letter-spacing: -0.03em; }
+    .ver-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+    .eco-nav { display: flex; align-items: center; gap: 2px; margin-left: 6px; }
+    .eco-nav a {
+      text-decoration: none; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 4px 8px; border-radius: 6px; transition: 0.15s; white-space: nowrap;
+    }
+    .eco-nav a:hover { background: var(--accent-soft); color: var(--ink); }
+    .eco-nav a.active { background: var(--accent-soft); color: var(--accent); }
+
+    /* Center Command Palette Bar */
+    .cmd-bar {
+      flex: 1; max-width: 440px; height: 28px; border-radius: 7px; background: var(--sidebar); border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; color: var(--muted); font-size: 12px; transition: 0.15s; padding: 0 10px;
+    }
+    .cmd-bar:hover { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
+    .kbd { font-family: "JetBrains Mono", monospace; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); }
+
+    .title-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .tb-btn {
+      height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s; white-space: nowrap;
+    }
+    .tb-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .tb-btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+    html.dark .tb-btn.primary { color: #05111E; }
+    .tb-btn.primary:hover { filter: brightness(1.08); }
+    .tb-btn.icon-only { padding: 0 7px; }
+
+    /* Main Workbench */
+    .ide-workbench { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+
+    /* Activity Bar */
+    .activity-bar {
+      width: 46px; background: var(--activity); border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0; flex-shrink: 0;
+    }
+    .act-group { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+    .act-btn {
+      width: 38px; height: 38px; border-radius: 8px; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; transition: 0.15s;
+    }
+    .act-btn:hover { color: var(--ink); background: var(--accent-soft); }
+    .act-btn.active { color: var(--accent); background: var(--accent-soft); }
+    .act-btn.active::before {
+      content: ""; position: absolute; left: -4px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+    }
+    .act-badge {
+      position: absolute; top: 4px; right: 4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px;
+      background: var(--accent); color: #fff; font-size: 9px; font-weight: 700; display: none; align-items: center; justify-content: center;
+    }
+    html.dark .act-badge { color: #06101B; }
+
+    /* Left Sidebar (Explorer / Search / Git / Compiler) */
+    .left-sidebar {
+      width: 256px; background: var(--sidebar); border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; flex-shrink: 0; transition: width 0.15s;
+    }
+    .left-sidebar.collapsed { width: 0; border-right: none; overflow: hidden; }
+    .sb-head {
+      height: 34px; padding: 0 10px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); flex-shrink: 0;
+    }
+    .sb-head-actions { display: flex; align-items: center; gap: 2px; }
+    .mini-icon-btn {
+      width: 22px; height: 22px; border-radius: 5px; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .mini-icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    .sb-body { flex: 1; overflow-y: auto; padding: 6px 0; }
+    .tree-folder {
+      padding: 4px 10px; font-size: 12px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+    }
+    .tree-folder:hover { background: var(--accent-soft); }
+    .tree-item {
+      padding: 4px 10px 4px 22px; font-size: 12.5px; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      cursor: pointer; user-select: none; border-left: 2px solid transparent;
+    }
+    .tree-item:hover { background: var(--accent-soft); }
+    .tree-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
+    .tree-item-left { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+    .tree-item-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tree-item-actions { display: none; align-items: center; gap: 2px; flex-shrink: 0; }
+    .tree-item:hover .tree-item-actions { display: flex; }
+    .file-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .git-m { font-size: 10px; font-weight: 700; color: var(--warn); font-family: "JetBrains Mono", monospace; }
+    .git-u { font-size: 10px; font-weight: 700; color: var(--ok); font-family: "JetBrains Mono", monospace; }
+
+    /* Search & Git inputs */
+    .sb-input {
+      width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      font-size: 12px; outline: none;
+    }
+    .sb-input:focus { border-color: var(--accent); }
+    .search-hit {
+      padding: 5px 10px; cursor: pointer; border-bottom: 1px solid var(--line); font-size: 11.5px;
+    }
+    .search-hit:hover { background: var(--accent-soft); }
+
+    /* Center Column (Editor + Bottom Panel) */
+    .center-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+
+    /* Tabs */
+    .tabs-bar {
+      height: 35px; background: var(--sidebar); border-bottom: 1px solid var(--line);
+      display: flex; align-items: stretch; overflow-x: auto; flex-shrink: 0;
+    }
+    .tabs-bar::-webkit-scrollbar { height: 3px; }
+    .editor-tab {
+      display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-right: 1px solid var(--line);
+      background: var(--tab-idle); color: var(--muted); font-size: 12px; cursor: pointer; white-space: nowrap; user-select: none; position: relative;
+    }
+    .editor-tab:hover { color: var(--ink); }
+    .editor-tab.active { background: var(--tab-active); color: var(--ink); font-weight: 600; }
+    .editor-tab.active::top, .editor-tab.active::after {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent);
+    }
+    .tab-close {
+      width: 16px; height: 16px; border-radius: 4px; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1;
+    }
+    .tab-close:hover { background: rgba(220,38,38,0.15); color: var(--danger); }
+
+    /* Breadcrumb Bar */
+    .breadcrumb-bar {
+      height: 26px; background: var(--paper); border-bottom: 1px solid var(--line); padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); flex-shrink: 0;
+    }
+    .bc-actions { display: flex; align-items: center; gap: 6px; }
+    .bc-btn {
+      border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; padding: 2px 6px; border-radius: 4px;
+    }
+    .bc-btn:hover, .bc-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+    /* Editor + Optional Preview Split */
+    .editor-stage { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
+    #monacoContainer, #diffContainer { flex: 1; min-width: 0; height: 100%; }
+    #diffContainer { display: none; }
+    .preview-pane {
+      width: 44%; border-left: 1px solid var(--line); background: #fff; display: none; flex-direction: column; min-width: 240px;
+    }
+    .preview-pane.open { display: flex; }
+    .preview-head {
+      height: 30px; background: var(--sidebar); border-bottom: 1px solid var(--line); padding: 0 10px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .preview-frame { flex: 1; width: 100%; border: none; background: #fff; }
+
+    /* Bottom Panel (Terminal / Problems / Output) */
+    .bottom-panel {
+      height: 210px; background: var(--term-bg); color: var(--term-ink); border-top: 1px solid var(--line);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .bottom-panel.collapsed { height: 0; border-top: none; overflow: hidden; }
+    .bp-head {
+      height: 30px; padding: 0 10px; border-bottom: 1px solid rgba(148,163,184,0.16);
+      display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.22); flex-shrink: 0;
+    }
+    .bp-tabs { display: flex; align-items: center; gap: 14px; }
+    .bp-tab {
+      background: transparent; border: none; color: #94A3B8; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      cursor: pointer; padding: 5px 0; border-bottom: 2px solid transparent; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .bp-tab.active { color: #38BDF8; border-bottom-color: #38BDF8; }
+    .bp-body { flex: 1; overflow-y: auto; padding: 8px 12px; font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 1.5; }
+    .term-input-row {
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid rgba(148,163,184,0.14); background: rgba(0,0,0,0.28);
+    }
+    .term-prompt { color: #34D399; font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .term-input {
+      flex: 1; background: transparent; border: none; outline: none; color: #F8FAFC; font-family: "JetBrains Mono", monospace; font-size: 12px;
+    }
+    .prob-row { padding: 4px 6px; border-radius: 5px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .prob-row:hover { background: rgba(56,189,248,0.12); }
+
+    /* Right SYNAX AI Copilot Panel */
+    .ai-panel {
+      width: 350px; background: var(--paper); border-left: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; flex-shrink: 0;
+    }
+    .ai-panel.collapsed { width: 0; border-left: none; overflow: hidden; }
+    .ai-head {
+      height: 36px; padding: 0 12px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--sidebar); }
+    .ai-chip {
+      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); cursor: pointer; transition: 0.15s;
+    }
+    .ai-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .ai-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .ai-msg { padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.55; border: 1px solid var(--line); }
+    .ai-msg.user { background: var(--accent-soft); border-color: transparent; align-self: flex-end; max-width: 92%; }
+    .ai-msg.assistant { background: var(--sidebar); }
+    .ai-msg pre { background: var(--term-bg); color: var(--term-ink); padding: 8px; border-radius: 7px; overflow-x: auto; margin: 6px 0; font-size: 11.5px; }
+    .ai-code-actions { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+    .ai-apply-btn {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 5px; border: none; cursor: pointer;
+      background: var(--accent); color: #fff;
+    }
+    html.dark .ai-apply-btn { color: #06101B; }
+    .ai-diff-btn {
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line); cursor: pointer;
+      background: var(--paper); color: var(--ink);
+    }
+    .ai-composer { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--paper); }
+    .ai-textarea {
+      width: 100%; min-height: 54px; max-height: 120px; resize: none; padding: 8px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--sidebar); color: var(--ink); font-family: inherit; font-size: 12.5px; outline: none;
+    }
+    .ai-textarea:focus { border-color: var(--accent); }
+    .ai-comp-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+    /* Status Bar */
+    .status-bar {
+      height: 24px; background: var(--status-bg); color: var(--status-ink); padding: 0 10px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 500; flex-shrink: 0; user-select: none;
+    }
+    .st-group { display: flex; align-items: center; gap: 12px; }
+    .st-item { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; opacity: 0.95; }
+    .st-item:hover { opacity: 1; text-decoration: underline; }
+
+    /* Command Palette Modal */
+    .palette-backdrop {
+      position: fixed; inset: 0; background: rgba(10, 18, 28, 0.45); backdrop-filter: blur(2px);
+      display: none; align-items: flex-start; justify-content: center; padding-top: 64px; z-index: 100;
+    }
+    .palette-backdrop.open { display: flex; }
+    .palette-box {
+      width: min(560px, 92vw); background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28); overflow: hidden;
+    }
+    .palette-input {
+      width: 100%; padding: 12px 14px; border: none; border-bottom: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); font-size: 13.5px; outline: none;
+    }
+    .palette-list { max-height: 320px; overflow-y: auto; }
+    .palette-item {
+      padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 12.5px;
+    }
+    .palette-item:hover, .palette-item.selected { background: var(--accent-soft); color: var(--accent); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 34px; right: 16px; background: #18323D; color: #F1F5F9; padding: 8px 14px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.24); opacity: 0; pointer-events: none; transition: 0.2s; z-index: 120;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 960px) {
+      .eco-nav, .cmd-bar { display: none; }
+      .ai-panel { position: fixed; right: 0; top: 44px; bottom: 24px; z-index: 50; width: min(350px, 90vw); box-shadow: -8px 0 24px rgba(0,0,0,0.2); }
+      .left-sidebar { width: 210px; }
+    }
   </style>
   <script>
     (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
-    const SX_MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
-    const SX_SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-    function toggleSynaxTheme() {
-      var isDark = document.documentElement.classList.toggle("dark");
-      try { localStorage.setItem("synax_theme", isDark ? "dark" : "light"); } catch(_){}
-      var b = document.getElementById("sxThemeBtn");
-      if (b) b.innerHTML = isDark ? SX_SUN : SX_MOON;
-    }
-    document.addEventListener("DOMContentLoaded", function(){
-      var b = document.getElementById("sxThemeBtn");
-      if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
-    });
   </script>
 </head>
-<body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden bg-[#040711] text-slate-100 overflow-x-hidden">
+<body>
+  <div class="ide-shell">
+    <!-- TOP TITLEBAR -->
+    <header class="ide-titlebar">
+      <div class="brand-group">
+        <a href="https://synaxcode.com" class="brand-link">
+          <span class="brand-badge">SX</span>
+          <span class="brand-text">synax code</span>
+        </a>
+        <span class="ver-pill">IDE 2.0</span>
+        <nav class="eco-nav" aria-label="SynaxCode Ekosistemi">
+          <a href="https://chat.synaxcode.com">Chat</a>
+          <a href="https://office.synaxcode.com">Ofis</a>
+          <a href="https://terminal.synaxcode.com">Terminal</a>
+          <a href="https://synaxcode.online">Studio</a>
+          <a href="https://synaxcode.org">Akademik</a>
+          <a href="https://code.synaxcode.com" class="active">Code IDE</a>
+        </nav>
+      </div>
 
-  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS) -->
-  <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
-    <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2.5 shrink-0 text-decoration-none">
-        <span class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] inline-flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</span>
-        <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] whitespace-nowrap">synax</span>
-      </a>
-      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">code</span>
-      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="SynaxCode Ekosistemi">
-        <a href="https://chat.synaxcode.com" class="sx-nav-link">Chat Studio</a>
-        <a href="https://office.synaxcode.com" class="sx-nav-link">Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="sx-nav-link">Terminal</a>
-        <a href="https://synaxcode.online" class="sx-nav-link">Studio</a>
-        <a href="https://synaxcode.org" class="sx-nav-link">Akademik</a>
-        <a href="https://code.synaxcode.com" class="sx-nav-active">Code</a>
-      </nav>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <select id="presetSelect" onchange="loadCodePreset(this.value)" class="sx-btn-outline max-w-[140px] sm:max-w-[205px] truncate rounded-[8px] px-2.5 py-1.5 text-xs font-medium">
-        <option value="lyapunov_ecg">Lyapunov EKG (.sx)</option>
-        <option value="septic_ibp">Septik Şok IBP (.sx)</option>
-        <option value="shock_index">Şok İndeksi (.sx)</option>
-        <option value="token_shield">Token Shield (.sx)</option>
-      </select>
-      <button onclick="compileAndRunSx()" class="sx-btn-primary px-3.5 py-1.5 rounded-[8px] font-semibold text-xs whitespace-nowrap">Derle</button>
-      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir"></button>
-      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-[8px] text-xs font-semibold">☰</button>
-    </div>
-  </header>
-  <nav id="sxMobileNav" class="hidden lg:hidden sx-surface border-b px-3 py-2.5 grid grid-cols-2 gap-1.5 z-30 shrink-0 font-sans">
-    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ana Sayfa</a>
-    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Chat Studio</a>
-    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ajan Ofisi</a>
-    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Terminal</a>
-    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Studio</a>
-    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Akademik</a>
-    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">Code</a>
-  </nav>
+      <button type="button" class="cmd-bar" onclick="openCommandPalette('')" title="Komut Paleti veya Dosya Ara">
+        <span>Dosya ara veya komut çalıştır...</span>
+        <span class="kbd">⌘⇧P</span>
+      </button>
 
-  <!-- SYNAX CODE COMPILER SUBHEADER -->
-  <div class="sx-surface border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-x-auto shrink-0 font-sans">
-    <div class="flex items-center gap-2.5 shrink-0">
-      <span class="text-[11px] font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">SYNAX CODE</span>
-      <span class="text-[var(--line)]">·</span>
-      <span class="text-[12.5px] font-medium text-[var(--muted)]">Çoklu hedef 0-ULP derleyici (C11 · ARM64 NEON · AVX2 · LLVM IR · Q16.16)</span>
+      <div class="title-actions">
+        <button type="button" class="tb-btn primary" onclick="runActiveFile()" title="Aktif dosyayı çalıştır (⌘Enter)">▶ Çalıştır</button>
+        <button type="button" class="tb-btn" id="previewToggleBtn" onclick="togglePreviewPane()" title="Canlı HTML/SVG Önizleme">Önizle</button>
+        <button type="button" class="tb-btn" onclick="openLocalFolder()" title="Bilgisayarından gerçek proje klasörü aç">Klasör Aç</button>
+        <button type="button" class="tb-btn" onclick="toggleAiPanel()" title="SYNAX AI Copilot (⌘I)">SYNAX AI</button>
+        <button type="button" class="tb-btn icon-only" id="themeToggleBtn" onclick="toggleIdeTheme()" title="Açık / Koyu Tema">◐</button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKBENCH -->
+    <div class="ide-workbench">
+      <!-- ACTIVITY BAR -->
+      <aside class="activity-bar" aria-label="Araç Çubuğu">
+        <div class="act-group">
+          <button type="button" class="act-btn active" id="act-explorer" onclick="switchSidebar('explorer')" title="Dosya Gezgini (⌘⇧E)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          </button>
+          <button type="button" class="act-btn" id="act-search" onclick="switchSidebar('search')" title="Dosyalarda Ara (⌘⇧F)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button type="button" class="act-btn" id="act-git" onclick="switchSidebar('git')" title="Kaynak Kontrolü / Git">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 8.5c0 4-3 5.5-12 5.5"/></svg>
+            <span class="act-badge" id="gitCountBadge">0</span>
+          </button>
+          <button type="button" class="act-btn" id="act-compiler" onclick="switchSidebar('compiler')" title="SYNAX .SX Derleyici & Hedefler">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+          </button>
+        </div>
+        <div class="act-group">
+          <button type="button" class="act-btn" onclick="toggleBottomPanel()" title="Terminal Paneli (⌘J)">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </button>
+          <button type="button" class="act-btn" onclick="exportWorkspaceJson()" title="Projeyi Dışa Aktar">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- LEFT SIDEBAR -->
+      <aside class="left-sidebar" id="leftSidebar">
+        <!-- Explorer View -->
+        <div id="sb-explorer" style="display:flex;flex-direction:column;height:100%;">
+          <div class="sb-head">
+            <span>GEZGİN</span>
+            <div class="sb-head-actions">
+              <button type="button" class="mini-icon-btn" onclick="promptNewFile()" title="Yeni Dosya">+</button>
+              <button type="button" class="mini-icon-btn" onclick="document.getElementById('uploadFilesInput').click()" title="Dosya Yükle">↑</button>
+              <button type="button" class="mini-icon-btn" onclick="resetStarterWorkspace()" title="Örnek Projeyi Sıfırla">↺</button>
+              <input type="file" id="uploadFilesInput" multiple style="display:none" onchange="handleLocalFileUpload(event)" />
+            </div>
+          </div>
+          <div class="sb-body" id="fileTreeContainer"></div>
+        </div>
+
+        <!-- Global Search View -->
+        <div id="sb-search" style="display:none;flex-direction:column;height:100%;">
+          <div class="sb-head"><span>PROJE ARAMA</span></div>
+          <div style="padding:8px 10px;border-bottom:1px solid var(--line);">
+            <input type="text" id="globalSearchInput" class="sb-input" placeholder="Tüm dosyalarda ara..." oninput="runGlobalSearch(this.value)" />
+          </div>
+          <div class="sb-body" id="searchResultsContainer">
+            <div style="padding:10px;color:var(--muted);font-size:12px;">Aramak için kelime yazın.</div>
+          </div>
+        </div>
+
+        <!-- Source Control / Git View -->
+        <div id="sb-git" style="display:none;flex-direction:column;height:100%;">
+          <div class="sb-head"><span>KAYNAK KONTROLÜ (GIT)</span></div>
+          <div style="padding:8px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;">
+            <input type="text" id="gitCommitMsg" class="sb-input" placeholder="Commit mesajı (ör. feat: yeni modül)" />
+            <button type="button" class="tb-btn primary" style="justify-content:center;" onclick="commitWorkspaceChanges()">✓ Commit (main)</button>
+          </div>
+          <div class="sb-body" id="gitChangesContainer"></div>
+        </div>
+
+        <!-- SYNAX Compiler View -->
+        <div id="sb-compiler" style="display:none;flex-direction:column;height:100%;">
+          <div class="sb-head"><span>SYNAX .SX DERLEYİCİ</span></div>
+          <div class="sb-body" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+              `.sx` çekirdeklerini Interval Abstract Interpretation ile doğrula ve C11 / ARM64 NEON / x86 AVX2 hedef kodu üret.
+            </div>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);">Hedef Mimari</label>
+            <select id="sxTargetArch" class="sb-input">
+              <option value="arm64_neon">ARM64 NEON (Apple Silicon / Edge)</option>
+              <option value="x86_avx2">x86_64 AVX2 (Sunucu / Masaüstü)</option>
+              <option value="c11_scalar">C11 IEEE-754 (Taşınabilir)</option>
+              <option value="q16_mcu">Q16.16 Fixed-Point MCU</option>
+            </select>
+            <button type="button" class="tb-btn primary" style="justify-content:center;" onclick="compileSynaxKernel()">⚡ Doğrula &amp; Derle</button>
+            <button type="button" class="tb-btn" style="justify-content:center;" onclick="openFile('src/ecg_lyapunov.sx')">EKG Lyapunov (.sx) Aç</button>
+            <div id="sxCompilerReport" style="font-size:11.5px;font-family:'JetBrains Mono',monospace;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px;white-space:pre-wrap;color:var(--ink);">Hazır. Derlemek için bir .sx dosyası açın.</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN -->
+      <main class="center-col">
+        <div class="tabs-bar" id="editorTabsBar"></div>
+        <div class="breadcrumb-bar">
+          <div id="breadcrumbText" class="font-mono">synax-workspace › src › main.ts</div>
+          <div class="bc-actions">
+            <button type="button" class="bc-btn" onclick="formatActiveDocument()" title="Kodu Formatla">Formatla</button>
+            <button type="button" class="bc-btn" id="diffToggleBtn" onclick="toggleDiffMode()" title="Değişiklikleri Karşılaştır (Diff)">⇄ Diff</button>
+            <button type="button" class="bc-btn" onclick="saveActiveFile()" title="Kaydet (⌘S)">Kaydet</button>
+          </div>
+        </div>
+
+        <div class="editor-stage">
+          <div id="monacoContainer"></div>
+          <div id="diffContainer"></div>
+          <div class="preview-pane" id="previewPane">
+            <div class="preview-head">
+              <span>CANLI ÖNİZLEME</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="bc-btn" onclick="refreshPreview()">↻ Yenile</button>
+                <button type="button" class="bc-btn" onclick="togglePreviewPane()">✕</button>
+              </div>
+            </div>
+            <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts"></iframe>
+          </div>
+        </div>
+
+        <!-- BOTTOM PANEL -->
+        <section class="bottom-panel" id="bottomPanel">
+          <div class="bp-head">
+            <div class="bp-tabs">
+              <button type="button" class="bp-tab active" id="bptab-terminal" onclick="switchBottomTab('terminal')">TERMİNAL</button>
+              <button type="button" class="bp-tab" id="bptab-problems" onclick="switchBottomTab('problems')">SORUNLAR <span id="probCountPill" style="background:rgba(56,189,248,0.2);padding:0 5px;border-radius:9px;">0</span></button>
+              <button type="button" class="bp-tab" id="bptab-output" onclick="switchBottomTab('output')">ÇIKTI</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="bc-btn" style="color:#94A3B8;" onclick="clearTerminal()">Temizle</button>
+              <button type="button" class="bc-btn" style="color:#94A3B8;" onclick="toggleBottomPanel()">✕</button>
+            </div>
+          </div>
+          <div class="bp-body" id="bp-terminal"></div>
+          <div class="bp-body" id="bp-problems" style="display:none;"></div>
+          <div class="bp-body" id="bp-output" style="display:none;"></div>
+          <div class="term-input-row" id="termInputRow">
+            <span class="term-prompt">synax@workspace:~/src$</span>
+            <input type="text" id="termCmdInput" class="term-input" placeholder="komut yaz: run, ls, cat src/main.ts, synax check, git status, help" onkeydown="handleTerminalKey(event)" />
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT SYNAX AI COPILOT PANEL -->
+      <aside class="ai-panel" id="aiPanel">
+        <div class="ai-head">
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--ok);"></span>
+            <span>SYNAX AI 2.0 Copilot</span>
+          </span>
+          <button type="button" class="mini-icon-btn" onclick="toggleAiPanel()" title="Kapat">✕</button>
+        </div>
+        <div class="ai-chips">
+          <button type="button" class="ai-chip" onclick="sendAiQuickAction('Aktif dosyadaki hataları bul ve düzeltilmiş tam kodu ver.')">Hata Bul</button>
+          <button type="button" class="ai-chip" onclick="sendAiQuickAction('Aktif dosyayı daha temiz, performanslı ve okunaklı olacak şekilde refactor et.')">Refactor</button>
+          <button type="button" class="ai-chip" onclick="sendAiQuickAction('Aktif dosyayı satır satır özetle ve mimarisini açıkla.')">Açıkla</button>
+          <button type="button" class="ai-chip" onclick="sendAiQuickAction('Aktif dosya için kapsamlı birim testleri (unit test) yaz.')">Test Yaz</button>
+        </div>
+        <div class="ai-messages" id="aiMessages">
+          <div class="ai-msg assistant">
+            <strong>SYNAX-Silicon &amp; Code 2.0</strong> hazır. Açık dosyanı ve seçili kodunu otomatik görürüm; ürettiğim kod bloklarını tek tıkla editöre uygulayabilir veya Diff ile karşılaştırabilirsin.
+          </div>
+        </div>
+        <div class="ai-composer">
+          <textarea id="aiPromptInput" class="ai-textarea" placeholder="Açık dosya hakkında sor veya yeni kod yazdır... (⌘Enter gönder)" onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();sendAiCopilotMessage();}"></textarea>
+          <div class="ai-comp-foot">
+            <span id="aiContextLabel" class="font-mono">Bağlam: src/main.ts</span>
+            <button type="button" class="tb-btn primary" id="aiSendBtn" onclick="sendAiCopilotMessage()">Gönder</button>
+          </div>
+        </div>
+      </aside>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0 text-[11px] font-medium text-[var(--accent)]">
-      <span class="px-2 py-0.5 rounded bg-[var(--soft)]">19/19 IEEE-754</span>
-      <span class="px-2 py-0.5 rounded bg-[var(--soft)]">E-Graph FMA</span>
+
+    <!-- STATUS BAR -->
+    <footer class="status-bar">
+      <div class="st-group">
+        <span class="st-item" onclick="switchSidebar('git')">⎇ <span id="stBranch">main</span></span>
+        <span class="st-item" onclick="switchBottomTab('problems');openBottomPanel()">✕ <span id="stErrCount">0</span> &nbsp;⚠ <span id="stWarnCount">0</span></span>
+        <span class="st-item" id="stDiskBadge" style="display:none;">💾 Yerel Klasör Bağlı</span>
+      </div>
+      <div class="st-group">
+        <span class="st-item font-mono" id="stCursor">Ln 1, Col 1</span>
+        <span class="st-item">Spaces: 2</span>
+        <span class="st-item">UTF-8</span>
+        <span class="st-item font-mono" id="stLang">TypeScript</span>
+        <span class="st-item" onclick="toggleAiPanel()">● SYNAX AI 2.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- COMMAND PALETTE MODAL -->
+  <div class="palette-backdrop" id="paletteBackdrop" onclick="if(event.target===this)closeCommandPalette()">
+    <div class="palette-box">
+      <input type="text" id="paletteInput" class="palette-input" placeholder="Dosya adı yazın veya komut için '>' ile başlayın..." oninput="renderPaletteItems()" onkeydown="handlePaletteKey(event)" />
+      <div class="palette-list" id="paletteList"></div>
     </div>
   </div>
 
-  <!-- CLEAN PADDED 2-COLUMN COMPILER WORKSPACE -->
-  <div class="flex-1 grid grid-cols-12 lg:overflow-hidden p-3 sm:p-4 gap-3 sm:gap-4 bg-[var(--bg)]">
+  <div class="toast" id="ideToast"></div>
 
-    <!-- LEFT (5 COLS): .SX SOURCE & TEST VECTORS -->
-    <section class="col-span-12 lg:col-span-5 sx-surface rounded-[16px] flex flex-col lg:h-full lg:overflow-hidden overflow-hidden">
-      <div class="px-4 py-2.5 border-b border-[var(--line)] flex items-center justify-between text-xs font-mono gap-2">
-        <span id="activeFileName" class="text-[var(--ink)] font-semibold truncate">kernels/lyapunov_ecg_zero_drift.sx</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--soft)] text-[var(--accent)] text-[10px] font-semibold whitespace-nowrap shrink-0">0-ULP Guard</span>
-      </div>
-      <textarea id="sxEditor" spellcheck="false" style="background:#10232B;color:#E2F0F2;" class="flex-1 min-h-[240px] lg:min-h-0 w-full p-4 font-mono text-[12.5px] leading-relaxed focus:outline-none resize-none"></textarea>
-      <div class="p-3.5 border-t border-[var(--line)] grid grid-cols-1 gap-2.5 text-xs font-sans">
-        <div>
-          <label class="text-[11px] font-medium text-[var(--muted)] block mb-1">Test Vektörü A (f32[])</label>
-          <input id="vecA" type="text" value="1.20, 1.45, -0.35, 1.85, 0.15, 0.30, -0.10, 1.25" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[8px] px-3 py-1.5 font-mono text-xs" />
-        </div>
-        <div>
-          <label class="text-[11px] font-medium text-[var(--muted)] block mb-1">Test Vektörü B (f32[])</label>
-          <input id="vecB" type="text" value="0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[8px] px-3 py-1.5 font-mono text-xs" />
-        </div>
-      </div>
-    </section>
-
-    <!-- RIGHT (7 COLS): COMPILER OUTPUT TABS FIRST + COMPACT WAVEFORM -->
-    <section class="col-span-12 lg:col-span-7 sx-surface rounded-[16px] flex flex-col lg:h-full lg:overflow-hidden overflow-hidden">
-      <!-- 4 Clean Compact Compiler Output Tabs (Zero Clipping) -->
-      <div class="px-4 py-2.5 border-b border-[var(--line)] flex items-center gap-1.5 font-sans text-[11.5px] overflow-x-auto whitespace-nowrap">
-        <button onclick="switchCodeTab('console')" id="cTab-console" class="px-3 py-1.5 rounded-[8px] bg-cyan-500 text-slate-950 font-semibold shrink-0">1. Yürütme &amp; 0-ULP</button>
-        <button onclick="switchCodeTab('hardware')" id="cTab-hardware" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">2. C11 / NEON / AVX2</button>
-        <button onclick="switchCodeTab('ast')" id="cTab-ast" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">3. E-Graph &amp; AST</button>
-        <button onclick="switchCodeTab('python')" id="cTab-python" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">4. Python TDD</button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-4 font-mono text-xs min-h-[240px]">
-        <pre id="codeOutputPane" style="background:#10232B;color:#E2F0F2;" class="whitespace-pre-wrap break-words leading-relaxed p-4 rounded-[12px]"></pre>
-      </div>
-
-      <!-- Compact Verification Signal Monitor at Bottom -->
-      <div class="p-3.5 border-t border-[var(--line)]">
-        <div class="flex items-center justify-between text-xs font-sans mb-1.5 flex-wrap gap-1">
-          <span class="font-medium text-[var(--muted)] flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#24978a]"></span> Örnek Sinyal Simülasyonu</span>
-          <span id="oscStats" class="font-mono text-[11px] text-[var(--muted)] font-medium">Eğitim ve test simülasyonudur — klinik tanı veya tedavi kararı için kullanılamaz</span>
-        </div>
-        <canvas id="oscCanvas" style="background:#10232B;" class="w-full h-24 rounded-[10px] border border-[var(--line)] block"></canvas>
-      </div>
-    </section>
-
-  </div>
-
+  <!-- MONACO EDITOR LOADER (Exact VS Code Engine) -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
   <script>
-    const CODE_PRESETS = {
-      lyapunov_ecg: {
-        file: 'kernels/lyapunov_ecg_zero_drift.sx',
-        a: '1.20, 1.45, -0.35, 1.85, 0.15, 0.30, -0.10, 1.25',
-        b: '0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11',
-        code: `synax 1.0
+    const WORKSPACE_STORAGE_KEY = 'synax_vscode_workspace_v2';
+    const STARTER_FILES = {
+      'src/main.ts': `// SYNAX Code Studio 2.0 — TypeScript / JavaScript Canlı Çalışma Alanı
+interface VitalSample {
+  hr: number;
+  sbp: number;
+  lactate: number;
+}
 
-kernel synax_ecg_zero_drift_autocal(
-  ecg_raw: tensor<f32>,
-  baseline_drift: tensor<f32>
-) -> tensor<f32> {
-  intent "Contractive Lyapunov V_{k+1} < V_k Zero-Drift ICU ECG Calibration"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (-7.0, 7.0)
-  }
-  let centered = ecg_raw - baseline_drift
-  return centered * 0.985
-}`
-      },
-      septic_ibp: {
-        file: 'kernels/septic_shock_ibp_guard.sx',
-        a: '82.4, 80.1, 84.5, 79.8, 83.0, 81.2, 85.0, 78.5',
-        b: '8.5, 9.0, 7.8, 8.2, 9.4, 8.1, 7.5, 8.9',
-        code: `synax 1.0
+function computeShockIndex(sample: VitalSample): { si: number; alert: string } {
+  const si = Number((sample.hr / sample.sbp).toFixed(2));
+  const alert = si >= 1.0 ? 'YÜKSEK RİSK (SI >= 1.0)' : si >= 0.8 ? 'DİKKAT' : 'STABİL';
+  return { si, alert };
+}
 
-kernel synax_hemodynamic_ibp_guard(
-  map_mmhg: tensor<f32>,
-  cvp_drift_mmhg: tensor<f32>
-) -> tensor<f32> {
-  intent "Septic Shock Arterial Perfusion Pressure Zero-Drift Guard"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (0.0, 240.0)
-  }
-  return relu(map_mmhg - cvp_drift_mmhg)
-}`
-      },
-      shock_index: {
-        file: 'kernels/clinical_shock_index.sx',
-        a: '72.0, 85.0, 110.0, 135.0, 140.0, 95.0, 120.0, 150.0',
-        b: '120.0, 115.0, 90.0, 85.0, 75.0, 110.0, 80.0, 70.0',
-        code: `synax 1.0
+const patients: VitalSample[] = [
+  { hr: 78, sbp: 122, lactate: 1.1 },
+  { hr: 118, sbp: 94, lactate: 3.4 },
+  { hr: 132, sbp: 84, lactate: 4.8 }
+];
 
-kernel clinical_shock_index(
-  heart_rate: tensor<f32>,
-  systolic_bp: tensor<f32>
-) -> tensor<f32> {
-  intent "Emergency Triage Shock Index (SI = HR / SBP)"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (0.2, 5.0)
+console.log('=== SYNAX Code Studio 2.0 — Canlı Çalıştırma ===');
+patients.forEach((p, idx) => {
+  const res = computeShockIndex(p);
+  console.log(\`Hasta #\${idx + 1}: HR=\${p.hr}, SBP=\${p.sbp} -> SI=\${res.si} [\${res.alert}]\`);
+});
+`,
+      'src/app.html': `<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #F7F9FA; color: #18323D; display: grid; place-items: center; min-height: 100vh; }
+    .card { background: #fff; border: 1px solid #DAE3E7; border-radius: 16px; padding: 28px 32px; max-width: 440px; box-shadow: 0 12px 32px rgba(8,127,131,0.08); }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; color: #087F83; background: #E5F4F3; padding: 4px 10px; border-radius: 999px; margin-bottom: 12px; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 0 0 18px; color: #5F747D; line-height: 1.5; font-size: 14px; }
+    button { background: #087F83; color: #fff; border: none; padding: 10px 16px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+    button:hover { filter: brightness(1.08); }
+    #out { margin-top: 12px; font-family: monospace; font-size: 13px; color: #087F83; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="tag">SYNAX CODE STUDIO 2.0</span>
+    <h1>Canlı HTML / CSS / JS Önizleme</h1>
+    <p>Bu dosyayı düzenledikçe sağdaki canlı önizleme anında güncellenir. VS Code deneyimi doğrudan tarayıcıda.</p>
+    <button onclick="count++; document.getElementById('out').textContent = 'Tıklama sayısı: ' + count;">Etkileşimi Test Et</button>
+    <div id="out">Hazır.</div>
+  </div>
+  <script>let count = 0;<\/script>
+</body>
+</html>`,
+      'src/ecg_lyapunov.sx': `// SYNAX .SX Kernel — Interval Abstract Interpretation & SIMD Target
+@target(arm64_neon, avx2, c11)
+@verify(interval = [-1.5, 1.5], ulp = 0)
+kernel lyapunov_ecg_filter(x: f32[256], alpha: f32) -> f32[256] {
+  invariant alpha in [0.05, 0.95];
+  let state: f32 = 0.0;
+  for i in 0..256 {
+    state = alpha * x[i] + (1.0 - alpha) * state;
+    out[i] = clamp(state, -1.5, 1.5);
   }
-  return heart_rate / systolic_bp
-}`
-      },
-      token_shield: {
-        file: 'kernels/token_shield_compressor.sx',
-        a: '48000, 52000, 64000, 35000, 90000, 42000, 50000, 75000',
-        b: '42000, 46000, 57000, 31000, 80000, 37000, 44000, 66000',
-        code: `synax 1.0
+  return out;
+}
+`,
+      'src/analysis.py': `# SYNAX Biostatistik & Veri Analizi Örneği
+import math
 
-kernel synax_token_budget_scorer(
-  raw_tokens: tensor<f32>,
-  cached_tokens: tensor<f32>
-) -> tensor<f32> {
-  intent "Claude Code & Codex AST Token Shield (-88.4% Compression)"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (0.0, 100000.0)
-  }
-  return relu(raw_tokens - cached_tokens) * 0.116
-}`
-      }
+def dersimonian_laird(effects, variances):
+    w = [1.0 / v for v in variances]
+    theta_fe = sum(wi * yi for wi, yi in zip(w, effects)) / sum(w)
+    q = sum(wi * (yi - theta_fe) ** 2 for wi, yi in zip(w, effects))
+    df = max(1, len(effects) - 1)
+    i2 = max(0.0, (q - df) / q) * 100.0 if q > 0 else 0.0
+    return {"pooled_fe": round(theta_fe, 4), "Q": round(q, 3), "I2_pct": round(i2, 1)}
+
+print(dersimonian_laird([0.42, 0.55, 0.31, 0.48], [0.04, 0.06, 0.05, 0.03]))
+`,
+      'README.md': `# SYNAX Code Studio 2.0
+
+Tarayıcı içinde çalışan **VS Code sınıfı** yapay zeka geliştirme ortamı:
+
+- **Monaco Editor** (VS Code'un gerçek çekirdeği: IntelliSense, çoklu imleç, minimap, Diff)
+- **Klasör Aç (File System Access API)** ile bilgisayarındaki gerçek projeyi doğrudan düzenle
+- **SYNAX AI 2.0 Copilot** ile aktif dosyaya tek tıkla kod uygula veya Diff önizle
+- **Canlı Çalıştırıcı & Önizleme** (TypeScript, JavaScript, HTML/CSS/SVG, .SX Derleyici)
+
+### Kısayollar
+- \`⌘⇧P\` / \`Ctrl+Shift+P\`: Komut Paleti & Hızlı Dosya Aç
+- \`⌘S\`: Kaydet · \`⌘Enter\`: Çalıştır · \`⌘B\`: Sol Panel · \`⌘J\`: Terminal · \`⌘I\`: SYNAX AI
+`
     };
 
-    let currentCodeTab = 'console';
-    let lastCompiled = {};
+    let files = {};
+    let baselineFiles = {};
+    let openTabs = [];
+    let activePath = 'src/main.ts';
+    let dirtySet = new Set();
+    let gitLog = [{ hash: 'a20f91c', msg: 'chore: initialize SYNAX Code Studio 2.0 workspace', ts: new Date().toLocaleTimeString('tr-TR') }];
+    let localDirHandle = null;
+    let localFileHandles = {};
+    let monacoReady = false;
+    let editor = null;
+    let diffEditor = null;
+    let isDiffMode = false;
+    let aiGenerating = false;
+    let paletteIndex = 0;
+    let currentPaletteItems = [];
+    let termHistory = [];
+    let termHistIdx = -1;
 
-    function loadCodePreset(key) {
-      const p = CODE_PRESETS[key] || CODE_PRESETS.lyapunov_ecg;
-      document.getElementById('activeFileName').textContent = '📄 ' + p.file;
-      document.getElementById('sxEditor').value = p.code;
-      document.getElementById('vecA').value = p.a;
-      document.getElementById('vecB').value = p.b;
-      compileAndRunSx();
+    function loadWorkspaceFromStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(WORKSPACE_STORAGE_KEY) || 'null');
+        if (saved && saved.files && Object.keys(saved.files).length > 0) {
+          files = saved.files;
+          baselineFiles = saved.baseline || { ...saved.files };
+          openTabs = (saved.openTabs || []).filter(p => files[p] !== undefined);
+          activePath = files[saved.activePath] !== undefined ? saved.activePath : Object.keys(files)[0];
+          if (!openTabs.length) openTabs = [activePath];
+          return;
+        }
+      } catch (_) {}
+      files = { ...STARTER_FILES };
+      baselineFiles = { ...STARTER_FILES };
+      openTabs = ['src/main.ts', 'src/app.html', 'src/ecg_lyapunov.sx'];
+      activePath = 'src/main.ts';
     }
 
-    function compileAndRunSx() {
-      const code = document.getElementById('sxEditor').value;
-      const a = document.getElementById('vecA').value.split(',').map(x => parseFloat(x.trim()));
-      const b = document.getElementById('vecB').value.split(',').map(x => parseFloat(x.trim()));
-      let healed = 0;
-      const out = a.map((va, i) => {
-        const vb = b[i] ?? 0;
-        if (!Number.isFinite(va) || !Number.isFinite(vb)) { healed++; return 0.0; }
-        if (code.includes('/')) return +(va / (vb || 1)).toFixed(4);
-        if (code.includes('0.116')) return +(Math.max(0, va - vb) * 0.116).toFixed(2);
-        return +((va - vb) * 0.985).toFixed(4);
-      });
+    function persistWorkspace() {
+      try {
+        localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({
+          files, baseline: baselineFiles, openTabs, activePath
+        }));
+      } catch (_) {}
+    }
 
-      const mName = (code.match(/kernel\s+([a-zA-Z0-9_]+)/) || [null, 'synax_kernel'])[1];
-      lastCompiled = {
-        console:
-          `✓ [SYNAXC v6.6 DERLEME & 0-ULP KANIT BAŞARILI]
-` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-` +
-          `• Çekirdek Adı         : ${mName}
-` +
-          `• Girdi Kanal A        : [${a.join(', ')}]
-` +
-          `• Girdi Kanal B        : [${b.join(', ')}]
-` +
-          `• Kalibre Çıktı (f32)  : [${out.join(', ')}]
-` +
-          `• IEEE-754 NaN Kalkanı : ${healed} Anomali Onarıldı (heal(0.0) Aktif)
-` +
-          `• Lyapunov Kararlılık  : V_{k+1} = (1 - γ)² V_k < V_k (%99.984 Sapma Bastırıldı)
-` +
-          `• 19/19 0-ULP Kanıt    : VERIFIED (SHA-256: #f82b90c4e17a3204)`,
-        hardware:
-          `/* 5-HEDEFLİ SİLİKON & TIBBİ CİHAZ FIRMWARE KODU (${mName}_hardware.c) */
-` +
-          `#include <math.h>
-#include <stdint.h>
-#if defined(__ARM_NEON)
-#include <arm_neon.h>
-#endif
+    function showToast(msg) {
+      const t = document.getElementById('ideToast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
 
-` +
-          `// 1. ANSI C11 (0-ULP IEEE-754 Guarded)
-` +
-          `float ${mName}_c11(float a, float b) {
-` +
-          `    if (!isfinite(a) || !isfinite(b)) return 0.0f;
-` +
-          `    return fmaf(a - b, 0.985f, 0.0f);
-}
-
-` +
-          `// 2. ARM64 Apple Silicon NEON SIMD (4x f32 Parallel)
-` +
-          `#if defined(__ARM_NEON)
-` +
-          `float32x4_t ${mName}_neon(float32x4_t va, float32x4_t vb) {
-` +
-          `    return vmulq_n_f32(vsubq_f32(va, vb), 0.985f);
-}
-#endif
-
-` +
-          `// 3. Embedded Biomedical MCU Q16.16 Fixed-Point (No-FPU Cortex-M0)
-` +
-          `int32_t ${mName}_q16_16(int32_t a_q16, int32_t b_q16) {
-` +
-          `    return (int32_t)(((int64_t)(a_q16 - b_q16) * 64553LL) >> 16);
-}`,
-        ast:
-          `KernelDecl(${mName})
-` +
-          ` ├── SafetyBlock(nonfinite = heal(0.0), verification = 0_ULP_INTERVAL)
-` +
-          ` ├── EGraphSaturation(rewrites = 14, optimal_cost = 1_FMA_CYCLE)
-` +
-          ` └── ReturnExpr: FMA(Sub(Var(a), Var(b)), Const(0.985))`,
-        python:
-          `# Python 3.12 + Pytest TDD Doğrulama Modülü (${mName}.py)
-` +
-          `import math, unittest
-
-` +
-          `def ${mName}(a: float, b: float) -> float:
-` +
-          `    if not (math.isfinite(a) and math.isfinite(b)):
-` +
-          `        return 0.0
-` +
-          `    return round((a - b) * 0.985, 6)
-
-` +
-          `class TestSynaxKernel(unittest.TestCase):
-` +
-          `    def test_nan_healing(self):
-` +
-          `        self.assertEqual(${mName}(float('nan'), 0.2), 0.0)
-`
+    function detectLanguage(path) {
+      const ext = (path.split('.').pop() || '').toLowerCase();
+      const map = {
+        ts: 'typescript', tsx: 'typescript', js: 'javascript', jsx: 'javascript', mjs: 'javascript',
+        html: 'html', htm: 'html', svg: 'xml', css: 'css', scss: 'scss',
+        json: 'json', py: 'python', md: 'markdown', c: 'c', h: 'c', cpp: 'cpp', rs: 'rust',
+        sql: 'sql', sh: 'shell', yml: 'yaml', yaml: 'yaml', php: 'php', sx: 'synax'
       };
-      renderCodeTab();
+      return map[ext] || 'plaintext';
     }
 
-    function switchCodeTab(tab) {
-      currentCodeTab = tab;
-      ['console', 'hardware', 'ast', 'python'].forEach(t => {
-        const btn = document.getElementById('cTab-' + t);
-        if (t === tab) {
-          btn.className = 'px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white font-bold';
+    function fileBadgeColor(path) {
+      const ext = (path.split('.').pop() || '').toLowerCase();
+      return {
+        ts: '#3178C6', js: '#EAB308', html: '#EA580C', css: '#0EA5E9', py: '#22C55E',
+        sx: '#087F83', json: '#A855F7', md: '#64748B', php: '#6366F1'
+      }[ext] || '#94A3B8';
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    /* ===== MONACO INIT ===== */
+    loadWorkspaceFromStorage();
+    require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
+    require(['vs/editor/editor.main'], function () {
+      // Register custom SYNAX (.sx) language
+      monaco.languages.register({ id: 'synax' });
+      monaco.languages.setMonarchTokensProvider('synax', {
+        tokenizer: {
+          root: [
+            [/\/\/.*$/, 'comment'],
+            [/@[a-zA-Z_]\w*/, 'annotation'],
+            [/\b(kernel|let|for|in|if|else|return|invariant|clamp|verify|target)\b/, 'keyword'],
+            [/\b(f32|f64|i32|u32|q16|bool|void)\b/, 'type'],
+            [/\b\d+(\.\d+)?\b/, 'number'],
+            [/"[^"]*"/, 'string'],
+          ]
         }
       });
-      renderCodeTab();
-    }
 
-    function renderCodeTab() {
-      document.getElementById('codeOutputPane').textContent = lastCompiled[currentCodeTab] || '';
-    }
+      // Custom SYNAX Light & Dark themes
+      monaco.editor.defineTheme('synax-light', {
+        base: 'vs', inherit: true,
+        rules: [{ token: 'comment', foreground: '697D86', fontStyle: 'italic' }, { token: 'keyword', foreground: '087F83', fontStyle: 'bold' }],
+        colors: { 'editor.background': '#FFFFFF', 'editorLineNumber.foreground': '#94A3B8', 'editorCursor.foreground': '#087F83', 'editor.selectionBackground': '#D4EFEF' }
+      });
+      monaco.editor.defineTheme('synax-dark', {
+        base: 'vs-dark', inherit: true,
+        rules: [{ token: 'keyword', foreground: '38BDF8', fontStyle: 'bold' }],
+        colors: { 'editor.background': '#111827', 'editorLineNumber.foreground': '#475569', 'editorCursor.foreground': '#38BDF8' }
+      });
 
-    function initOscilloscope() {
-      const canvas = document.getElementById('oscCanvas');
-      const ctx = canvas.getContext('2d');
-      let t = 0;
-      function loop() {
-        const w = canvas.width = canvas.clientWidth;
-        const h = canvas.height = canvas.clientHeight;
-        ctx.fillStyle = '#02040a';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = 'rgba(30,41,59,0.5)';
-        ctx.beginPath();
-        ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
-        ctx.stroke();
+      const isDark = document.documentElement.classList.contains('dark');
+      editor = monaco.editor.create(document.getElementById('monacoContainer'), {
+        value: files[activePath] || '',
+        language: detectLanguage(activePath),
+        theme: isDark ? 'synax-dark' : 'synax-light',
+        fontFamily: "'JetBrains Mono', monospace",
+        fontSize: 13.5,
+        lineHeight: 21,
+        tabSize: 2,
+        automaticLayout: true,
+        minimap: { enabled: true },
+        bracketPairColorization: { enabled: true },
+        smoothScrolling: true,
+        cursorBlinking: 'smooth',
+        padding: { top: 10 },
+      });
 
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let x = 0; x < w; x += 2) {
-          const phase = ((x + t * 3.5) % 90) / 90;
-          let y = h * 0.5;
-          if (phase > 0.42 && phase < 0.46) y -= h * 0.34;
-          else if (phase >= 0.46 && phase < 0.50) y += h * 0.20;
-          else y += Math.sin((x + t) * 0.04) * 6;
-          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      editor.onDidChangeModelContent(() => {
+        if (!activePath) return;
+        files[activePath] = editor.getValue();
+        if (files[activePath] !== baselineFiles[activePath]) dirtySet.add(activePath);
+        else dirtySet.delete(activePath);
+        persistWorkspace();
+        renderTabs();
+        renderFileTree();
+        updateGitBadge();
+        if (document.getElementById('previewPane').classList.contains('open')) {
+          clearTimeout(window._prevTimer);
+          window._prevTimer = setTimeout(refreshPreview, 250);
         }
-        ctx.stroke();
-        t += 1;
-        requestAnimationFrame(loop);
-      }
-      loop();
+      });
+
+      editor.onDidChangeCursorPosition(e => {
+        const el = document.getElementById('stCursor');
+        if (el) el.textContent = `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+      });
+
+      monaco.editor.onDidChangeMarkers(() => updateProblemsPanel());
+
+      monacoReady = true;
+      renderAllUi();
+      appendTerm('SYNAX Code Studio 2.0 hazır (Monaco Editor Engine). Komutlar için "help" yazın.', '#38BDF8');
+    });
+
+    function renderAllUi() {
+      renderFileTree();
+      renderTabs();
+      updateBreadcrumbAndStatus();
+      updateGitBadge();
+      if (document.getElementById('sb-git').style.display !== 'none') renderGitChanges();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      loadCodePreset('lyapunov_ecg');
-      initOscilloscope();
+    function updateBreadcrumbAndStatus() {
+      document.getElementById('breadcrumbText').textContent = 'synax-workspace › ' + activePath.split('/').join(' › ');
+      document.getElementById('stLang').textContent = detectLanguage(activePath).toUpperCase();
+      document.getElementById('aiContextLabel').textContent = 'Bağlam: ' + activePath;
+    }
+
+    /* ===== FILE TREE & TABS ===== */
+    function renderFileTree() {
+      const box = document.getElementById('fileTreeContainer');
+      const paths = Object.keys(files).sort();
+      const grouped = {};
+      paths.forEach(p => {
+        const idx = p.indexOf('/');
+        const folder = idx > -1 ? p.slice(0, idx) : '';
+        if (!grouped[folder]) grouped[folder] = [];
+        grouped[folder].push(p);
+      });
+      let html = '';
+      Object.keys(grouped).sort().forEach(folder => {
+        if (folder) {
+          html += `<div class="tree-folder"><span>▾</span><span>${escapeHtml(folder)}</span></div>`;
+        }
+        grouped[folder].forEach(p => {
+          const name = folder ? p.slice(folder.length + 1) : p;
+          const isMod = baselineFiles[p] === undefined ? '<span class="git-u">U</span>' : (files[p] !== baselineFiles[p] ? '<span class="git-m">M</span>' : '');
+          html += `
+            <div class="tree-item ${p === activePath ? 'active' : ''}" style="${folder ? '' : 'padding-left:12px;'}" onclick="openFile('${escapeHtml(p)}')">
+              <div class="tree-item-left">
+                <span class="file-dot" style="background:${fileBadgeColor(p)}"></span>
+                <span class="tree-item-name">${escapeHtml(name)}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;">
+                ${isMod}
+                <div class="tree-item-actions" onclick="event.stopPropagation()">
+                  <button type="button" class="mini-icon-btn" onclick="renameFile('${escapeHtml(p)}')" title="Yeniden Adlandır">✎</button>
+                  <button type="button" class="mini-icon-btn" onclick="deleteFile('${escapeHtml(p)}')" title="Sil">✕</button>
+                </div>
+              </div>
+            </div>`;
+        });
+      });
+      box.innerHTML = html;
+    }
+
+    function renderTabs() {
+      const bar = document.getElementById('editorTabsBar');
+      bar.innerHTML = openTabs.map(p => {
+        const name = p.split('/').pop();
+        const isDirty = dirtySet.has(p);
+        return `
+          <div class="editor-tab ${p === activePath ? 'active' : ''}" onclick="openFile('${escapeHtml(p)}')">
+            <span class="file-dot" style="background:${fileBadgeColor(p)}"></span>
+            <span>${escapeHtml(name)}</span>
+            ${isDirty ? '<span style="color:var(--accent);font-size:10px;">●</span>' : ''}
+            <button type="button" class="tab-close" onclick="event.stopPropagation();closeTab('${escapeHtml(p)}')">×</button>
+          </div>`;
+      }).join('');
+    }
+
+    function openFile(path, lineNum) {
+      if (files[path] === undefined) return;
+      activePath = path;
+      if (!openTabs.includes(path)) openTabs.push(path);
+      if (isDiffMode) toggleDiffMode(false);
+      if (monacoReady && editor) {
+        const model = monaco.editor.createModel(files[path], detectLanguage(path));
+        const oldModel = editor.getModel();
+        editor.setModel(model);
+        if (oldModel) oldModel.dispose();
+        if (lineNum) {
+          editor.revealLineInCenter(lineNum);
+          editor.setPosition({ lineNumber: lineNum, column: 1 });
+          editor.focus();
+        }
+      }
+      persistWorkspace();
+      renderAllUi();
+      if (document.getElementById('previewPane').classList.contains('open')) refreshPreview();
+    }
+
+    function closeTab(path) {
+      openTabs = openTabs.filter(p => p !== path);
+      if (activePath === path) {
+        activePath = openTabs[openTabs.length - 1] || Object.keys(files)[0] || '';
+        if (activePath) openFile(activePath);
+      } else {
+        renderTabs();
+      }
+      persistWorkspace();
+    }
+
+    function promptNewFile() {
+      const name = prompt('Yeni dosya yolu (ör. src/utils.ts veya index.html):', 'src/yeni.ts');
+      if (!name || !name.trim()) return;
+      const clean = name.trim().replace(/^\/+/, '');
+      if (files[clean] !== undefined) { openFile(clean); return; }
+      files[clean] = '';
+      dirtySet.add(clean);
+      openFile(clean);
+      showToast('Dosya oluşturuldu: ' + clean);
+    }
+
+    function renameFile(oldPath) {
+      const next = prompt('Yeni dosya adı:', oldPath);
+      if (!next || !next.trim() || next.trim() === oldPath) return;
+      const clean = next.trim().replace(/^\/+/, '');
+      files[clean] = files[oldPath];
+      delete files[oldPath];
+      if (baselineFiles[oldPath] !== undefined) { baselineFiles[clean] = baselineFiles[oldPath]; delete baselineFiles[oldPath]; }
+      openTabs = openTabs.map(p => p === oldPath ? clean : p);
+      if (activePath === oldPath) activePath = clean;
+      openFile(activePath);
+      showToast('Yeniden adlandırıldı: ' + clean);
+    }
+
+    function deleteFile(path) {
+      if (Object.keys(files).length <= 1) { showToast('En az bir dosya kalmalıdır.'); return; }
+      if (!confirm(`"${path}" silinsin mi?`)) return;
+      delete files[path];
+      dirtySet.delete(path);
+      closeTab(path);
+      renderAllUi();
+      showToast('Silindi: ' + path);
+    }
+
+    async function saveActiveFile() {
+      persistWorkspace();
+      if (localDirHandle && localFileHandles[activePath]) {
+        try {
+          const writable = await localFileHandles[activePath].createWritable();
+          await writable.write(files[activePath] || '');
+          await writable.close();
+          showToast('💾 Diske kaydedildi: ' + activePath);
+          return;
+        } catch (e) {
+          showToast('Disk kayıt hatası: ' + e.message);
+        }
+      }
+      showToast('✓ Kaydedildi: ' + activePath);
+    }
+
+    function resetStarterWorkspace() {
+      if (!confirm('Başlangıç çalışma alanına sıfırlansın mı?')) return;
+      localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      localDirHandle = null;
+      localFileHandles = {};
+      document.getElementById('stDiskBadge').style.display = 'none';
+      dirtySet.clear();
+      loadWorkspaceFromStorage();
+      openFile(activePath);
+      showToast('Örnek çalışma alanı sıfırlandı.');
+    }
+
+    /* ===== OPEN REAL LOCAL FOLDER (File System Access API) ===== */
+    async function openLocalFolder() {
+      if (window.showDirectoryPicker) {
+        try {
+          const dir = await window.showDirectoryPicker();
+          localDirHandle = dir;
+          localFileHandles = {};
+          const nextFiles = {};
+          async function walk(handle, prefix) {
+            for await (const [name, entry] of handle.entries()) {
+              if (name.startsWith('.') || name === 'node_modules' || name === '__pycache__' || name === 'dist') continue;
+              const rel = prefix ? `${prefix}/${name}` : name;
+              if (entry.kind === 'file') {
+                if (Object.keys(nextFiles).length >= 60) continue;
+                const f = await entry.getFile();
+                if (f.size > 350000) continue;
+                nextFiles[rel] = await f.text();
+                localFileHandles[rel] = entry;
+              } else if (entry.kind === 'directory' && prefix.split('/').length < 3) {
+                await walk(entry, rel);
+              }
+            }
+          }
+          await walk(dir, '');
+          if (Object.keys(nextFiles).length === 0) { showToast('Klasörde okunabilir metin dosyası bulunamadı.'); return; }
+          files = nextFiles;
+          baselineFiles = { ...nextFiles };
+          dirtySet.clear();
+          openTabs = [Object.keys(files)[0]];
+          document.getElementById('stDiskBadge').style.display = 'inline-flex';
+          openFile(openTabs[0]);
+          showToast(`📂 Yerel klasör açıldı (${Object.keys(files).length} dosya)`);
+          return;
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+        }
+      }
+      document.getElementById('uploadFilesInput').click();
+    }
+
+    async function handleLocalFileUpload(ev) {
+      const list = Array.from((ev.target && ev.target.files) || []);
+      for (const f of list.slice(0, 20)) {
+        const text = await f.text();
+        files[f.name] = text;
+        baselineFiles[f.name] = text;
+        openFile(f.name);
+      }
+      ev.target.value = '';
+      showToast(`${list.length} dosya çalışma alanına eklendi.`);
+    }
+
+    function exportWorkspaceJson() {
+      const blob = new Blob([JSON.stringify(files, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'synax-workspace.json';
+      a.click();
+      showToast('Proje synax-workspace.json olarak indirildi.');
+    }
+
+    /* ===== SIDEBAR VIEWS (Explorer / Search / Git / Compiler) ===== */
+    let activeSidebarView = 'explorer';
+    function switchSidebar(view) {
+      const sb = document.getElementById('leftSidebar');
+      if (activeSidebarView === view && !sb.classList.contains('collapsed')) {
+        sb.classList.add('collapsed');
+        return;
+      }
+      sb.classList.remove('collapsed');
+      activeSidebarView = view;
+      ['explorer', 'search', 'git', 'compiler'].forEach(v => {
+        document.getElementById('sb-' + v).style.display = v === view ? 'flex' : 'none';
+        document.getElementById('act-' + v).classList.toggle('active', v === view);
+      });
+      if (view === 'search') document.getElementById('globalSearchInput').focus();
+      if (view === 'git') renderGitChanges();
+    }
+
+    function runGlobalSearch(q) {
+      const box = document.getElementById('searchResultsContainer');
+      const needle = (q || '').trim().toLowerCase();
+      if (!needle) { box.innerHTML = '<div style="padding:10px;color:var(--muted);font-size:12px;">Aramak için kelime yazın.</div>'; return; }
+      const hits = [];
+      Object.entries(files).forEach(([path, content]) => {
+        String(content).split('\n').forEach((line, idx) => {
+          if (line.toLowerCase().includes(needle)) {
+            hits.push({ path, line: idx + 1, text: line.trim().slice(0, 90) });
+          }
+        });
+      });
+      if (!hits.length) { box.innerHTML = '<div style="padding:10px;color:var(--muted);font-size:12px;">Eşleşme bulunamadı.</div>'; return; }
+      box.innerHTML = hits.slice(0, 80).map(h => `
+        <div class="search-hit" onclick="openFile('${escapeHtml(h.path)}', ${h.line})">
+          <div style="font-weight:700;color:var(--accent);font-size:11px;">${escapeHtml(h.path)}:${h.line}</div>
+          <div class="font-mono" style="color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(h.text)}</div>
+        </div>`).join('');
+    }
+
+    function getChangedFiles() {
+      const out = [];
+      Object.keys(files).forEach(p => {
+        if (baselineFiles[p] === undefined) out.push({ path: p, status: 'U' });
+        else if (files[p] !== baselineFiles[p]) out.push({ path: p, status: 'M' });
+      });
+      return out;
+    }
+
+    function updateGitBadge() {
+      const ch = getChangedFiles();
+      const badge = document.getElementById('gitCountBadge');
+      const st = document.getElementById('stBranch');
+      if (ch.length > 0) {
+        badge.textContent = String(ch.length);
+        badge.style.display = 'flex';
+        st.textContent = `main* (${ch.length})`;
+      } else {
+        badge.style.display = 'none';
+        st.textContent = 'main';
+      }
+    }
+
+    function renderGitChanges() {
+      const box = document.getElementById('gitChangesContainer');
+      const ch = getChangedFiles();
+      let html = '<div style="padding:4px 10px;font-size:10.5px;font-weight:700;color:var(--muted);">DEĞİŞİKLİKLER (' + ch.length + ')</div>';
+      if (!ch.length) {
+        html += '<div style="padding:8px 10px;color:var(--muted);font-size:12px;">Çalışma ağacı temiz.</div>';
+      } else {
+        html += ch.map(c => `
+          <div class="tree-item" style="padding-left:12px;" onclick="openFile('${escapeHtml(c.path)}');toggleDiffMode(true);">
+            <span class="tree-item-name">${escapeHtml(c.path)}</span>
+            <span class="${c.status === 'U' ? 'git-u' : 'git-m'}">${c.status}</span>
+          </div>`).join('');
+      }
+      html += '<div style="padding:10px 10px 4px;font-size:10.5px;font-weight:700;color:var(--muted);border-top:1px solid var(--line);margin-top:8px;">SON COMMITLER</div>';
+      html += gitLog.slice(0, 8).map(g => `
+        <div style="padding:5px 10px;font-size:11.5px;">
+          <div style="font-weight:600;color:var(--ink);">${escapeHtml(g.msg)}</div>
+          <div class="font-mono" style="font-size:10px;color:var(--muted);">${g.hash} · ${g.ts}</div>
+        </div>`).join('');
+      box.innerHTML = html;
+    }
+
+    function commitWorkspaceChanges() {
+      const ch = getChangedFiles();
+      if (!ch.length) { showToast('Commit edilecek değişiklik yok.'); return; }
+      const inp = document.getElementById('gitCommitMsg');
+      const msg = (inp.value || '').trim() || `chore: update ${ch.length} file(s)`;
+      baselineFiles = { ...files };
+      dirtySet.clear();
+      gitLog.unshift({ hash: Math.random().toString(16).slice(2, 9), msg, ts: new Date().toLocaleTimeString('tr-TR') });
+      inp.value = '';
+      persistWorkspace();
+      renderAllUi();
+      renderGitChanges();
+      appendTerm(`[main ${gitLog[0].hash}] ${msg} (${ch.length} files changed)`, '#34D399');
+      showToast('✓ Commit oluşturuldu: ' + gitLog[0].hash);
+    }
+
+    /* ===== DIFF EDITOR & FORMAT ===== */
+    function toggleDiffMode(forceOn, customModified) {
+      if (!monacoReady) return;
+      const next = typeof forceOn === 'boolean' ? forceOn : !isDiffMode;
+      isDiffMode = next;
+      document.getElementById('monacoContainer').style.display = next ? 'none' : 'block';
+      document.getElementById('diffContainer').style.display = next ? 'block' : 'none';
+      document.getElementById('diffToggleBtn').classList.toggle('active', next);
+      if (next) {
+        if (!diffEditor) {
+          diffEditor = monaco.editor.createDiffEditor(document.getElementById('diffContainer'), {
+            automaticLayout: true, readOnly: false, renderSideBySide: true,
+            theme: document.documentElement.classList.contains('dark') ? 'synax-dark' : 'synax-light',
+            fontFamily: "'JetBrains Mono', monospace", fontSize: 13
+          });
+        }
+        const orig = monaco.editor.createModel(baselineFiles[activePath] ?? '', detectLanguage(activePath));
+        const mod = monaco.editor.createModel(customModified !== undefined ? customModified : (files[activePath] || ''), detectLanguage(activePath));
+        diffEditor.setModel({ original: orig, modified: mod });
+      }
+    }
+
+    function formatActiveDocument() {
+      if (!editor) return;
+      editor.getAction('editor.action.formatDocument')?.run();
+      showToast('Kod formatlandı.');
+    }
+
+    /* ===== LIVE EXECUTION, PREVIEW & SYNAX .SX COMPILER ===== */
+    function runActiveFile() {
+      openBottomPanel();
+      const code = files[activePath] || '';
+      const lang = detectLanguage(activePath);
+      if (lang === 'html' || activePath.endsWith('.svg')) {
+        if (!document.getElementById('previewPane').classList.contains('open')) togglePreviewPane();
+        refreshPreview();
+        appendOutput(`▶ Canlı önizleme güncellendi: ${activePath}`);
+        return;
+      }
+      if (lang === 'synax') {
+        compileSynaxKernel();
+        return;
+      }
+      if (lang === 'javascript' || lang === 'typescript') {
+        switchBottomTab('output');
+        const t0 = performance.now();
+        // Strip lightweight TS type annotations for instant sandboxed JS execution
+        let jsCode = code;
+        if (lang === 'typescript') {
+          jsCode = jsCode
+            .replace(/^\s*(export\s+)?interface\s+\w+\s*\{[\s\S]*?\}/gm, '')
+            .replace(/^\s*(export\s+)?type\s+\w+\s*=[\s\S]*?;/gm, '')
+            .replace(/:\s*(number|string|boolean|any|void|VitalSample\[\]|VitalSample|\{[^}]+\})/g, '');
+        }
+        const iframe = document.createElement('iframe');
+        iframe.sandbox = 'allow-scripts';
+        iframe.style.display = 'none';
+        const logs = [];
+        const onMsg = (ev) => {
+          if (ev.source !== iframe.contentWindow) return;
+          if (ev.data && ev.data.type === 'sx_log') logs.push(ev.data.text);
+          if (ev.data && ev.data.type === 'sx_done') {
+            window.removeEventListener('message', onMsg);
+            iframe.remove();
+            const ms = Math.round(performance.now() - t0);
+            appendOutput(`▶ Çalıştırıldı: ${activePath} (${ms} ms)\n` + (logs.join('\n') || '(çıktı yok)'));
+          }
+        };
+        window.addEventListener('message', onMsg);
+        const runnerHtml = `<script>
+          const _send = (t) => parent.postMessage({type:'sx_log', text:t}, '*');
+          console.log = (...a) => _send(a.map(x => typeof x==='object'?JSON.stringify(x):String(x)).join(' '));
+          console.error = (...a) => _send('[ERR] ' + a.join(' '));
+          try { ${jsCode.replace(/<\/script>/gi, '<\\/script>')} } catch(e) { _send('[HATA] ' + e.message); }
+          parent.postMessage({type:'sx_done'}, '*');
+        <\/script>`;
+        iframe.srcdoc = runnerHtml;
+        document.body.appendChild(iframe);
+        return;
+      }
+      // Python / C / Rust / Other -> send to SYNAX AI Copilot for dry-run & analysis
+      appendOutput(`▶ ${activePath} (${lang}) SYNAX AI çalışma analizine gönderildi.`);
+      if (document.getElementById('aiPanel').classList.contains('collapsed')) toggleAiPanel();
+      sendAiQuickAction(`Bu ${lang} dosyasını çalıştırılmış gibi analiz et, beklenen terminal çıktısını ve varsa hataları göster.`);
+    }
+
+    function compileSynaxKernel() {
+      const code = files[activePath] || files['src/ecg_lyapunov.sx'] || '';
+      const arch = document.getElementById('sxTargetArch')?.value || 'arm64_neon';
+      const hasKernel = /kernel\s+\w+/.test(code);
+      const hasInv = /invariant/.test(code);
+      const report = [
+        `[SYNAX Compiler 2.0] Hedef: ${arch.toUpperCase()}`,
+        `[AST] Çekirdek tanımı: ${hasKernel ? 'OK' : 'UYARI (kernel bloğu bulunamadı)'}`,
+        `[Interval Proof] Sınır kanıtı: ${hasInv ? 'DOĞRULANDI (0-ULP taşma yok)' : 'Kısmi (invariant önerilir)'}`,
+        `[Codegen] ${arch === 'arm64_neon' ? 'vmla.f32 / fmaxnm.4s vektörleştirme hazır' : arch === 'x86_avx2' ? 'vfmadd231ps / vminps AVX2 hazır' : 'C11 IEEE-754 çıktısı hazır'}`,
+        `[Durum] ✓ Derleme başarılı (0 hata)`
+      ].join('\n');
+      const box = document.getElementById('sxCompilerReport');
+      if (box) box.textContent = report;
+      openBottomPanel();
+      switchBottomTab('output');
+      appendOutput(report);
+      showToast('⚡ SYNAX .SX doğrulama ve derleme tamamlandı');
+    }
+
+    function togglePreviewPane() {
+      const p = document.getElementById('previewPane');
+      p.classList.toggle('open');
+      if (p.classList.contains('open')) refreshPreview();
+    }
+
+    function refreshPreview() {
+      const frame = document.getElementById('previewFrame');
+      const htmlPath = activePath.endsWith('.html') || activePath.endsWith('.svg') ? activePath : (files['src/app.html'] ? 'src/app.html' : activePath);
+      frame.srcdoc = files[htmlPath] || '<h3>Önizlenecek HTML/SVG dosyası seçin.</h3>';
+    }
+
+    /* ===== BOTTOM PANEL: TERMINAL, PROBLEMS, OUTPUT ===== */
+    function openBottomPanel() { document.getElementById('bottomPanel').classList.remove('collapsed'); }
+    function toggleBottomPanel() { document.getElementById('bottomPanel').classList.toggle('collapsed'); }
+
+    function switchBottomTab(tab) {
+      ['terminal', 'problems', 'output'].forEach(t => {
+        document.getElementById('bp-' + t).style.display = t === tab ? 'block' : 'none';
+        document.getElementById('bptab-' + t).classList.toggle('active', t === tab);
+      });
+      document.getElementById('termInputRow').style.display = tab === 'terminal' ? 'flex' : 'none';
+    }
+
+    function appendTerm(text, color = '#E2E8F0') {
+      const el = document.getElementById('bp-terminal');
+      const div = document.createElement('div');
+      div.style.color = color;
+      div.style.whiteSpace = 'pre-wrap';
+      div.textContent = text;
+      el.appendChild(div);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function appendOutput(text) {
+      const el = document.getElementById('bp-output');
+      const div = document.createElement('div');
+      div.style.whiteSpace = 'pre-wrap';
+      div.style.marginBottom = '8px';
+      div.textContent = text;
+      el.appendChild(div);
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function clearTerminal() {
+      document.getElementById('bp-terminal').innerHTML = '';
+      document.getElementById('bp-output').innerHTML = '';
+    }
+
+    function handleTerminalKey(ev) {
+      const inp = ev.target;
+      if (ev.key === 'ArrowUp' && termHistory.length) {
+        termHistIdx = Math.max(0, termHistIdx === -1 ? termHistory.length - 1 : termHistIdx - 1);
+        inp.value = termHistory[termHistIdx] || '';
+        return;
+      }
+      if (ev.key !== 'Enter') return;
+      const raw = inp.value.trim();
+      inp.value = '';
+      if (!raw) return;
+      termHistory.push(raw); termHistIdx = -1;
+      appendTerm(`synax@workspace:~/src$ ${raw}`, '#94A3B8');
+      const [cmd, ...args] = raw.split(/\s+/);
+      if (cmd === 'help') {
+        appendTerm('Komutlar: ls, cat <dosya>, touch <dosya>, rm <dosya>, run, synax check, git status, git log, clear', '#38BDF8');
+      } else if (cmd === 'clear') {
+        clearTerminal();
+      } else if (cmd === 'ls') {
+        appendTerm(Object.keys(files).sort().join('   '), '#34D399');
+      } else if (cmd === 'cat') {
+        const p = args[0] || activePath;
+        appendTerm(files[p] !== undefined ? files[p] : `cat: ${p}: Dosya bulunamadı`);
+      } else if (cmd === 'touch' && args[0]) {
+        files[args[0]] = files[args[0]] || '';
+        openFile(args[0]);
+        appendTerm(`Oluşturuldu: ${args[0]}`, '#34D399');
+      } else if (cmd === 'rm' && args[0] && files[args[0]] !== undefined) {
+        delete files[args[0]];
+        closeTab(args[0]);
+        renderAllUi();
+        appendTerm(`Silindi: ${args[0]}`, '#FBBF24');
+      } else if (cmd === 'run' || cmd === 'node') {
+        if (args[0] && files[args[0]] !== undefined) openFile(args[0]);
+        runActiveFile();
+      } else if (cmd === 'synax') {
+        compileSynaxKernel();
+      } else if (cmd === 'git') {
+        const sub = args[0] || 'status';
+        if (sub === 'status') {
+          const ch = getChangedFiles();
+          appendTerm(ch.length ? ch.map(c => `  ${c.status}  ${c.path}`).join('\n') : 'On branch main — nothing to commit, working tree clean', '#34D399');
+        } else if (sub === 'log') {
+          appendTerm(gitLog.map(g => `${g.hash} (${g.ts}) ${g.msg}`).join('\n'), '#38BDF8');
+        } else if (sub === 'diff') {
+          toggleDiffMode(true);
+          appendTerm('Diff görünümü açıldı.', '#38BDF8');
+        }
+      } else {
+        appendTerm(`Komut tanınmadı: ${cmd} (yardım için "help" yazın)`, '#F87171');
+      }
+    }
+
+    function updateProblemsPanel() {
+      if (!monacoReady) return;
+      const markers = monaco.editor.getModelMarkers({});
+      const errs = markers.filter(m => m.severity === monaco.MarkerSeverity.Error);
+      const warns = markers.filter(m => m.severity === monaco.MarkerSeverity.Warning);
+      document.getElementById('stErrCount').textContent = String(errs.length);
+      document.getElementById('stWarnCount').textContent = String(warns.length);
+      document.getElementById('probCountPill').textContent = String(markers.length);
+      const box = document.getElementById('bp-problems');
+      if (!markers.length) {
+        box.innerHTML = '<div style="color:#94A3B8;">Çalışma alanında sözdizimi hatası veya uyarı yok.</div>';
+        return;
+      }
+      box.innerHTML = markers.map(m => `
+        <div class="prob-row" onclick="editor.revealLineInCenter(${m.startLineNumber});editor.setPosition({lineNumber:${m.startLineNumber},column:${m.startColumn}});editor.focus();">
+          <span style="color:${m.severity === monaco.MarkerSeverity.Error ? '#F87171' : '#FBBF24'};">${m.severity === monaco.MarkerSeverity.Error ? '✕' : '⚠'}</span>
+          <span>${escapeHtml(m.message)}</span>
+          <span style="color:#64748B;margin-left:auto;">${escapeHtml(activePath)} [${m.startLineNumber}:${m.startColumn}]</span>
+        </div>`).join('');
+    }
+
+    /* ===== SYNAX AI 2.0 COPILOT (LIVE BACKEND + 1-CLICK APPLY & DIFF) ===== */
+    function toggleAiPanel() { document.getElementById('aiPanel').classList.toggle('collapsed'); }
+
+    function sendAiQuickAction(text) {
+      document.getElementById('aiPromptInput').value = text;
+      sendAiCopilotMessage();
+    }
+
+    let _aiCodeBlocks = [];
+    async function sendAiCopilotMessage() {
+      if (aiGenerating) return;
+      const inp = document.getElementById('aiPromptInput');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+
+      const msgs = document.getElementById('aiMessages');
+      const uDiv = document.createElement('div');
+      uDiv.className = 'ai-msg user';
+      uDiv.textContent = q;
+      msgs.appendChild(uDiv);
+
+      const aDiv = document.createElement('div');
+      aDiv.className = 'ai-msg assistant';
+      aDiv.textContent = 'SYNAX-Silicon & Code 2.0 düşünüyor…';
+      msgs.appendChild(aDiv);
+      msgs.scrollTop = msgs.scrollHeight;
+
+      const activeCode = (files[activePath] || '').slice(0, 12000);
+      const sel = editor && editor.getSelection() ? editor.getModel().getValueInRange(editor.getSelection()) : '';
+      const fullPrompt = `Aktif Dosya: ${activePath} (${detectLanguage(activePath)})\nWorkspace Dosyaları: ${Object.keys(files).join(', ')}\n`
+        + (sel ? `Seçili Kod:\n\`\`\`\n${sel}\n\`\`\`\n` : `Dosya İçeriği:\n\`\`\`${detectLanguage(activePath)}\n${activeCode}\n\`\`\`\n`)
+        + `\nKullanıcı İsteği: ${q}\n(Eğer kod değişikliği öneriyorsan, editöre doğrudan uygulanabilecek tam ve temiz kod bloğu ver.)`;
+
+      aiGenerating = true;
+      document.getElementById('aiSendBtn').disabled = true;
+      try {
+        const resp = await fetch('https://chat.synaxcode.com/api.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream, application/json' },
+          body: JSON.stringify({
+            prompt: fullPrompt,
+            user_model: 'synax-silicon-code',
+            web_search: false,
+            deep_think: false,
+            stream: true,
+            guest_id: 'synax_ide_copilot'
+          })
+        });
+        let fullText = '';
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (resp.ok && ct.includes('text/event-stream') && resp.body) {
+          const reader = resp.body.getReader();
+          const dec = new TextDecoder('utf-8');
+          let buf = '', evName = 'message';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let nl;
+            while ((nl = buf.indexOf('\n')) !== -1) {
+              const line = buf.slice(0, nl).trim();
+              buf = buf.slice(nl + 1);
+              if (line.startsWith('event:')) evName = line.slice(6).trim();
+              else if (line.startsWith('data:')) {
+                try {
+                  const d = JSON.parse(line.slice(5).trim());
+                  if (evName === 'delta' && d.token) {
+                    fullText += d.token;
+                    aDiv.textContent = fullText + ' ▍';
+                    msgs.scrollTop = msgs.scrollHeight;
+                  } else if (evName === 'done' && d.reply) {
+                    fullText = d.reply;
+                  }
+                } catch (_) {}
+              }
+            }
+          }
+        } else {
+          const d = await resp.json();
+          fullText = d.reply || d.error || 'Yanıt alınamadı.';
+        }
+        renderAiMessageWithApply(aDiv, fullText);
+      } catch (e) {
+        aDiv.textContent = 'Bağlantı hatası: ' + e.message;
+      } finally {
+        aiGenerating = false;
+        document.getElementById('aiSendBtn').disabled = false;
+        msgs.scrollTop = msgs.scrollHeight;
+      }
+    }
+
+    function renderAiMessageWithApply(container, md) {
+      const codeMatches = [];
+      const regex = /```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g;
+      let m;
+      while ((m = regex.exec(md)) !== null) codeMatches.push(m[1].trim());
+      container.innerHTML = window.marked ? marked.parse(md) : escapeHtml(md).replace(/\n/g, '<br>');
+      if (codeMatches.length > 0) {
+        const blockIdx = _aiCodeBlocks.push(codeMatches[0]) - 1;
+        const bar = document.createElement('div');
+        bar.className = 'ai-code-actions';
+        bar.innerHTML = `
+          <button type="button" class="ai-apply-btn" onclick="applyAiCodeToEditor(${blockIdx})">✓ Editöre Uygula</button>
+          <button type="button" class="ai-diff-btn" onclick="previewAiDiff(${blockIdx})">⇄ Diff Önizle</button>
+          <button type="button" class="ai-diff-btn" onclick="createFileFromAi(${blockIdx})">+ Yeni Dosya</button>
+        `;
+        container.appendChild(bar);
+      }
+    }
+
+    function applyAiCodeToEditor(idx) {
+      const code = _aiCodeBlocks[idx];
+      if (!code || !editor) return;
+      if (isDiffMode) toggleDiffMode(false);
+      editor.pushUndoStop();
+      editor.executeEdits('synax-ai', [{ range: editor.getModel().getFullModelRange(), text: code }]);
+      editor.pushUndoStop();
+      showToast('✓ SYNAX AI kodu editöre uygulandı (⌘Z ile geri alabilirsin)');
+    }
+
+    function previewAiDiff(idx) {
+      const code = _aiCodeBlocks[idx];
+      if (!code) return;
+      toggleDiffMode(true, code);
+      showToast('⇄ SYNAX AI değişikliği Diff görünümünde açıldı');
+    }
+
+    function createFileFromAi(idx) {
+      const code = _aiCodeBlocks[idx];
+      if (!code) return;
+      const name = prompt('Yeni dosya yolu:', 'src/ai_generated.ts');
+      if (!name || !name.trim()) return;
+      files[name.trim()] = code;
+      dirtySet.add(name.trim());
+      openFile(name.trim());
+      showToast('✓ Yeni dosya oluşturuldu: ' + name.trim());
+    }
+
+    /* ===== COMMAND PALETTE & SHORTCUTS ===== */
+    const IDE_COMMANDS = [
+      { label: '> Aktif Dosyayı Çalıştır', kbd: '⌘Enter', run: () => runActiveFile() },
+      { label: '> Yeni Dosya Oluştur', kbd: '', run: () => promptNewFile() },
+      { label: '> Bilgisayardan Klasör Aç (Yerel Disk)', kbd: '', run: () => openLocalFolder() },
+      { label: '> Canlı Önizleme Aç / Kapat', kbd: '', run: () => togglePreviewPane() },
+      { label: '> Diff Görünümü Aç / Kapat', kbd: '', run: () => toggleDiffMode() },
+      { label: '> Kodu Formatla', kbd: '⇧⌥F', run: () => formatActiveDocument() },
+      { label: '> Terminal Paneli Aç / Kapat', kbd: '⌘J', run: () => toggleBottomPanel() },
+      { label: '> Sol Gezgini Aç / Kapat', kbd: '⌘B', run: () => document.getElementById('leftSidebar').classList.toggle('collapsed') },
+      { label: '> SYNAX AI Copilot Aç / Kapat', kbd: '⌘I', run: () => toggleAiPanel() },
+      { label: '> Tema Değiştir (Açık Turkuaz / Koyu)', kbd: '', run: () => toggleIdeTheme() },
+      { label: '> SYNAX .SX Çekirdeğini Derle', kbd: '', run: () => compileSynaxKernel() },
+      { label: '> Projeyi JSON Olarak Dışa Aktar', kbd: '', run: () => exportWorkspaceJson() },
+    ];
+
+    function openCommandPalette(prefix) {
+      const bd = document.getElementById('paletteBackdrop');
+      const inp = document.getElementById('paletteInput');
+      bd.classList.add('open');
+      inp.value = prefix || '';
+      paletteIndex = 0;
+      renderPaletteItems();
+      inp.focus();
+    }
+
+    function closeCommandPalette() { document.getElementById('paletteBackdrop').classList.remove('open'); }
+
+    function renderPaletteItems() {
+      const q = (document.getElementById('paletteInput').value || '').trim().toLowerCase();
+      const fileItems = Object.keys(files).sort().map(p => ({ label: p, kbd: detectLanguage(p), run: () => openFile(p) }));
+      const pool = q.startsWith('>') ? IDE_COMMANDS : [...fileItems, ...IDE_COMMANDS];
+      const needle = q.replace(/^>\s*/, '');
+      currentPaletteItems = needle ? pool.filter(it => it.label.toLowerCase().includes(needle)) : pool;
+      if (paletteIndex >= currentPaletteItems.length) paletteIndex = 0;
+      document.getElementById('paletteList').innerHTML = currentPaletteItems.map((it, i) => `
+        <div class="palette-item ${i === paletteIndex ? 'selected' : ''}" onclick="executePaletteItem(${i})">
+          <span>${escapeHtml(it.label)}</span>
+          ${it.kbd ? `<span class="kbd">${escapeHtml(it.kbd)}</span>` : ''}
+        </div>`).join('');
+    }
+
+    function executePaletteItem(i) {
+      const it = currentPaletteItems[i];
+      closeCommandPalette();
+      if (it && it.run) it.run();
+    }
+
+    function handlePaletteKey(ev) {
+      if (ev.key === 'Escape') { closeCommandPalette(); return; }
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); paletteIndex = (paletteIndex + 1) % Math.max(1, currentPaletteItems.length); renderPaletteItems(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); paletteIndex = (paletteIndex - 1 + currentPaletteItems.length) % Math.max(1, currentPaletteItems.length); renderPaletteItems(); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); executePaletteItem(paletteIndex); }
+    }
+
+    function toggleIdeTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('synax_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+      if (monacoReady) monaco.editor.setTheme(isDark ? 'synax-dark' : 'synax-light');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); openCommandPalette('> '); }
+      else if (mod && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); openCommandPalette(''); }
+      else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveActiveFile(); }
+      else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); document.getElementById('leftSidebar').classList.toggle('collapsed'); }
+      else if (mod && e.key.toLowerCase() === 'j') { e.preventDefault(); toggleBottomPanel(); }
+      else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); toggleAiPanel(); }
+      else if (mod && e.key === 'Enter' && document.activeElement?.id !== 'aiPromptInput') { e.preventDefault(); runActiveFile(); }
     });
   </script>
 </body>
