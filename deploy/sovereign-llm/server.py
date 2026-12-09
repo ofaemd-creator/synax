@@ -11,6 +11,7 @@ monitoring.
 from __future__ import annotations
 
 import ast
+import hashlib
 import hmac
 import json
 import operator
@@ -531,22 +532,89 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
                 _record_latency((time.time() - t0) * 1000.0)
                 return
 
+            ckey = _cache_key_for(normalized)
+            cached = _cache_get(ckey)
+            if cached is not None:
+                with _stats_lock:
+                    _stats["requests_ok"] += 1
+                _record_latency((time.time() - t0) * 1000.0)
+                self._send_json(200, cached, req_id=req_id, extra_headers={"X-Synax-Cache": "HIT"})
+                return
+
             code, result = forward_to_backend(normalized)
+            if code == 200 and ckey:
+                _cache_put(ckey, result)
             with _stats_lock:
                 if code == 200:
                     _stats["requests_ok"] += 1
                 else:
                     _stats["requests_err"] += 1
             _record_latency((time.time() - t0) * 1000.0)
-            self._send_json(code, result, req_id=req_id)
+            self._send_json(code, result, req_id=req_id, extra_headers={"X-Synax-Cache": "MISS"})
         finally:
             with _stats_lock:
                 _stats["active_inflight"] = max(0, _stats["active_inflight"] - 1)
 
 
+_cache_lock = threading.Lock()
+_response_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+CACHE_TTL_SEC = 900.0
+CACHE_MAX_ITEMS = 256
+
+
+def _cache_key_for(normalized: Dict[str, Any]) -> str:
+    if normalized.get("stream"):
+        return ""
+    msgs = normalized.get("messages") or []
+    # Never cache multimodal vision payloads
+    for m in msgs:
+        if isinstance(m.get("content"), list):
+            return ""
+    raw = json.dumps({"m": normalized.get("model"), "msgs": msgs, "t": round(float(normalized.get("temperature", 0.4)), 2)}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _cache_get(key: str) -> Optional[Dict[str, Any]]:
+    if not key:
+        return None
+    now = time.time()
+    with _cache_lock:
+        entry = _response_cache.get(key)
+        if not entry:
+            return None
+        ts, val = entry
+        if now - ts > CACHE_TTL_SEC:
+            _response_cache.pop(key, None)
+            return None
+        return val
+
+
+def _cache_put(key: str, val: Dict[str, Any]) -> None:
+    if not key:
+        return
+    with _cache_lock:
+        if len(_response_cache) >= CACHE_MAX_ITEMS:
+            oldest_k = min(_response_cache, key=lambda k: _response_cache[k][0])
+            _response_cache.pop(oldest_k, None)
+        _response_cache[key] = (time.time(), val)
+
+
+def _warmup_model_async() -> None:
+    """Keep synax-core permanently warm in RAM immediately on gateway boot."""
+    def _run() -> None:
+        time.sleep(1.0)
+        try:
+            payload = {"model": DEFAULT_MODEL, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 1, "stream": False}
+            forward_to_backend(payload)
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def main() -> None:
     if not API_KEY:
         raise SystemExit("ERROR: Set SYNAX_LLM_API_KEY before starting the Sovereign Gateway.")
+    _warmup_model_async()
     srv = ThreadingHTTPServer((HOST, PORT), SynaxGatewayHandler)
     print(f"SYNAX Sovereign LLM Gateway listening on http://{HOST}:{PORT} (engine={ENGINE}, model={DEFAULT_MODEL})")
     srv.serve_forever()
