@@ -3212,7 +3212,12 @@
     const SLASH_COMMANDS = [
       { cmd: '/prisma', cat: 'akademik', icon: '🩺', desc: 'PRISMA 2020 + EQUATOR sistematik derleme & PICO protokolü' },
       { cmd: '/q1', cat: 'akademik', icon: '📝', desc: 'Q1 SCIE dergi standardında (IMRaD) makale taslağı' },
+      { cmd: '/resim', cat: 'üretim', icon: '🖼️', desc: 'SYNAX 2.0 görsel üretimi (PNG + SVG indir)' },
       { cmd: '/gorsel', cat: 'üretim', icon: '🎨', desc: 'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üret' },
+      { cmd: '/video', cat: 'üretim', icon: '🎬', desc: 'SYNAX 2.0 Video & Reels Stüdyosu (indirilebilir .webm)' },
+      { cmd: '/sunum', cat: 'üretim', icon: '📊', desc: '8 slaytlık kongre/iş sunumu (Tam Ekran + PDF/HTML)' },
+      { cmd: '/ses', cat: 'üretim', icon: '🎙️', desc: 'Sesli anlatım & podcast oynatıcı (3D Avatar senkronlu)' },
+      { cmd: '/analiz', cat: 'akademik', icon: '📈', desc: 'CSV/veri istatistik ve grafik analizi' },
       { cmd: '/kalibre', cat: 'sistem', icon: '🎯', desc: 'Kurucu: Çekirdek öz-kalibrasyon hafızasına kural ekle (Konu | Kural)' },
       { cmd: '/meta', cat: 'akademik', icon: '📊', desc: 'DerSimonian-Laird + HKSJ meta-analiz & heterojenlik' },
       { cmd: '/humanize', cat: 'akademik', icon: '✍️', desc: 'De-AI Akademik Humanizer (AMA 11th Ed., sıfır klişe)' },
@@ -3628,6 +3633,79 @@
           const langStr = typeof codeObj === 'object' ? (codeObj.lang || '') : String(langArg || '');
           const cleanLang = (langStr || 'code').toUpperCase();
           const enc = encodeURIComponent(codeStr.trim());
+          if (cleanLang === 'SYNAX-VIDEO') {
+            const vidId = 'sxvid_' + Math.random().toString(36).slice(2, 9);
+            window._sxStudioData = window._sxStudioData || {};
+            try { window._sxStudioData[vidId] = JSON.parse(codeStr.trim()); } catch (_) { window._sxStudioData[vidId] = { title: 'SYNAX 2.0 Video', accent: '#087F83', scenes: [{ headline: 'SYNAX 2.0', body: codeStr.trim().slice(0, 140), metric: '30 FPS', duration: 4, narration: '' }] }; }
+            const vTitle = escapeHtml(window._sxStudioData[vidId].title || 'SYNAX 2.0 Video');
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">🎬 SYNAX 2.0 VİDEO &amp; REELS STÜDYOSU — ${vTitle}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="sxPlayVideo('${vidId}', '16:9', false)" class="px-2.5 py-1 rounded-md bg-[var(--accent)] text-white font-semibold">▶ 16:9 Oynat</button>
+                    <button type="button" onclick="sxPlayVideo('${vidId}', '9:16', false)" class="px-2 py-1 rounded-md border border-[var(--line)] hover:border-[var(--accent)]">📱 9:16 Reels</button>
+                    <button type="button" onclick="sxPlayVideo('${vidId}', '16:9', true)" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold">⬇ .WebM İndir</button>
+                  </div>
+                </div>
+                <div class="p-3 bg-[#07131C] flex flex-col items-center gap-2">
+                  <canvas id="${vidId}_canvas" width="960" height="540" class="w-full max-w-[680px] rounded-xl border border-white/10 bg-[#071921]"></canvas>
+                  <div id="${vidId}_status" class="text-[11px] font-mono text-cyan-200/80">Oynat veya .WebM İndir butonuna tıklayın (5 sahne · 30 FPS · Türkçe seslendirme).</div>
+                </div>
+              </div>
+            `;
+          }
+          if (cleanLang === 'SYNAX-SLIDES') {
+            const slId = 'sxsld_' + Math.random().toString(36).slice(2, 9);
+            window._sxStudioData = window._sxStudioData || {};
+            let deck = { title: 'SYNAX 2.0 Sunum', subtitle: '', slides: [] };
+            try { deck = JSON.parse(codeStr.trim()); } catch (_) {}
+            window._sxStudioData[slId] = { deck, idx: 0 };
+            const first = (deck.slides && deck.slides[0]) || { title: deck.title, bullets: ['İçerik hazır'], takeaway: '' };
+            const total = (deck.slides || []).length || 1;
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">📊 SYNAX 2.0 SUNUM STÜDYOSU — ${escapeHtml(deck.title || 'Sunum')}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="sxSlideNav('${slId}', -1)" class="px-2 py-1 rounded border border-[var(--line)]">←</button>
+                    <span id="${slId}_counter" class="px-1.5 font-bold">1 / ${total}</span>
+                    <button type="button" onclick="sxSlideNav('${slId}', 1)" class="px-2 py-1 rounded border border-[var(--line)]">→</button>
+                    <button type="button" onclick="sxSlideExportHtml('${slId}', false)" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">⬇ HTML İndir</button>
+                    <button type="button" onclick="sxSlideExportHtml('${slId}', true)" class="px-2 py-1 rounded border border-[var(--line)]">🖨 PDF / Tam Ekran</button>
+                  </div>
+                </div>
+                <div id="${slId}_stage" class="p-6 min-h-[240px] bg-gradient-to-br from-[#071921] to-[#0E3742] text-slate-100 flex flex-col justify-between">
+                  <div>
+                    <div class="text-[10px] font-mono tracking-widest uppercase text-teal-300 mb-2">${escapeHtml(deck.subtitle || 'SYNAX 2.0 DECK')}</div>
+                    <h3 class="text-xl font-bold text-white mb-3">${escapeHtml(first.title || '')}</h3>
+                    <ul class="space-y-1.5 text-sm text-slate-200 list-disc pl-5">${(first.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+                  </div>
+                  ${first.takeaway ? `<div class="mt-4 pt-2.5 border-t border-white/15 text-xs text-teal-200 font-medium">💡 ${escapeHtml(first.takeaway)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }
+          if (cleanLang === 'SYNAX-AUDIO') {
+            const auId = 'sxaud_' + Math.random().toString(36).slice(2, 9);
+            window._sxStudioData = window._sxStudioData || {};
+            let aud = { title: 'SYNAX 2.0 Sesli Anlatım', lang: 'tr-TR', script: codeStr.trim() };
+            try { aud = JSON.parse(codeStr.trim()); } catch (_) {}
+            window._sxStudioData[auId] = aud;
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">🎙️ ${escapeHtml(aud.title || 'SYNAX Sesli Anlatım')}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="sxPlayAudioCard('${auId}', 1.0)" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">▶ Dinle</button>
+                    <button type="button" onclick="sxPlayAudioCard('${auId}', 1.25)" class="px-2 py-1 rounded border border-[var(--line)]">1.25x</button>
+                    <button type="button" onclick="sxStopAudioCard()" class="px-2 py-1 rounded border border-[var(--line)]">⏹ Durdur</button>
+                  </div>
+                </div>
+                <div class="p-3.5 text-xs leading-relaxed sx-ink whitespace-pre-wrap">${escapeHtml(aud.script || '')}</div>
+              </div>
+            `;
+          }
           if (cleanLang === 'MERMAID') {
             return `
               <div class="my-3.5 rounded-xl overflow-hidden sx-code-box shadow-sm">
@@ -3666,6 +3744,20 @@
               <pre class="p-3.5 overflow-x-auto"><code class="hljs">${highlighted}</code></pre>
             </div>
           `;
+        };
+        renderer.image = (hrefObj, titleArg, textArg) => {
+          const href = typeof hrefObj === 'object' ? (hrefObj.href || '') : String(hrefObj || '');
+          const alt = typeof hrefObj === 'object' ? (hrefObj.text || '') : String(textArg || '');
+          const isDataImg = href.startsWith('data:image/');
+          const dlBar = isDataImg ? `
+            <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
+              <span class="truncate sx-muted">${escapeHtml(alt || 'SYNAX 2.0 Görsel')}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${escapeHtml((alt || 'synax_gorsel').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32))}')" class="px-2 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
+                <a href="${href}" download="synax_gorsel.${href.includes('svg') ? 'svg' : 'png'}" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)]">⬇ Orijinal</a>
+              </div>
+            </div>` : '';
+          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm"><img src="${href}" alt="${escapeHtml(alt)}" class="w-full h-auto block" />${dlBar}</div>`;
         };
         marked.setOptions({ gfm: true, breaks: true, renderer });
         let html = marked.parse(raw);
@@ -4375,6 +4467,219 @@
       rec.start();
     }
     document.addEventListener('DOMContentLoaded', syncVoiceSpeakUi);
+
+    /* ===== SYNAX 2.0 CREATIVE STUDIOS: PNG RASTERIZER, VIDEO (.WEBM), SLIDES (HTML/PDF), AUDIO ===== */
+    function sxDownloadImageAsPng(dataUrl, baseName) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth || 1920;
+        c.height = img.naturalHeight || 1080;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const a = document.createElement('a');
+        a.href = c.toDataURL('image/png');
+        a.download = (baseName || 'synax_20_visual') + '.png';
+        a.click();
+        showToast('✓ Yüksek çözünürlüklü PNG indirildi');
+      };
+      img.src = dataUrl;
+    }
+
+    function sxSlideNav(slId, delta) {
+      const st = window._sxStudioData && window._sxStudioData[slId];
+      if (!st || !st.deck || !st.deck.slides || !st.deck.slides.length) return;
+      const total = st.deck.slides.length;
+      st.idx = (st.idx + delta + total) % total;
+      const s = st.deck.slides[st.idx];
+      const cnt = document.getElementById(slId + '_counter');
+      const stage = document.getElementById(slId + '_stage');
+      if (cnt) cnt.textContent = `${st.idx + 1} / ${total}`;
+      if (stage) {
+        stage.innerHTML = `
+          <div>
+            <div class="text-[10px] font-mono tracking-widest uppercase text-teal-300 mb-2">${escapeHtml(st.deck.subtitle || 'SYNAX 2.0 DECK')} · SLAYT ${st.idx + 1}</div>
+            <h3 class="text-xl font-bold text-white mb-3">${escapeHtml(s.title || '')}</h3>
+            <ul class="space-y-1.5 text-sm text-slate-200 list-disc pl-5">${(s.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+          </div>
+          ${s.takeaway ? `<div class="mt-4 pt-2.5 border-t border-white/15 text-xs text-teal-200 font-medium">💡 ${escapeHtml(s.takeaway)}</div>` : ''}`;
+      }
+    }
+
+    function sxSlideExportHtml(slId, printMode) {
+      const st = window._sxStudioData && window._sxStudioData[slId];
+      if (!st || !st.deck) return;
+      const d = st.deck;
+      const slidesHtml = (d.slides || []).map((s, i) => `
+        <section class="slide">
+          <div class="meta">${escapeHtml(d.subtitle || 'SYNAX 2.0')} · ${i + 1}/${d.slides.length}</div>
+          <h2>${escapeHtml(s.title || '')}</h2>
+          <ul>${(s.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+          ${s.takeaway ? `<div class="takeaway">💡 ${escapeHtml(s.takeaway)}</div>` : ''}
+        </section>`).join('');
+      const doc = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>${escapeHtml(d.title || 'SYNAX Sunum')}</title>
+        <style>body{margin:0;font-family:system-ui,sans-serif;background:#071921;color:#f1fafa}.slide{min-height:92vh;padding:56px 72px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid rgba(255,255,255,.12);page-break-after:always}.meta{color:#5eead4;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:16px}h2{font-size:40px;margin:0 0 24px}ul{font-size:24px;line-height:1.6;padding-left:28px}.takeaway{margin-top:32px;padding:16px 20px;background:rgba(46,230,214,.12);border-left:4px solid #2ee6d6;font-size:20px;border-radius:8px}@media print{.slide{min-height:100vh}}</style>
+        </head><body>${slidesHtml}${printMode ? '<script>window.onload=()=>window.print();<\/script>' : ''}</body></html>`;
+      if (printMode) {
+        const w = window.open('', '_blank');
+        if (w) { w.document.write(doc); w.document.close(); }
+      } else {
+        const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'synax_sunum.html';
+        a.click();
+        showToast('✓ Sunum synax_sunum.html olarak indirildi');
+      }
+    }
+
+    function sxPlayAudioCard(auId, rate) {
+      const aud = window._sxStudioData && window._sxStudioData[auId];
+      if (!aud || !aud.script || !window.speechSynthesis) { showToast('Ses sentezi desteklenmiyor.'); return; }
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(aud.script);
+      utt.lang = aud.lang || 'tr-TR';
+      utt.rate = rate || 1.0;
+      utt.onstart = () => setSynaxAvatarState('speaking', 'Sesli anlatım oynatılıyor…');
+      utt.onend = () => { if (!isGenerating) setSynaxAvatarState('idle', 'Hazır'); };
+      window.speechSynthesis.speak(utt);
+    }
+    function sxStopAudioCard() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
+    }
+
+    function sxPlayVideo(vidId, aspect, recordWebm) {
+      const data = window._sxStudioData && window._sxStudioData[vidId];
+      const canvas = document.getElementById(vidId + '_canvas');
+      const statusEl = document.getElementById(vidId + '_status');
+      if (!data || !canvas) return;
+      const scenes = (data.scenes && data.scenes.length) ? data.scenes : [{ headline: data.title || 'SYNAX 2.0', body: '', metric: '', duration: 4 }];
+      canvas.width = aspect === '9:16' ? 540 : 960;
+      canvas.height = aspect === '9:16' ? 960 : 540;
+      const ctx = canvas.getContext('2d');
+      const accent = data.accent || '#2EE6D6';
+
+      let recorder = null;
+      const chunks = [];
+      if (recordWebm && typeof MediaRecorder !== 'undefined' && canvas.captureStream) {
+        try {
+          recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: 'video/webm;codecs=vp9' });
+        } catch (_) {
+          try { recorder = new MediaRecorder(canvas.captureStream(30)); } catch (__) {}
+        }
+        if (recorder) {
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: 'video/webm' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'synax_20_video.webm';
+            a.click();
+            if (statusEl) statusEl.textContent = '✓ Video synax_20_video.webm olarak indirildi!';
+            showToast('🎬 Video indirildi: synax_20_video.webm');
+          };
+          recorder.start();
+        }
+      }
+
+      const totalMs = scenes.reduce((acc, s) => acc + Math.max(2500, (s.duration || 4) * 1000), 0);
+      const tStart = performance.now();
+      let lastSpokenIdx = -1;
+
+      function wrapLines(text, maxW) {
+        const words = String(text || '').split(/\s+/);
+        const lines = [];
+        let cur = '';
+        words.forEach(w => {
+          const test = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+          else cur = test;
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function frame(now) {
+        const elapsed = now - tStart;
+        const pct = Math.min(1, elapsed / totalMs);
+        let acc = 0, sIdx = 0;
+        for (let i = 0; i < scenes.length; i++) {
+          const dur = Math.max(2500, (scenes[i].duration || 4) * 1000);
+          if (elapsed <= acc + dur || i === scenes.length - 1) { sIdx = i; break; }
+          acc += dur;
+        }
+        const sc = scenes[sIdx];
+        if (!recordWebm && sIdx !== lastSpokenIdx && sc.narration && window.speechSynthesis) {
+          lastSpokenIdx = sIdx;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(sc.narration);
+          u.lang = 'tr-TR'; u.rate = 1.05;
+          window.speechSynthesis.speak(u);
+        }
+
+        const W = canvas.width, H = canvas.height;
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#071921');
+        grad.addColorStop(1, '#0F3C46');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Animated pulse orb & waveform
+        const pulse = 1 + Math.sin(elapsed * 0.004) * 0.08;
+        ctx.fillStyle = 'rgba(46, 230, 214, 0.11)';
+        ctx.beginPath(); ctx.arc(W * 0.82, H * 0.22, 130 * pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(46, 230, 214, 0.25)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x < W; x += 12) {
+          const y = H * 0.84 + Math.sin(x * 0.025 + elapsed * 0.006) * 14;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Badge
+        const pad = W * 0.07;
+        ctx.fillStyle = 'rgba(46,230,214,0.18)';
+        ctx.fillRect(pad, pad, 178, 30);
+        ctx.fillStyle = '#6BF2E7';
+        ctx.font = '700 13px system-ui, sans-serif';
+        ctx.fillText(`SYNAX 2.0 · SAHNE ${sIdx + 1}/${scenes.length}`, pad + 12, pad + 20);
+
+        // Headline
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `800 ${aspect === '9:16' ? 34 : 40}px system-ui, sans-serif`;
+        const hLines = wrapLines(sc.headline || '', W - pad * 2);
+        hLines.slice(0, 3).forEach((ln, idx) => ctx.fillText(ln, pad, H * 0.32 + idx * 48));
+
+        // Body
+        ctx.fillStyle = '#CBEAE8';
+        ctx.font = `400 ${aspect === '9:16' ? 22 : 23}px system-ui, sans-serif`;
+        const bLines = wrapLines(sc.body || '', W - pad * 2);
+        bLines.slice(0, 4).forEach((ln, idx) => ctx.fillText(ln, pad, H * 0.54 + idx * 32));
+
+        // Metric pill
+        if (sc.metric) {
+          ctx.fillStyle = accent;
+          ctx.font = '700 22px monospace';
+          ctx.fillText('◆ ' + sc.metric, pad, H * 0.76);
+        }
+
+        // Progress bar
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(pad, H - 24, W - pad * 2, 5);
+        ctx.fillStyle = '#2EE6D6';
+        ctx.fillRect(pad, H - 24, (W - pad * 2) * pct, 5);
+
+        if (statusEl) statusEl.textContent = `${recordWebm ? '⏺ Kaydediliyor' : '▶ Oynatılıyor'}: Sahne ${sIdx + 1}/${scenes.length} (${Math.round(pct * 100)}%)`;
+        if (elapsed < totalMs) {
+          requestAnimationFrame(frame);
+        } else {
+          if (recorder && recorder.state === 'recording') recorder.stop();
+          else if (statusEl) statusEl.textContent = '✓ Video oynatımı tamamlandı.';
+        }
+      }
+      requestAnimationFrame(frame);
+    }
 
     async function pollVisitorHeartbeat() {
       try {

@@ -54,6 +54,36 @@ function synax_skill_catalog(): array {
             'SYNAX Core 2.0 öz-kalibrasyon kuralını kaydet.',
             'sistem'
         ],
+        'resim' => [
+            'SYNAX 2.0 fotogerçekçi / sanatsal görsel üretimi (PNG + SVG indirme)',
+            'synax-omni-ultra', false, 'all',
+            'SYNAX 2.0 görsel motoru ile yüksek kaliteli görsel oluştur.',
+            'üretim'
+        ],
+        'video' => [
+            'SYNAX 2.0 Video & Reels Stüdyosu (indirilebilir .webm video + seslendirme)',
+            'synax-omni-ultra', false, 'all',
+            'Konuyu 5 sahneli dinamik video/reels senaryosuna dönüştür ve ```synax-video``` JSON bloğu üret.',
+            'üretim'
+        ],
+        'sunum' => [
+            'SYNAX 2.0 Kongre & İş Sunumu Stüdyosu (Tam ekran + PDF/HTML indirme)',
+            'synax-omni-ultra', false, 'all',
+            'Konuyu 8 slaytlık profesyonel sunum destesine dönüştür ve ```synax-slides``` JSON bloğu üret.',
+            'üretim'
+        ],
+        'ses' => [
+            'SYNAX 2.0 Sesli Anlatım & Podcast Stüdyosu (Türkçe/İngilizce ses oynatıcı)',
+            'synax-omni-ultra', false, 'all',
+            'Konuyu akıcı, doğal, konuşma dilinde sesli anlatım/podcast metnine dönüştür ve ```synax-audio``` JSON bloğu üret.',
+            'üretim'
+        ],
+        'analiz' => [
+            'SYNAX 2.0 Canlı Veri & Biyoistatistik Grafik Stüdyosu (CSV -> İstatistik + PNG)',
+            'synax-biostat-lyapunov', false, 'academic',
+            'Veri seti veya klinik sayılar için tanımlayıcı istatistik, karşılaştırma testi ve grafik üret.',
+            'akademik'
+        ],
         'meta' => [
             'Veriye dayalı meta-analiz ve biyoistatistik desteği',
             'synax-biostat-lyapunov', true, 'academic',

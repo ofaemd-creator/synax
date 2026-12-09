@@ -2906,18 +2906,42 @@ if (!empty($client_messages)) {
 // SYNAX 2.0 NATIVE VISUAL ENGINE: /gorsel OR Natural-Language Image Generation ("resim üret", "görsel oluştur", "diyagram çiz", "generate image")
 $raw_prompt_trim = trim($prompt);
 $raw_img_check = trim((string)($data['image_data_url'] ?? ''));
-$is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel'], true) || (bool)preg_match('/^\/(gorsel|görsel)\b/iu', $raw_prompt_trim);
+$is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel', 'resim'], true) || (bool)preg_match('/^\/(gorsel|görsel|resim)\b/iu', $raw_prompt_trim);
 $is_natural_img_gen = ($raw_img_check === '') && empty($attached_context) && (bool)preg_match(
     '/(görsel\w*\s*(üret|oluştur|çiz|tasarla|yap)|resim\w*\s*(üret|oluştur|çiz|tasarla|yap)|resmi\w*\s*(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s*(üret|oluştur|yap)|illüstrasyon\w*\s*(üret|oluştur|çiz)|diyagram\w*\s*(çiz|üret|oluştur)|şema\w*\s*(çiz|üret|oluştur)|generate\s+(an?\s+)?(image|picture|illustration|diagram)|create\s+(an?\s+)?(image|picture|illustration|diagram)|draw\s+(me\s+)?(an?\s+)?(image|picture|illustration|diagram))/iu',
     $raw_prompt_trim
 );
 if ($is_gorsel_cmd || $is_natural_img_gen) {
-    $img_topic = trim((string)preg_replace('/^\/(gorsel|görsel)\b\s*/iu', '', $raw_prompt_trim));
+    $img_topic = trim((string)preg_replace('/^\/(gorsel|görsel|resim)\b\s*/iu', '', $raw_prompt_trim));
     if ($img_topic === '') $img_topic = 'SYNAX Core 2.0 Mimari';
     $svg_out = '';
+    $png_b64_out = '';
+    $visual_engine_label = 'SYNAX-Core 2.0 Visual';
+
+    // 0. Photorealistic GPU Diffusion (SYNAX Core 3.0 VPS) OR HuggingFace Flux.1-schnell if configured in Vault
+    $hf_key = trim((string)($providers_vault['hf_api_key'] ?? (getenv('SYNAX_HF_API_KEY') ?: '')));
+    if ($hf_key !== '' && ($cmd_name === 'resim' || preg_match('/(fotoğraf|fotogerçekçi|gerçekçi|portre|sinematik|photo|realistic)/iu', $img_topic))) {
+        $ch_hf = curl_init('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
+        curl_setopt_array($ch_hf, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['inputs' => $img_topic], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $hf_key, 'Accept: image/png'],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 28,
+        ]);
+        $hf_raw = curl_exec($ch_hf);
+        $hf_code = curl_getinfo($ch_hf, CURLINFO_HTTP_CODE);
+        $hf_ct = strtolower((string)curl_getinfo($ch_hf, CURLINFO_CONTENT_TYPE));
+        curl_close($ch_hf);
+        if ($hf_code === 200 && is_string($hf_raw) && strlen($hf_raw) > 2000 && strpos($hf_ct, 'image/') !== false) {
+            $png_b64_out = base64_encode($hf_raw);
+            $visual_engine_label = 'SYNAX 2.0 Photorealistic Flux';
+        }
+    }
 
     // 1. Primary: AI-crafted custom detailed vector SVG illustration matching the exact user scene/diagram
-    if ($active_key) {
+    if ($png_b64_out === '' && $active_key) {
         $svg_sys = "Sen uzman bir vektörel grafik ve illüstrasyon tasarımcısısın. Kullanıcının istediği sahneyi, nesneyi veya diyagramı doğrudan zengin, estetik, katmanlı bir SVG olarak çiz.\n"
             . "KURALLAR:\n"
             . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; öncesinde veya sonrasında hiçbir açıklama veya markdown ``` ekleme.\n"
@@ -2961,8 +2985,8 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
-    // 2. Fallback: Zero-API VPS Sovereign SVG Engine
-    if ($svg_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+    // 2. Fallback: Zero-API VPS Sovereign Engine (GPU Diffusion PNG if available, else SVG)
+    if ($png_b64_out === '' && $svg_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
         $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
         $ch_g = curl_init($gen_url);
         curl_setopt_array($ch_g, [
@@ -2971,28 +2995,58 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT => 12,
+            CURLOPT_TIMEOUT => 20,
         ]);
         $g_raw = curl_exec($ch_g);
         curl_close($ch_g);
         $g_json = json_decode((string)$g_raw, true);
-        if (!empty($g_json['svg'])) $svg_out = (string)$g_json['svg'];
+        if (!empty($g_json['b64_png'])) {
+            $png_b64_out = (string)$g_json['b64_png'];
+            $visual_engine_label = 'SYNAX Core 3.0 GPU Visual';
+        } elseif (!empty($g_json['svg'])) {
+            $svg_out = (string)$g_json['svg'];
+        }
     }
-    if ($svg_out === '') {
-        $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
-        $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 2.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">SYNAX 2.0 Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
+    if ($png_b64_out !== '') {
+        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:image/png;base64,{$png_b64_out})\n\n*Yüksek çözünürlüklü PNG görsel hazır. Sağ üstteki indirme düğmesiyle kaydedebilirsin.*";
+    } else {
+        if ($svg_out === '') {
+            $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
+            $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 2.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">SYNAX 2.0 Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
+        }
+        $svg_b64 = base64_encode($svg_out);
+        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:image/svg+xml;base64,{$svg_b64})\n\n*İstersen PNG veya SVG olarak indirebilir, renk/stil değişikliği isteyebilirsin.*";
     }
-    $svg_b64 = base64_encode($svg_out);
-    $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:image/svg+xml;base64,{$svg_b64})\n\n*İstersen renk, stil veya detay değişikliği isteyebilir ya da farklı bir konu için doğrudan **\"... görseli üret\"** yazabilirsin.*";
     echo json_encode([
         'reply' => $vis_reply,
-        'model_label' => 'SYNAX-Core 2.0 Visual',
+        'model_label' => $visual_engine_label,
         'sources' => [],
         'thinking_steps' => ['SYNAX 2.0 görsel sentez motoru çalıştırıldı.'],
-        'follow_ups' => ['Daha detaylı ve farklı renk paletiyle yeniden çiz', '/gorsel Klinik acil karar akış diyagramı'],
+        'follow_ups' => ['/video ' . mb_substr($img_topic, 0, 40, 'UTF-8'), '/sunum ' . mb_substr($img_topic, 0, 40, 'UTF-8')],
         'quota' => $quota_info,
     ], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+// SYNAX 2.0 CREATIVE STUDIO COMMANDS: /video (WebM Reels/Video Storyboard), /sunum (8-Slide Deck), /ses (Audio Podcast)
+$is_video_cmd = ($cmd_name === 'video') || (bool)preg_match('/^\/video\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(video\s*(üret|oluştur|hazırla|yap)|reels\s*(üret|oluştur|hazırla))\b/iu', $raw_prompt_trim);
+$is_sunum_cmd = ($cmd_name === 'sunum') || (bool)preg_match('/^\/sunum\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(sunum\s*(üret|oluştur|hazırla)|slayt\s*(üret|oluştur|hazırla))\b/iu', $raw_prompt_trim);
+$is_ses_cmd = ($cmd_name === 'ses') || (bool)preg_match('/^\/ses\b/iu', $raw_prompt_trim);
+
+if ($is_video_cmd) {
+    $system_prompt .= "\n\nSYNAX 2.0 VİDEO & REELS STÜDYOSU PROTOKOLÜ:\n"
+        . "Kullanıcının konusunu 5 sahneli etkileyici bir video/reels projesine dönüştür. Yanıtının EN BAŞINA mutlaka geçerli bir JSON içeren şu kod bloğunu koy:\n"
+        . "```synax-video\n{\"title\":\"Video Başlığı\",\"accent\":\"#087F83\",\"scenes\":[{\"headline\":\"Sahne Başlığı\",\"body\":\"Kısa, vurucu 1-2 cümle\",\"metric\":\"Anahtar İstatistik veya Vurgu\",\"duration\":4,\"narration\":\"Türkçe seslendirme metni\"}]}\n```\n"
+        . "Tam 5 sahne yaz. JSON geçerli olsun, ardından 2 cümlelik kısa bir özet ekle.";
+} elseif ($is_sunum_cmd) {
+    $system_prompt .= "\n\nSYNAX 2.0 SUNUM STÜDYOSU PROTOKOLÜ:\n"
+        . "Kullanıcının konusunu 8 slaytlık kongre/yönetici kalitesinde sunuma dönüştür. Yanıtının EN BAŞINA mutlaka geçerli JSON içeren şu kod bloğunu koy:\n"
+        . "```synax-slides\n{\"title\":\"Sunum Başlığı\",\"subtitle\":\"Alt Başlık · SYNAX 2.0\",\"slides\":[{\"title\":\"Slayt Başlığı\",\"bullets\":[\"Madde 1\",\"Madde 2\",\"Madde 3\"],\"takeaway\":\"Ana Mesaj\"}]}\n```\n"
+        . "Tam 8 slayt üret. JSON geçerli olsun.";
+} elseif ($is_ses_cmd) {
+    $system_prompt .= "\n\nSYNAX 2.0 SESLİ ANLATIM & PODCAST PROTOKOLÜ:\n"
+        . "Kullanıcının konusunu akıcı, doğal, dinlemesi keyifli bir sesli anlatım/podcast metnine dönüştür ve yanıtının EN BAŞINA şu JSON bloğunu koy:\n"
+        . "```synax-audio\n{\"title\":\"Sesli Anlatım Başlığı\",\"lang\":\"tr-TR\",\"script\":\"Doğal konuşma dilinde tam seslendirme metni...\"}\n```\n";
 }
 
 $is_kalibre_cmd = ($cmd_name === 'kalibre') || (bool)preg_match('/^\/kalibre\b/iu', $raw_prompt_trim);
