@@ -1,0 +1,67 @@
+[
+  {
+    "id": "synax-whatsapp-instagram-repos",
+    "date": "9 Aralık 2026",
+    "category": "Otomasyon",
+    "tag": "Yeni Açık Kaynak",
+    "title": "SYNAX WhatsApp Bot Oluşturucu & Instagram Otomasyon Stüdyosu Yayında",
+    "summary": "Resmi Meta WhatsApp Cloud API ve Meta Instagram Graph API tabanlı, sıfır bağımlılıklı iki yeni açık kaynak otomasyon reposu GitHub'da yayınlandı.",
+    "body": "Geliştiricilerin ve kurumların dakikalar içinde kendi yapay zeka destekli mesajlaşma ve sosyal medya otomasyonlarını kurabilmesi için iki yeni açık kaynak projeyi yayınladık.\n\n• synax-whatsapp-bot: Tek komutla bot yapılandırması üreten CLI (create_bot.py), HMAC-SHA256 imza doğrulamalı webhook sunucusu, hız sınırı ve SYNAX 2.0 AI otomatik yanıt desteği.\n• synax-instagram-automation: Resmi Meta Instagram Graph API ile Photo Post, Carousel ve Reels yayınlama, SYNAX 2.0 AI açıklama/hashtag üretici, zamanlanmış içerik kuyruğu ve erişim/etkileşim raporlama.",
+    "demo_url": "https://github.com/ofaemd-creator/synax-whatsapp-bot",
+    "demo_label": "WhatsApp Bot Reposunu Gör",
+    "repo_url": "https://github.com/ofaemd-creator/synax-instagram-automation",
+    "repo_label": "Instagram Otomasyon Reposunu Gör"
+  },
+  {
+    "id": "synax-creative-studio-20",
+    "date": "9 Aralık 2026",
+    "category": "Yaratıcı Stüdyo",
+    "tag": "Lansman",
+    "title": "SYNAX 2.0 Yaratıcı Stüdyo: Video (.WebM), Sunum (HTML/PDF), Görsel (PNG) ve Sesli Anlatım",
+    "summary": "chat.synaxcode.com artık sohbetin içinden doğrudan 30 FPS indirilebilir .WebM video/Reels, 8 slaytlık kongre sunumu, 1920×1080 PNG görsel ve sesli podcast üretebiliyor.",
+    "body": "SYNAX 2.0 Chat tek bir sohbet penceresinde uçtan uca içerik üretim merkezine dönüştü:\n\n• /video: 5 sahneli 16:9 yatay veya 9:16 Reels oynatıcı, Türkçe seslendirme ve gerçek .WebM video indirme.\n• /sunum: 8 slaytlık etkileşimli sunum destesi, tek tıkla çevrimdışı HTML veya PDF baskı çıktısı.\n• /resim & /gorsel: Flux / GPU difüzyon köprüsü + özel vektörel SVG + tek tık 1920×1080 PNG indirme.\n• /ses & Sesli Yanıt: 3D SYNAX AI Avatar ile senkronize canlı sesli sohbet ve podcast oynatıcı.",
+    "demo_url": "https://chat.synaxcode.com",
+    "demo_label": "SYNAX 2.0 Chat'te Dene",
+    "repo_url": "https://github.com/ofaemd-creator/synax",
+    "repo_label": "GitHub"
+  },
+  {
+    "id": "synax-vscode-extension-72",
+    "date": "9 Aralık 2026",
+    "category": "IDE & Kod",
+    "tag": "VS Code v7.2",
+    "title": "VS Code İçin Sade SYNAX Chat 2.0 Eklentisi ve Güvenli Bilgisayar Erişimi",
+    "summary": "Ajan karmaşasından arındırılmış saf sohbet sekmesi, cerrahi satır yaması (edit_file), yerel dosya okuma/yazma ve onay kalkanlı terminal erişimi.",
+    "body": "Visual Studio Code ve Antigravity IDE için paketlenen SYNAX Chat 2.0 v7.2 eklentisi, hem sade sohbet deneyimi hem de isteğe bağlı Yerel Bilgisayar Erişimi sunar.\n\n• Dosya okuma/arama otomatik çalışır; dosya yazma (write_file), cerrahi yama (edit_file) ve terminal komutları (run_command) için sohbet içinde canlı diff ve onay kartı çıkar.\n• Yıkıcı sistem komutları yerleşik güvenlik kalkanı ile engellenir.",
+    "demo_url": "https://github.com/ofaemd-creator/synax/tree/main/editors/vscode-synax",
+    "demo_label": "Eklenti Kaynak Kodu",
+    "repo_url": "https://github.com/ofaemd-creator/synax",
+    "repo_label": "GitHub"
+  },
+  {
+    "id": "synax-code-studio-20",
+    "date": "8 Aralık 2026",
+    "category": "IDE & Kod",
+    "tag": "Web IDE",
+    "title": "code.synaxcode.com Artık VS Code Sınıfında: Monaco Editor, Diff, Yerel Klasör & Pyodide Python 3.12",
+    "summary": "Tarayıcı içinde gerçek Monaco Editor, bilgisayarındaki yerel klasörü açıp kaydetme, canlı TypeScript/HTML önizleme ve Pyodide Python 3.12 (numpy/scipy) çalıştırıcı.",
+    "body": "SYNAX Code Studio 2.0 tamamen yenilendi. VS Code'un gerçek çekirdeği olan Monaco Editor üzerine kurulan ortamda:\n\n• File System Access API ile bilgisayarındaki gerçek proje klasörünü doğrudan açıp düzenleyebilir ve diske kaydedebilirsin.\n• Pyodide 3.12 ile kurulumsuz gerçek Python + numpy/scipy kodu çalışır.\n• Sağdaki SYNAX AI 2.0 Copilot açık dosyayı okuyup tek tıkla editöre uygular veya Diff önizlemesi açar.",
+    "demo_url": "https://code.synaxcode.com",
+    "demo_label": "Code Studio 2.0'ı Aç",
+    "repo_url": "https://github.com/ofaemd-creator/synax",
+    "repo_label": "GitHub"
+  },
+  {
+    "id": "synax-core-20-sovereign",
+    "date": "6 Aralık 2026",
+    "category": "Çekirdek 2.0",
+    "tag": "Egemen Çekirdek",
+    "title": "SYNAX Core 2.0: Sıfır Dış API ile 140+ Dil, Yerleşik Görsel Analiz ve 6 ms LRU Önbellek",
+    "summary": "Kendi VPS sunucumuzda harici API anahtarı olmadan çalışan multimodal SYNAX Core 2.0, 0-hata AST matematik, öz-kalibrasyon hafızası ve Zen-4 AVX-512 optimizasyonu.",
+    "body": "SYNAX Core 2.0 tamamen egemen altyapıya yükseltildi. AMD EPYC Zen-4 (AVX-512 VNNI) üzerinde Flash Attention, Q8_0 KV Cache, 2x paralel akış ve Gateway LRU önbelleği ile donatıldı.\n\n• 140+ dilde yerel anlama ve yanıt (Türkçe, Almanca, Japonca canlı doğrulandı).\n• Yerleşik görsel analiz (Vision), 0-hata Python AST matematik doğrulayıcı ve /kalibre ile sürekli öğrenen kalibrasyon hafızası.\n• GPU sunucuya geçiş için Core 3.0 otomatik kurucu ve Flux/SDXL difüzyon köprüsü hazır.",
+    "demo_url": "https://chat.synaxcode.com",
+    "demo_label": "Canlı Dene",
+    "repo_url": "https://github.com/ofaemd-creator/synax/tree/main/deploy/sovereign-llm",
+    "repo_label": "Çekirdek Mimarisi"
+  }
+]
