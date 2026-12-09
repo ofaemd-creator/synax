@@ -1204,10 +1204,71 @@ Tarayıcı içinde çalışan **VS Code sınıfı** yapay zeka geliştirme ortam
         document.body.appendChild(iframe);
         return;
       }
-      // Python / C / Rust / Other -> send to SYNAX AI Copilot for dry-run & analysis
+      if (lang === 'python') {
+        runPythonPyodide(code, activePath);
+        return;
+      }
+      // C / Rust / Other -> send to SYNAX AI Copilot for dry-run & analysis
       appendOutput(`▶ ${activePath} (${lang}) SYNAX AI çalışma analizine gönderildi.`);
       if (document.getElementById('aiPanel').classList.contains('collapsed')) toggleAiPanel();
       sendAiQuickAction(`Bu ${lang} dosyasını çalıştırılmış gibi analiz et, beklenen terminal çıktısını ve varsa hataları göster.`);
+    }
+
+    let _pyodideInstance = null;
+    let _pyodideLoading = null;
+    async function ensurePyodide() {
+      if (_pyodideInstance) return _pyodideInstance;
+      if (_pyodideLoading) return _pyodideLoading;
+      _pyodideLoading = (async () => {
+        if (!window.loadPyodide) {
+          await new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+            sc.onload = resolve;
+            sc.onerror = () => reject(new Error('Pyodide CDN yüklenemedi.'));
+            document.head.appendChild(sc);
+          });
+        }
+        _pyodideInstance = await window.loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/' });
+        return _pyodideInstance;
+      })();
+      return _pyodideLoading;
+    }
+
+    async function runPythonPyodide(code, filePath) {
+      openBottomPanel();
+      switchBottomTab('output');
+      appendOutput(`🐍 Python (Pyodide 3.12) başlatılıyor: ${filePath}...`);
+      const t0 = performance.now();
+      try {
+        const py = await ensurePyodide();
+        if (/\b(import\s+numpy|from\s+numpy)\b/.test(code)) {
+          appendOutput('📦 numpy paketi yükleniyor...');
+          await py.loadPackage('numpy');
+        }
+        if (/\b(import\s+scipy|from\s+scipy)\b/.test(code)) {
+          appendOutput('📦 scipy paketi yükleniyor...');
+          await py.loadPackage('scipy');
+        }
+        py.globals.set('__sx_code__', code);
+        const out = await py.runPythonAsync(`
+import io, sys, traceback
+_buf = io.StringIO()
+_old_out, _old_err = sys.stdout, sys.stderr
+sys.stdout = sys.stderr = _buf
+try:
+    exec(compile(__sx_code__, ${JSON.stringify(filePath)}, 'exec'), {})
+except Exception:
+    traceback.print_exc()
+finally:
+    sys.stdout, sys.stderr = _old_out, _old_err
+_buf.getvalue()
+`);
+        const ms = Math.round(performance.now() - t0);
+        appendOutput(`▶ Python tamamlandı: ${filePath} (${ms} ms)\n${(out || '(çıktı yok)').trim()}`);
+      } catch (e) {
+        appendOutput(`[PYTHON HATA] ${e.message}`);
+      }
     }
 
     function compileSynaxKernel() {
@@ -1311,7 +1372,7 @@ Tarayıcı içinde çalışan **VS Code sınıfı** yapay zeka geliştirme ortam
         closeTab(args[0]);
         renderAllUi();
         appendTerm(`Silindi: ${args[0]}`, '#FBBF24');
-      } else if (cmd === 'run' || cmd === 'node') {
+      } else if (cmd === 'run' || cmd === 'node' || cmd === 'python' || cmd === 'python3') {
         if (args[0] && files[args[0]] !== undefined) openFile(args[0]);
         runActiveFile();
       } else if (cmd === 'synax') {

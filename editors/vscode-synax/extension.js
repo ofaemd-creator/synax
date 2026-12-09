@@ -636,6 +636,35 @@ class SynaxChatViewProvider {
             return { ok: true, output: hits.join('\n') || 'Eşleşme bulunamadı.' };
         }
 
+        if (toolName === 'edit_file') {
+            const fp = this._resolveSafePath(rootDir, args.path || '');
+            const target = String(args.target ?? '');
+            const replacement = String(args.replacement ?? '');
+            const rel = path.relative(rootDir, fp) || fp;
+            if (!args.path || !fs.existsSync(fp)) return { ok: false, output: `Dosya bulunamadı: ${args.path}` };
+            if (!target) return { ok: false, output: 'edit_file için `target` metni gereklidir.' };
+            const original = fs.readFileSync(fp, 'utf8');
+            if (!original.includes(target)) {
+                return { ok: false, output: `Hedef metin dosyada birebir bulunamadı (${rel}). Önce read_file ile güncel içeriği okuyun.` };
+            }
+            const diffPreview = target.split('\n').slice(0, 8).map(l => '- ' + l).join('\n')
+                + '\n'
+                + replacement.split('\n').slice(0, 8).map(l => '+ ' + l).join('\n');
+            const approved = await this._requestToolApproval(
+                webview, 'edit_file',
+                `Cerrahi yama uygulanacak: ${rel}`,
+                diffPreview
+            );
+            if (!approved) return { ok: false, output: 'Kullanıcı cerrahi yamayı reddetti.' };
+            const updated = original.replace(target, () => replacement);
+            fs.writeFileSync(fp, updated, 'utf8');
+            try {
+                const doc = await vscode.workspace.openTextDocument(fp);
+                await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
+            } catch (_) {}
+            return { ok: true, output: `✓ Cerrahi yama uygulandı: ${rel}` };
+        }
+
         if (toolName === 'write_file') {
             const fp = this._resolveSafePath(rootDir, args.path || '');
             const content = String(args.content ?? '');
@@ -728,11 +757,12 @@ class SynaxChatViewProvider {
             `<synax_tool>{"tool":"list_files","args":{"dir":"."}}</synax_tool>`,
             `<synax_tool>{"tool":"read_file","args":{"path":"dosya.py"}}</synax_tool>`,
             `<synax_tool>{"tool":"search_text","args":{"query":"aranacak","dir":"."}}</synax_tool>`,
+            `<synax_tool>{"tool":"edit_file","args":{"path":"dosya.py","target":"eski satırlar","replacement":"yeni satırlar"}}</synax_tool>`,
             `<synax_tool>{"tool":"write_file","args":{"path":"dosya.py","content":"tam dosya içeriği"}}</synax_tool>`,
             `<synax_tool>{"tool":"run_command","args":{"command":"python3 --version"}}</synax_tool>`,
             `KURALLAR:`,
             `- Her adımda en fazla 1 <synax_tool> çağrısı yap ve sonucu bekle.`,
-            `- Dosyayı düzenlemeden önce mutlaka read_file ile oku.`,
+            `- Mevcut bir dosyada küçük değişiklik yaparken tüm dosyayı baştan yazmak yerine öncelikle edit_file (cerrahi yama) kullan; öncesinde read_file ile oku.`,
             `- İşin bittiğinde veya araç gerekmiyorsa <synax_tool> yazmadan doğrudan net Türkçe final yanıtını ver.`
         ].join('\n');
 

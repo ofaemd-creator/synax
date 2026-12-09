@@ -41,6 +41,7 @@ RATE_LIMIT_PER_MIN = int(os.environ.get("SYNAX_LLM_RPM", "30"))
 BACKEND_TIMEOUT_SEC = int(os.environ.get("SYNAX_LLM_TIMEOUT", "120"))
 MAX_BODY_BYTES = int(os.environ.get("SYNAX_LLM_MAX_BODY", str(8 * 1024 * 1024)))  # 8 MB for base64 multimodal images
 CALIBRATION_FILE = Path(os.environ.get("SYNAX_CALIBRATION_FILE", "/opt/synax-llm/calibration_memory.jsonl"))
+DIFFUSION_URL = os.environ.get("SYNAX_DIFFUSION_URL", "").strip()
 _calibration_lock = threading.Lock()
 
 _SAFE_OPS = {
@@ -482,8 +483,25 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
         if path == "/v1/images/generate":
             try:
                 body = json.loads(self.rfile.read(length).decode("utf-8"))
-                svg = generate_sovereign_svg(str(body.get("prompt", "SYNAX AI")), str(body.get("subtitle", "")))
-                self._send_json(200, {"status": "ok", "format": "image/svg+xml", "svg": svg}, req_id=req_id)
+                prompt_txt = str(body.get("prompt", "SYNAX AI"))
+                # SYNAX Core 3.0 GPU Diffusion Bridge (Flux/SDXL local server when GPU is attached)
+                if DIFFUSION_URL:
+                    try:
+                        dreq = urllib.request.Request(
+                            DIFFUSION_URL,
+                            data=json.dumps({"prompt": prompt_txt, "width": 1024, "height": 1024}).encode("utf-8"),
+                            headers={"Content-Type": "application/json"},
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(dreq, timeout=45) as dresp:
+                            ddata = json.loads(dresp.read().decode("utf-8"))
+                            if ddata.get("b64_png"):
+                                self._send_json(200, {"status": "ok", "format": "image/png", "b64_png": ddata["b64_png"], "engine": "sovereign-gpu-diffusion"}, req_id=req_id)
+                                return
+                    except Exception:
+                        pass
+                svg = generate_sovereign_svg(prompt_txt, str(body.get("subtitle", "")))
+                self._send_json(200, {"status": "ok", "format": "image/svg+xml", "svg": svg, "engine": "sovereign-svg"}, req_id=req_id)
             except Exception as e:
                 self._send_json(400, {"error": {"message": str(e)}}, req_id=req_id)
             return

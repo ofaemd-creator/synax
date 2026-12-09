@@ -29,11 +29,15 @@ fi
 
 if [[ -n "${SYNAX_BASE_MODEL:-}" ]]; then
   BASE_MODEL="${SYNAX_BASE_MODEL}"
+elif (( GPU_VRAM_GB >= 40 )); then
+  # SYNAX Core 3.0 Ultra (A100 / L40S / A6000): 27B Multimodal Vision + 140+ languages at sub-second speed
+  BASE_MODEL="gemma3:27b"
 elif (( GPU_VRAM_GB >= 20 )); then
-  BASE_MODEL="qwen2.5:32b"
-elif (( GPU_VRAM_GB >= 14 || TOTAL_RAM_GB >= 20 )); then
-  # MoE, ~3.6B aktif parametre: CPU'da 14B yoğun modelden hem hızlı hem güçlü; OMNI'deki gpt-oss-120b ile aynı aile.
-  BASE_MODEL="gpt-oss:20b"
+  # SYNAX Core 3.0 Pro (RTX 4090 / 3090 24GB): 27B Multimodal Vision
+  BASE_MODEL="gemma3:27b"
+elif (( GPU_VRAM_GB >= 12 )); then
+  # SYNAX Core 3.0 GPU (RTX 4070 / L4 / T4): 12B Multimodal Vision
+  BASE_MODEL="gemma3:12b"
 elif (( TOTAL_RAM_GB >= 12 )); then
   BASE_MODEL="gemma3:12b"
 elif (( TOTAL_RAM_GB >= 6 )); then

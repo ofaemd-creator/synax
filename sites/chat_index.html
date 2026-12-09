@@ -827,8 +827,12 @@
               <button type="button" onclick="promptLiveUrlReader()" class="sx-btn-outline h-7 w-7 rounded-[7px] inline-flex items-center justify-center transition shrink-0" title="URL Oku">
                 <svg class="w-3.5 h-3.5"><use href="#sx-link"/></svg>
               </button>
-              <button type="button" onclick="startVoiceDictation()" id="voiceBtn" class="sx-btn-outline h-7 w-7 rounded-[7px] inline-flex items-center justify-center transition shrink-0" title="Sesli Dikte">
+              <button type="button" onclick="startVoiceDictation()" id="voiceBtn" class="sx-btn-outline h-7 w-7 rounded-[7px] inline-flex items-center justify-center transition shrink-0" title="Mikrofonla Konuş">
                 <svg class="w-3.5 h-3.5"><use href="#sx-mic"/></svg>
+              </button>
+              <button type="button" onclick="toggleLiveVoiceSpeak()" id="voiceSpeakBtn" class="sx-btn-outline px-2 py-1 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap" title="SYNAX 2.0 yanıtlarını sesli okusun (3D Avatar senkronlu)">
+                <span id="voiceSpeakDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                <span class="hidden sm:inline">Sesli Yanıt</span>
               </button>
             </div>
 
@@ -4227,6 +4231,9 @@
           latency_ms: (successData.timing_ms && successData.timing_ms.total) ? successData.timing_ms.total : (Date.now() - genStartedAt),
           createdAt: Date.now()
         };
+        if (liveVoiceSpeakEnabled && newSnap.content) {
+          speakSynaxReply(newSnap.content);
+        }
         const msgObj = {
           role: 'assistant',
           content: newSnap.content,
@@ -4289,22 +4296,85 @@
       a.click();
     }
 
+    let liveVoiceSpeakEnabled = (() => { try { return localStorage.getItem('synax_voice_speak') === '1'; } catch (_) { return false; } })();
+
+    function syncVoiceSpeakUi() {
+      const btn = document.getElementById('voiceSpeakBtn');
+      const dot = document.getElementById('voiceSpeakDot');
+      if (btn) btn.classList.toggle('sx-pill-active', liveVoiceSpeakEnabled);
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full ' + (liveVoiceSpeakEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400');
+    }
+
+    function toggleLiveVoiceSpeak() {
+      liveVoiceSpeakEnabled = !liveVoiceSpeakEnabled;
+      try { localStorage.setItem('synax_voice_speak', liveVoiceSpeakEnabled ? '1' : '0'); } catch (_) {}
+      if (!liveVoiceSpeakEnabled && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
+      }
+      syncVoiceSpeakUi();
+      showToast(liveVoiceSpeakEnabled ? '🔊 Sesli Yanıt açıldı (3D Avatar senkronlu)' : '🔇 Sesli Yanıt kapatıldı');
+    }
+
+    function speakSynaxReply(rawText) {
+      if (!window.speechSynthesis) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = String(rawText || '')
+          .replace(/```[\s\S]*?```/g, ' kod bloğu. ')
+          .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+          .replace(/[#*_>`~|]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 1200);
+        if (!clean) return;
+        const utt = new SpeechSynthesisUtterance(clean);
+        utt.lang = /[çğıöşüÇĞİÖŞÜ]/.test(clean) ? 'tr-TR' : 'en-US';
+        utt.rate = 1.04;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const match = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(utt.lang.slice(0, 2).toLowerCase()));
+        if (match) utt.voice = match;
+        utt.onstart = () => setSynaxAvatarState('speaking', 'Sesli yanıtlıyor…');
+        utt.onend = () => { if (!isGenerating) setSynaxAvatarState('idle', 'Hazır'); };
+        utt.onerror = () => { if (!isGenerating) setSynaxAvatarState('idle', 'Hazır'); };
+        window.speechSynthesis.speak(utt);
+      } catch (_) {}
+    }
+
     function startVoiceDictation() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert('Tarayıcınız ses tanımayı desteklemiyor.'); return; }
+      if (!SR) { showToast('Tarayıcınız ses tanımayı desteklemiyor.'); return; }
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       const rec = new SR();
       rec.lang = 'tr-TR';
+      rec.interimResults = false;
       const btn = document.getElementById('voiceBtn');
-      btn.textContent = '🔴 Dinliyor...';
-      rec.onresult = (e) => {
-        document.getElementById('chatInputBox').value = e.results[0][0].transcript;
-        btn.textContent = '🎤 Sesli';
-        submitChatMessage();
+      const restoreBtn = () => {
+        if (btn) {
+          btn.classList.remove('bg-rose-500/20', 'text-rose-500', 'border-rose-500/40');
+          btn.innerHTML = '<svg class="w-3.5 h-3.5"><use href="#sx-mic"/></svg>';
+        }
+        if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
       };
-      rec.onerror = () => { btn.textContent = '🎤 Sesli'; };
-      rec.onend = () => { btn.textContent = '🎤 Sesli'; };
+      if (btn) {
+        btn.classList.add('bg-rose-500/20', 'text-rose-500', 'border-rose-500/40');
+        btn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>';
+      }
+      setSynaxAvatarState('thinking', 'Sizi dinliyor…');
+      rec.onresult = (e) => {
+        const spoken = (e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || '';
+        restoreBtn();
+        if (spoken.trim()) {
+          document.getElementById('chatInputBox').value = spoken.trim();
+          submitChatMessage();
+        }
+      };
+      rec.onerror = restoreBtn;
+      rec.onend = restoreBtn;
       rec.start();
     }
+    document.addEventListener('DOMContentLoaded', syncVoiceSpeakUi);
 
     async function pollVisitorHeartbeat() {
       try {
