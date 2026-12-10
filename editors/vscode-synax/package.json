@@ -2,7 +2,7 @@
   "name": "synax-lang",
   "displayName": "SYNAX Chat 2.0",
   "description": "Clean SYNAX 2.0 AI Chat tab for Visual Studio Code with surgical edit_file diffs, Local Computer Access, and Multimodal Vision.",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "publisher": "synaxcode",
   "icon": "media/synax-logo.png",
   "author": {

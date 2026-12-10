@@ -391,8 +391,88 @@ class SynaxChatViewProvider {
                 case 'openChatEditor':
                     this.openFullChatEditorPanel();
                     break;
+                case 'getAuthState':
+                    this._sendAuthState(webview);
+                    break;
+                case 'founderLogin':
+                    await this._handleFounderLogin(webview, data.passkey || '', data.totp || '');
+                    break;
+                case 'founderLogout':
+                    await this._handleFounderLogout(webview);
+                    break;
+                case 'refreshCredits':
+                    await this._handleRefreshCredits(webview);
+                    break;
             }
         });
+    }
+
+    _getFounderToken() {
+        return this._context ? String(this._context.globalState.get('synax.sovereignToken', '') || '') : '';
+    }
+
+    _getGuestId() {
+        if (!this._context) return 'synax_vscode_ext_v7';
+        let gid = String(this._context.globalState.get('synax.guestId', '') || '');
+        if (!gid) {
+            gid = 'synax_vsc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+            this._context.globalState.update('synax.guestId', gid);
+        }
+        return gid;
+    }
+
+    _sendAuthState(webview, extra = {}) {
+        const token = this._getFounderToken();
+        const isFounder = token.length > 10;
+        webview.postMessage({
+            type: 'authState',
+            isFounder,
+            guestId: this._getGuestId(),
+            ...extra
+        });
+    }
+
+    async _handleFounderLogin(webview, passkey, totp) {
+        try {
+            const res = await this._callSynaxCloudJson({
+                action: 'verify_sovereign',
+                sovereign_passkey: String(passkey || ''),
+                totp_code: String(totp || '').trim()
+            });
+            if (res && res.authorized && res.sovereign_token) {
+                if (this._context) {
+                    await this._context.globalState.update('synax.sovereignToken', String(res.sovereign_token));
+                }
+                vscode.window.showInformationMessage('👑 SYNAX Kurucu oturumu açıldı (Sınırsız Kredi aktif).');
+                this._sendAuthState(webview, { loginOk: true, message: 'Kurucu oturumu aktif (Sınırsız Kredi).' });
+            } else {
+                const errMsg = (res && res.error) ? res.error : 'Kurucu doğrulaması başarısız.';
+                this._sendAuthState(webview, { loginOk: false, error: errMsg });
+            }
+        } catch (err) {
+            this._sendAuthState(webview, { loginOk: false, error: err.message || 'Bağlantı hatası.' });
+        }
+    }
+
+    async _handleFounderLogout(webview) {
+        if (this._context) {
+            await this._context.globalState.update('synax.sovereignToken', '');
+        }
+        vscode.window.showInformationMessage('SYNAX Kurucu oturumu kapatıldı.');
+        this._sendAuthState(webview, { message: 'Kurucu oturumu kapatıldı.' });
+    }
+
+    async _handleRefreshCredits(webview) {
+        const newGid = 'synax_vsc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        if (this._context) {
+            await this._context.globalState.update('synax.guestId', newGid);
+        }
+        const isFounder = this._getFounderToken().length > 10;
+        const msg = isFounder
+            ? '👑 Kurucu oturumu zaten sınırsız krediye sahip.'
+            : '🔄 Kredi oturumu yenilendi! Yeni ücretsiz kullanım kotanız hazır.';
+        vscode.window.showInformationMessage(msg);
+        this._sendAuthState(webview, { creditsRefreshed: true, message: msg });
     }
 
     resolveWebviewView(webviewView, context, _token) {
@@ -444,6 +524,7 @@ class SynaxChatViewProvider {
             }
         }
 
+        const founderToken = this._getFounderToken();
         const bodyStr = JSON.stringify({
             prompt,
             messages: Array.isArray(payload.messages) ? payload.messages : [],
@@ -451,20 +532,24 @@ class SynaxChatViewProvider {
             web_search: !!payload.web_search,
             deep_think: !!payload.deep_think,
             image_data_url: payload.image_data_url || '',
-            guest_id: 'synax_vscode_ext_v7',
+            guest_id: this._getGuestId(),
+            sovereign_token: founderToken,
             stream: true
         });
+
+        const reqHeaders = {
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream, application/json',
+            'Origin': 'https://code.synaxcode.com',
+            'Content-Length': Buffer.byteLength(bodyStr)
+        };
+        if (founderToken) reqHeaders['X-Synax-Sovereign-Token'] = founderToken;
 
         const req = https.request({
             hostname: 'chat.synaxcode.com',
             path: '/api.php',
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'text/event-stream, application/json',
-                'Origin': 'https://code.synaxcode.com',
-                'Content-Length': Buffer.byteLength(bodyStr)
-            },
+            headers: reqHeaders,
             timeout: 110000
         }, (res) => {
             const ct = String(res.headers['content-type'] || '').toLowerCase();
@@ -492,7 +577,7 @@ class SynaxChatViewProvider {
                                     webview.postMessage({ type: 'chatDelta', token: d.token });
                                 } else if (evName === 'done') {
                                     finished = true;
-                                    webview.postMessage({ type: 'chatDone', reply: d.reply || acc, model_label: d.model_label || modelLabel });
+                                    webview.postMessage({ type: 'chatDone', reply: d.reply || acc, model_label: d.model_label || modelLabel, quota: d.quota || null });
                                 } else if (evName === 'error') {
                                     finished = true;
                                     webview.postMessage({ type: 'chatError', error: d.reply || d.error || 'Yanıt alınamadı.' });
@@ -713,17 +798,23 @@ class SynaxChatViewProvider {
 
     _callSynaxCloudJson(reqPayload) {
         return new Promise((resolve, reject) => {
-            const bodyStr = JSON.stringify(reqPayload);
+            const founderToken = this._getFounderToken();
+            const enriched = { ...reqPayload };
+            if (!enriched.guest_id && !enriched.action) enriched.guest_id = this._getGuestId();
+            if (founderToken && !enriched.sovereign_token) enriched.sovereign_token = founderToken;
+            const bodyStr = JSON.stringify(enriched);
+            const hdrs = {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'Origin': 'https://code.synaxcode.com',
+                'Content-Length': Buffer.byteLength(bodyStr)
+            };
+            if (founderToken) hdrs['X-Synax-Sovereign-Token'] = founderToken;
             const req = https.request({
                 hostname: 'chat.synaxcode.com',
                 path: '/api.php',
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'Origin': 'https://code.synaxcode.com',
-                    'Content-Length': Buffer.byteLength(bodyStr)
-                },
+                headers: hdrs,
                 timeout: 90000
             }, (res) => {
                 let raw = '';

@@ -162,6 +162,23 @@
     .apr-btn.ok { background: #059669; border-color: #059669; color: #fff; }
     .apr-btn.auto { background: #087F83; border-color: #087F83; color: #fff; }
     .apr-btn.no { background: rgba(220, 38, 38, 0.16); border-color: #DC2626; color: #F87171; }
+    .auth-strip {
+      padding: 5px 10px; border-bottom: 1px solid var(--line); background: rgba(14,165,164,0.06);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      font-size: 11px; flex-shrink: 0;
+    }
+    .credit-badge { color: var(--muted); font-weight: 600; }
+    .credit-badge.founder { color: #34D399; font-weight: 700; }
+    .founder-box {
+      display: none; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface);
+      gap: 6px; flex-direction: column; flex-shrink: 0;
+    }
+    .founder-box.open { display: flex; }
+    .founder-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .founder-inp {
+      flex: 1; min-width: 110px; height: 26px; padding: 0 8px; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--input-bg); color: var(--ink); font-size: 11.5px;
+    }
   </style>
 </head>
 <body>
@@ -182,6 +199,25 @@
         <button type="button" class="icon-btn" onclick="openTab()" title="Tam Ekran Sekmede Aç">⤢</button>
       </div>
     </header>
+
+    <div class="auth-strip">
+      <span id="creditBadge" class="credit-badge">⚡ Ücretsiz Kredi Hazır</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button type="button" class="icon-btn" onclick="refreshCredits()" title="Ücretsiz Kredi Oturumunu Yenile">🔄 Kredi Yenile</button>
+        <button type="button" class="icon-btn" id="founderToggleBtn" onclick="toggleFounderBox()" title="Kurucu Girişi (Sınırsız Kredi)">👑 Kurucu</button>
+      </div>
+    </div>
+
+    <div id="founderBox" class="founder-box">
+      <div style="font-size:11px;font-weight:700;color:#8EE2DB;">👑 SYNAX Kurucu Doğrulama (Sınırsız Kredi &amp; /kalibre)</div>
+      <div class="founder-row">
+        <input id="founderPass" type="password" class="founder-inp" placeholder="Kurucu şifresi" onkeydown="if(event.key==='Enter')submitFounderLogin()" />
+        <input id="founderTotp" type="text" class="founder-inp" style="max-width:95px;" placeholder="2FA (ops.)" onkeydown="if(event.key==='Enter')submitFounderLogin()" />
+        <button type="button" class="apr-btn ok" onclick="submitFounderLogin()">Giriş</button>
+        <button type="button" class="apr-btn" onclick="toggleFounderBox(false)">İptal</button>
+      </div>
+      <div id="founderMsg" style="font-size:10.5px;color:#F87171;"></div>
+    </div>
 
     <main class="messages" id="messagesBox"></main>
 
@@ -451,6 +487,29 @@
         box.scrollTop = box.scrollHeight;
       } else if (msg.type === 'chatDone') {
         finishStream(msg.reply || currentStreamText, msg.model_label || 'SYNAX 2.0');
+        if (msg.quota && !isFounderActive) {
+          const rem = (msg.quota.remaining !== undefined) ? msg.quota.remaining : msg.quota.left;
+          const lim = msg.quota.limit || msg.quota.daily_limit;
+          if (rem !== undefined && lim !== undefined) {
+            const cb = document.getElementById('creditBadge');
+            if (cb) cb.textContent = `⚡ Kalan Kredi: ${rem}/${lim}`;
+          }
+        }
+      } else if (msg.type === 'authState') {
+        isFounderActive = !!msg.isFounder;
+        const cb = document.getElementById('creditBadge');
+        const ftb = document.getElementById('founderToggleBtn');
+        const fmsg = document.getElementById('founderMsg');
+        if (isFounderActive) {
+          if (cb) { cb.textContent = '👑 Kurucu Aktif · Sınırsız Kredi'; cb.className = 'credit-badge founder'; }
+          if (ftb) ftb.textContent = '👑 Çıkış';
+          toggleFounderBox(false);
+          if (fmsg) fmsg.textContent = '';
+        } else {
+          if (cb) { cb.textContent = msg.creditsRefreshed ? '✓ Kredi Yenilendi · Hazır' : '⚡ Ücretsiz Kredi Hazır'; cb.className = 'credit-badge'; }
+          if (ftb) ftb.textContent = '👑 Kurucu';
+          if (msg.error && fmsg) fmsg.textContent = '⚠ ' + msg.error;
+        }
       } else if (msg.type === 'chatError') {
         finishStream('⚠️ ' + (msg.error || 'Bağlantı hatası.'), 'SYNAX 2.0');
       } else if (msg.type === 'newSession') {
@@ -458,6 +517,33 @@
       }
     });
 
+    let isFounderActive = false;
+    function toggleFounderBox(forceState) {
+      if (isFounderActive && forceState === undefined) {
+        if (vscode) vscode.postMessage({ type: 'founderLogout' });
+        return;
+      }
+      const box = document.getElementById('founderBox');
+      if (!box) return;
+      const open = forceState !== undefined ? forceState : !box.classList.contains('open');
+      box.classList.toggle('open', open);
+      if (open) { const p = document.getElementById('founderPass'); if (p) p.focus(); }
+    }
+    function submitFounderLogin() {
+      const passkey = (document.getElementById('founderPass') || {}).value || '';
+      const totp = (document.getElementById('founderTotp') || {}).value || '';
+      const fmsg = document.getElementById('founderMsg');
+      if (!passkey.trim()) { if (fmsg) fmsg.textContent = 'Lütfen kurucu şifresini girin.'; return; }
+      if (fmsg) fmsg.textContent = 'Doğrulanıyor…';
+      if (vscode) vscode.postMessage({ type: 'founderLogin', passkey, totp });
+    }
+    function refreshCredits() {
+      const cb = document.getElementById('creditBadge');
+      if (cb) cb.textContent = '🔄 Yenileniyor…';
+      if (vscode) vscode.postMessage({ type: 'refreshCredits' });
+    }
+
+    if (vscode) vscode.postMessage({ type: 'getAuthState' });
     renderMessages();
   </script>
 </body>
