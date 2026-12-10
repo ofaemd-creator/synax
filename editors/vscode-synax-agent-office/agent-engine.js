@@ -43,7 +43,7 @@ const AGENTS = [
     emoji: '🔬',
     color: '#F59E0B',
     desk: 'Masa 3 · Test & Doğrulama',
-    model: 'synax-silicon-code',
+    model: 'synax-omni-ultra',
     readOnly: false,
     rolePrompt:
       'Sen SYNAX Agent Office Test ve Doğrulama ajanısın. `list_files` ile proje türünü gör ve `run_command` ile gerçek test/lint komutlarını (pytest, unittest, npm test, php -l, cargo test, go test vb.) çalıştır. Gerçek komut çıktısını raporla, asla uydurma.'
@@ -70,7 +70,43 @@ const AGENTS = [
     model: 'synax-omni-ultra',
     readOnly: true,
     rolePrompt:
-      'Sen SYNAX Agent Office Araştırmacı ve 923-Beceri Uzmanlık ajanısın. Akademik, tıbbi, mevzuat/SUT, mimari veya kütüphane dokümantasyonu sorularında ekibe doğrulanmış, kaynaklı, uygulanabilir teknik rehberlik sağla.'
+      'Sen SYNAX Agent Office Araştırmacı ve 923-Beceri Uzmanlık ajanısın. Mimari, kütüphane, veri analizi ve yazılım standartları sorularında ekibe doğrulanmış, kaynaklı, uygulanabilir teknik rehberlik sağla.'
+  },
+  {
+    id: 'media',
+    name: 'Görsel & Video',
+    enName: 'Free Flux & Cinema AI',
+    emoji: '🎨',
+    color: '#EC4899',
+    desk: 'Masa 6 · Resim, Vision & Video',
+    model: 'synax-omni-ultra',
+    readOnly: true,
+    rolePrompt:
+      'Sen SYNAX Agent Office Görsel, Vision ve Video ajanısın. Ücretsiz FLUX fotogerçekçi görsel komutları (/resim), 5 sahneli sinematik AI video & Reels storyboard (/video) ve görsel/UI tasarım briefleri üretirsin.'
+  },
+  {
+    id: 'mevzuat',
+    name: 'Mevzuat & SUT',
+    enName: '31275 / 12511 / SUT',
+    emoji: '⚖️',
+    color: '#06B6D4',
+    desk: 'Masa 7 · Bilirkişilik & SUT',
+    model: 'synax-omni-ultra',
+    readOnly: true,
+    rolePrompt:
+      'Sen SYNAX Agent Office Türkiye Mevzuatı, Tıbbi Bilirkişilik ve SUT ajanısın. mevzuat.gov.tr verilerine göre Trafik Kazası (Mevzuat 31275 + 65+ yaş Balthazard), ÇÖZGER (31274), İş Kazası (2008/12511 A-E Cetvelleri), Genel Maluliyet (2021/38968), SGK SUT (17229) ve ATK 2/3/7/8. İhtisas Kurulları değerlendirmesi yaparsın.'
+  },
+  {
+    id: 'academic',
+    name: 'Akademik Q1',
+    enName: 'COPE & ICMJE Editor',
+    emoji: '🎓',
+    color: '#84CC16',
+    desk: 'Masa 8 · Q1 Yayın & Hakem',
+    model: 'synax-omni-ultra',
+    readOnly: true,
+    rolePrompt:
+      'Sen SYNAX Agent Office Q1 SCIE / Elsevier / Scopus / PubMed / TR Dizin akademik yayın ve COPE/ICMJE Uyumlu Akademik Dil Editörü ajanısın. CONSORT/STROBE/PRISMA 2020 uyumu, hakem simülasyonu ve sıfır uydurma kuralıyla çalışırsın.'
   }
 ];
 
@@ -293,7 +329,11 @@ function stripToolTags(text) {
     .trim();
 }
 
-function callSynaxApi(apiUrl, payload, timeoutMs = 55000) {
+function sleepMs(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function callSynaxApiOnce(apiUrl, payload, timeoutMs = 55000) {
   return new Promise((resolve, reject) => {
     const u = new URL(apiUrl);
     const body = Buffer.from(JSON.stringify(payload), 'utf8');
@@ -307,7 +347,7 @@ function callSynaxApi(apiUrl, payload, timeoutMs = 55000) {
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': body.length,
-          'User-Agent': 'SYNAX-Agent-Office/1.0'
+          'User-Agent': 'SYNAX-Agent-Office/1.1'
         },
         timeout: timeoutMs
       },
@@ -316,16 +356,27 @@ function callSynaxApi(apiUrl, payload, timeoutMs = 55000) {
         res.setEncoding('utf8');
         res.on('data', (chunk) => (raw += chunk));
         res.on('end', () => {
+          const retryable = [429, 502, 503, 504].includes(res.statusCode);
           try {
             const parsed = JSON.parse(raw);
             const reply = parsed.reply || parsed.response || parsed.content || '';
             if (res.statusCode >= 200 && res.statusCode < 300 && reply) {
-              resolve({ ok: true, reply, raw: parsed });
+              resolve({ ok: true, status: res.statusCode, reply, raw: parsed });
             } else {
-              resolve({ ok: false, error: parsed.error || `HTTP ${res.statusCode}: ${raw.slice(0, 240)}` });
+              resolve({
+                ok: false,
+                status: res.statusCode,
+                retryable,
+                error: parsed.error || `HTTP ${res.statusCode}: ${raw.slice(0, 240)}`
+              });
             }
           } catch (e) {
-            resolve({ ok: false, error: `JSON ayrıştırma hatası (HTTP ${res.statusCode}): ${raw.slice(0, 200)}` });
+            resolve({
+              ok: false,
+              status: res.statusCode,
+              retryable,
+              error: `HTTP ${res.statusCode}: ${raw.slice(0, 200)}`
+            });
           }
         });
       }
@@ -337,6 +388,34 @@ function callSynaxApi(apiUrl, payload, timeoutMs = 55000) {
     req.write(body);
     req.end();
   });
+}
+
+/**
+ * Resilient SYNAX API caller with automatic retry + exponential backoff + model fallback
+ * so transient 503/429/502/504 responses never fail Tester or Security agents.
+ */
+async function callSynaxApi(apiUrl, payload, timeoutMs = 55000, maxAttempts = 4) {
+  const backoffs = [1200, 2500, 4500];
+  let lastErr = { ok: false, error: 'Bilinmeyen API hatası.' };
+  const primaryModel = payload.model || 'synax-omni-ultra';
+  const modelSequence = [primaryModel, 'synax-omni-ultra', 'synax-omni-ultra', 'synax-omni-ultra'];
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const attemptPayload = { ...payload, model: modelSequence[attempt] || 'synax-omni-ultra' };
+    try {
+      const res = await callSynaxApiOnce(apiUrl, attemptPayload, timeoutMs);
+      if (res.ok) return res;
+      lastErr = res;
+      if (!res.retryable || attempt === maxAttempts - 1) {
+        return res;
+      }
+    } catch (err) {
+      lastErr = { ok: false, retryable: true, error: err.message };
+      if (attempt === maxAttempts - 1) return lastErr;
+    }
+    await sleepMs(backoffs[attempt] || 3000);
+  }
+  return lastErr;
 }
 
 const TOOL_PROTOCOL_GUIDE = `
@@ -396,6 +475,22 @@ async function runAgentTask({
         toolsUsed.push({ tool: 'read_file', args: { path: rel }, ok: true });
         onLog(agent.id, `✅ read_file(${rel}) [${rf.totalLines} satır]`);
         preloadedBlocks.push(`--- GERÇEK DOSYA: ${rel} (${rf.totalLines} satır) ---\n${rf.content}`);
+      }
+    }
+    // Security agent automatic pre-scan for common secret / injection patterns
+    if (agent.id === 'security') {
+      const patterns = ['API_KEY', 'SECRET', 'eval(', 'innerHTML'];
+      const secFindings = [];
+      for (const pat of patterns) {
+        const sr = searchWorkspaceText(workspaceRoot, pat, '', 8);
+        if (sr.ok && sr.count > 0) {
+          toolsUsed.push({ tool: 'search_text', args: { query: pat }, ok: true });
+          secFindings.push(`[${pat}] (${sr.count} eşleşme):\n` + sr.hits.slice(0, 5).join('\n'));
+        }
+      }
+      if (secFindings.length > 0) {
+        onLog(agent.id, `🛡️ Ön güvenlik taraması: ${secFindings.length} desen incelendi`);
+        preloadedBlocks.push(`--- OTOMATİK GÜVENLİK ÖN TARAMASI ---\n${secFindings.join('\n\n')}`);
       }
     }
   }
@@ -535,8 +630,12 @@ async function runTeamMission(opts) {
   let sharedBoard = '';
   const stageResults = [];
 
-  for (const agentId of pipeline) {
+  for (let i = 0; i < pipeline.length; i++) {
+    const agentId = pipeline[i];
     if (opts.isCancelled && opts.isCancelled()) break;
+    if (i > 0) {
+      await sleepMs(1200); // Inter-stage pacing to avoid burst 503 throttling
+    }
     const res = await runAgentTask({
       ...opts,
       agentId,
@@ -564,6 +663,7 @@ module.exports = {
   runWorkspaceCommand,
   parseToolCalls,
   stripToolTags,
+  callSynaxApi,
   runAgentTask,
   runTeamMission
 };

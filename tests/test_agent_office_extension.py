@@ -29,7 +29,9 @@ const path = require('path');
 const eng = require({json.dumps(str(EXT_DIR / 'agent-engine.js'))});
 const web = require({json.dumps(str(EXT_DIR / 'office-webview.js'))});
 
-assert.strictEqual(eng.AGENTS.length, 5);
+assert.strictEqual(eng.AGENTS.length, 8);
+const ids = eng.AGENTS.map(a => a.id);
+['architect','coder','tester','security','researcher','media','mevzuat','academic'].forEach(id => assert.ok(ids.includes(id)));
 
 // Safety denylist
 assert.strictEqual(eng.isDangerousCommand('rm -rf /'), true);
@@ -88,7 +90,7 @@ console.log('AGENT_OFFICE_NODE_TESTS_OK');
             capture_output=True,
             text=True,
         )
-        vsix = ROOT / "dist" / "synax-agent-office-1.0.0.vsix"
+        vsix = ROOT / "dist" / "synax-agent-office-1.1.0.vsix"
         self.assertTrue(vsix.is_file())
         with zipfile.ZipFile(vsix) as zf:
             names = set(zf.namelist())
@@ -98,6 +100,38 @@ console.log('AGENT_OFFICE_NODE_TESTS_OK');
             self.assertIn("extension/extension.js", names)
             self.assertIn("extension/agent-engine.js", names)
             self.assertIn("extension/office-webview.js", names)
+
+    def test_503_unavailable_auto_retry_recovery(self):
+        js_retry = f"""
+const http = require('http');
+const assert = require('assert');
+const eng = require({json.dumps(str(EXT_DIR / 'agent-engine.js'))});
+let count = 0;
+const srv = http.createServer((req, res) => {{
+  count++;
+  if (count <= 2) {{
+    res.writeHead(503, {{'Content-Type': 'text/plain'}});
+    res.end('Service Unavailable');
+  }} else {{
+    res.writeHead(200, {{'Content-Type': 'application/json'}});
+    res.end(JSON.stringify({{reply: 'RECOVERED_AFTER_503'}}));
+  }}
+}});
+srv.listen(0, '127.0.0.1', async () => {{
+  const port = srv.address().port;
+  try {{
+    const r = await eng.callSynaxApi('http://127.0.0.1:' + port + '/api', {{message: 'ping', model: 'synax-silicon-code'}}, 5000, 4);
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(r.reply, 'RECOVERED_AFTER_503');
+    assert.strictEqual(count, 3);
+    console.log('RETRY_503_RECOVERY_OK');
+  }} finally {{
+    srv.close();
+  }}
+}});
+"""
+        res = subprocess.run(["node", "-e", js_retry], capture_output=True, text=True, check=True, timeout=20)
+        self.assertIn("RETRY_503_RECOVERY_OK", res.stdout)
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ function stopAllMissions() {
     res(false);
   }
   pendingApprovals.clear();
-  updateStatusBar('SYNAX Office: 5/5 Hazır');
+  updateStatusBar('SYNAX Office: 8/8 Hazır');
   broadcast({ type: 'missionDone' });
 }
 
@@ -166,7 +166,7 @@ async function handleWebviewMessage(msg) {
     }
   } finally {
     activeControllers = activeControllers.filter((c) => c !== ctl);
-    updateStatusBar('SYNAX Office: 5/5 Hazır');
+    updateStatusBar('SYNAX Office: 8/8 Hazır');
     broadcast({ type: 'missionDone' });
   }
 }
@@ -192,8 +192,8 @@ function openFullScreenOffice(context) {
 function activate(context) {
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 98);
   statusBarItem.command = 'synaxOffice.openOffice';
-  statusBarItem.tooltip = 'SYNAX Agent Office (5 Gerçek Çalışan Ajan)';
-  updateStatusBar('SYNAX Office: 5/5 Hazır');
+  statusBarItem.tooltip = 'SYNAX Agent Office (8 Gerçek Çalışan Ajan)';
+  updateStatusBar('SYNAX Office: 8/8 Hazır');
   statusBarItem.show();
   context.subscriptions.push(statusBarItem);
 

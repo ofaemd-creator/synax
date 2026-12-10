@@ -229,8 +229,8 @@ function getOfficeWebviewHtml(agents, workspaceName) {
     <div class="brand">
       <div class="logo">SX</div>
       <div>
-        <h1>SYNAX Agent Office <span style="font-size:11px;color:var(--mint);font-weight:600;">v1.0 · Canlı Çoklu-Ajan</span></h1>
-        <div class="sub">5 Gerçek Çalışan Ajan · Dosya Okuma · Cerrahi Diff · Terminal Test · 923 Beceri & Mevzuat</div>
+        <h1>SYNAX Agent Office <span style="font-size:11px;color:var(--mint);font-weight:600;">v1.1 · 8 Gerçek Ajan</span></h1>
+        <div class="sub">Mimar · Kodlayıcı · Testçi · Güvenlik · Araştırmacı · Görsel/Video · Mevzuat/SUT · Akademik Q1</div>
       </div>
     </div>
     <div class="ws-pill">📁 ${wsEsc}</div>
@@ -252,7 +252,9 @@ function getOfficeWebviewHtml(agents, workspaceName) {
       <span class="chip" data-agent="architect" data-q="Çalışma alanındaki dosyaları tara ve projenin mimari özetini çıkar.">🏛️ Mimari Analiz</span>
       <span class="chip" data-agent="tester" data-q="Bu projedeki mevcut test veya lint komutlarını tespit et ve gerçekten çalıştırıp sonucunu raporla.">🔬 Testleri Koştur</span>
       <span class="chip" data-agent="security" data-q="Çalışma alanındaki dosyalarda gizli anahtar sızıntısı, güvenlik açığı veya hata yönetimi riski var mı tara.">🛡️ Güvenlik Taraması</span>
-      <span class="chip" data-agent="researcher" data-q="Mevzuat No 31275 ve SUT 17229 kapsamında trafik kazası engellilik ve tedavi giderleri özetini çıkar.">📚 Mevzuat & 923 Beceri</span>
+      <span class="chip" data-agent="media" data-q="/resim İstanbul Boğazında gün batımında fütüristik bir tıbbi yapay zeka laboratuvarı">🎨 Ücretsiz Flux Resim</span>
+      <span class="chip" data-agent="mevzuat" data-q="Mevzuat No 31275 ve SUT 17229 kapsamında trafik kazası 65+ yaş Balthazard ve tedavi giderleri özetini çıkar.">⚖️ Mevzuat & SUT</span>
+      <span class="chip" data-agent="academic" data-q="COPE ve ICMJE kurallarına uygun Q1 SCIE makale giriş bölümü ve şeffaf LLM beyan şablonu hazırla.">🎓 Akademik Q1</span>
     </div>
     <textarea id="goalInput" placeholder="Bir görev yazın... (Örn: 'api.js dosyasını incele, hataları düzelt, güvenlik denetimi yap ve testleri çalıştır')"></textarea>
     <div class="controls">
@@ -273,7 +275,7 @@ function getOfficeWebviewHtml(agents, workspaceName) {
     <div class="feed-list" id="feedList">
       <div class="msg" style="border-left-color:#8ee2db;">
         <div class="msg-meta"><span>🏢 SYNAX Agent Office</span><span>Hazır</span></div>
-        <div class="msg-body">5 ajan masasında hazır. Yukarıdan bir masaya tıklayıp tek ajana görev verebilir veya "🚀 Takım Görevi Başlat" ile Mimar → Kodlayıcı → Güvenlik → Testçi boru hattını gerçek çalışma alanı dosyaları üzerinde çalıştırabilirsiniz.</div>
+        <div class="msg-body">8 uzman ajan masasında hazır (503/yoğunluk otomatik yeniden deneme aktif). Bir masaya tıklayıp tek ajana görev verebilir veya "🚀 Takım Görevi Başlat" ile Mimar → Kodlayıcı → Güvenlik → Testçi boru hattını gerçek çalışma alanı dosyaları üzerinde çalıştırabilirsiniz.</div>
       </div>
     </div>
   </div>
