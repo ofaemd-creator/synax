@@ -328,6 +328,15 @@
   </script>
 </head>
 <body>
+<style id="synax-suite-bar-css">
+.synax-suite-bar{position:sticky;top:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 16px;background:rgba(8,16,22,0.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(142,226,219,0.18);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;font-size:12px;line-height:1.2}
+.synax-suite-bar .sb-brand{font-weight:800;color:#8ee2db;text-decoration:none;letter-spacing:.3px}
+.synax-suite-bar .sb-links{display:flex;flex-wrap:wrap;gap:5px}
+.synax-suite-bar .sb-links a{color:#cfe4ec;text-decoration:none;padding:4px 9px;border-radius:999px;border:1px solid transparent;font-weight:600;transition:all .15s ease}
+.synax-suite-bar .sb-links a:hover,.synax-suite-bar .sb-links a.active{color:#8ee2db;background:rgba(14,165,164,0.18);border-color:rgba(142,226,219,0.32)}
+</style>
+<nav class="synax-suite-bar" aria-label="SYNAX Suite Navigation"><a class="sb-brand" href="https://synaxcode.com">⚡ SYNAXCODE Suite</a><div class="sb-links"><a href="https://synaxcode.com">Ana Portal</a><a href="https://chat.synaxcode.com">Chat 2.0</a><a href="https://code.synaxcode.com" class="active">Web IDE</a><a href="https://synaxcode.org">Akademik</a><a href="https://synaxcode.com/benchmarks.html">Benchmarks</a><a href="https://synaxcode.com/news.html">Haberler</a><a href="https://synaxcode.com/legal.html">Lisans & KVKK</a></div></nav>
+
   <div class="ide-shell">
     <!-- TOP TITLEBAR -->
     <header class="ide-titlebar">

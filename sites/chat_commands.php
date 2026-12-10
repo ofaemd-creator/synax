@@ -117,7 +117,7 @@ function synax_skill_catalog(): array {
         'humanize' => [
             'Metni anlamını ve atıflarını koruyarak doğal ve akıcı düzenle',
             'synax-turbo-flash', false, 'all',
-            'De-AI Editör protokolü: yapay zeka klişelerini ("delve", "testament", "crucial tapestry", aşırı simetrik üçlemeler) temizle, cümle ritmini çeşitlendir, AMA 11th Ed. akıcılığına getir. Anlamı, sayıları ve tüm atıfları eksiksiz koru.',
+            'COPE & ICMJE Uyumlu Akademik Dil Editörü protokolü: tekrarlayan kalıpları temizle, cümle ritmini ve bilimsel açıklığı AMA 11th Ed. standardına getir, anlamı/sayıları/tüm atıfları eksiksiz koru ve sonuna dergi gönderimi için şeffaf ICMJE/COPE yapay zekâ kullanım beyan taslağı ekle.',
             'akademik'
         ],
         'klinik' => [

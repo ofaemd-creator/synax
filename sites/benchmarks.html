@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYNAXCODE — Şeffaf Benchmark, CI Doğrulama & Kanıt Merkezi</title>
+  <style>
+    :root {
+      --bg: #081016;
+      --card: #0f1b24;
+      --card-2: #13222e;
+      --border: rgba(142, 226, 219, 0.18);
+      --mint: #8ee2db;
+      --teal: #0ea5a4;
+      --ok: #10b981;
+      --text: #e6f2f5;
+      --muted: #93aab5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #102a38 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      line-height: 1.6;
+    }
+    .synax-suite-bar {
+      position: sticky; top: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 18px;
+      background: rgba(8, 16, 22, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(142, 226, 219, 0.18);
+      font-size: 12.5px;
+    }
+    .synax-suite-bar .sb-brand { font-weight: 800; color: #8ee2db; text-decoration: none; letter-spacing: 0.3px; }
+    .synax-suite-bar .sb-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .synax-suite-bar .sb-links a {
+      color: #cfe4ec; text-decoration: none; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid transparent; font-weight: 600; transition: all 0.15s ease;
+    }
+    .synax-suite-bar .sb-links a:hover,
+    .synax-suite-bar .sb-links a.active {
+      color: #8ee2db; background: rgba(14,165,164,0.16); border-color: rgba(142,226,219,0.3);
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(14,165,164,0.14), rgba(15,27,36,0.95));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      margin-bottom: 22px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 26px; }
+    .hero p { margin: 0; color: #c7dde6; max-width: 780px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 20px 0 24px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .kpi .val { font-size: 26px; font-weight: 800; color: var(--mint); line-height: 1.2; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 12px; font-size: 17px; color: var(--mint); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(142,226,219,0.12); }
+    th { color: var(--mint); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .pass {
+      display: inline-block; padding: 2px 9px; border-radius: 999px;
+      background: rgba(16,185,129,0.18); color: #6ee7b7; font-weight: 700; font-size: 11.5px;
+    }
+    code {
+      background: rgba(142,226,219,0.1); color: var(--mint);
+      padding: 2px 6px; border-radius: 6px; font-size: 12px;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 32px; }
+    footer a { color: var(--mint); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <nav class="synax-suite-bar" aria-label="SYNAX Suite Navigation">
+    <a class="sb-brand" href="https://synaxcode.com">⚡ SYNAXCODE Suite</a>
+    <div class="sb-links">
+      <a href="https://synaxcode.com">Ana Portal</a>
+      <a href="https://chat.synaxcode.com">Chat 2.0</a>
+      <a href="https://code.synaxcode.com">Web IDE</a>
+      <a href="https://synaxcode.org">Akademik</a>
+      <a href="https://synaxcode.com/benchmarks.html" class="active">Benchmarks</a>
+      <a href="https://synaxcode.com/news.html">Haberler</a>
+      <a href="https://synaxcode.com/legal.html">Lisans & KVKK</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <section class="hero">
+      <h1>SYNAXCODE Şeffaf Benchmark & Doğrulama Merkezi</h1>
+      <p>Tüm metrikler herkese açık GitHub Actions CI koşularından, resmi <code>mevzuat.gov.tr</code> indekslerinden ve DigiCert RFC-3161 kriptografik zaman damgasından doğrudan doğrulanabilir.</p>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi"><div class="val">3 / 3 PASS</div><div class="lbl">Cross-Platform CI (macOS ARM64 · Ubuntu AVX2 · Windows)</div></div>
+      <div class="kpi"><div class="val">2.311</div><div class="lbl">Resmi mevzuat.gov.tr + SUT Doğrulanmış Kayıt</div></div>
+      <div class="kpi"><div class="val">923</div><div class="lbl">19 Alanda Aktif Uzmanlık Becerisi (BECERI_PAKETI)</div></div>
+      <div class="kpi"><div class="val">0-ULP</div><div class="lbl">Formal Aralık Doğrulaması + Sıfır-Hata Balthazard & AST</div></div>
+    </section>
+
+    <section class="card">
+      <h2>1. Çapraz Platform Derleyici & SDK CI Matrisi (GitHub Actions)</h2>
+      <table>
+        <thead>
+          <tr><th>Platform & Mimari</th><th>Derleme & Doğrulama Kapsamı</th><th>Süre</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>macOS ARM64 NEON</strong> (<code>apple-m1</code>)</td>
+            <td>C11/C++17 SDK, 19-Suite Unified Compiler, Differential Myelin, IEC 62304, Sovereign/SUT/923-Skill</td>
+            <td>2m 28s</td>
+            <td><span class="pass">✓ PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>Ubuntu x86_64 Clang + AVX2</strong> (<code>-mavx2 -mfma</code>)</td>
+            <td>C11/C++17 SDK, Differential Fuzzing, E-Graph & Formal Prover, VSIX Build, Sovereign/SUT/923-Skill</td>
+            <td>55s</td>
+            <td><span class="pass">✓ PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>Windows Python 3.12 SDK</strong></td>
+            <td>Lexer/Parser/Typechecker, LSP, WFDB, Autonomous Agent, Sovereign/SUT/923-Skill, VSIX Build</td>
+            <td>39s</td>
+            <td><span class="pass">✓ PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>GitHub CodeQL SAST</strong></td>
+            <td>Otomatik statik güvenlik ve kod zafiyeti taraması (<code>main</code> dalı)</td>
+            <td>1m 48s</td>
+            <td><span class="pass">✓ PASS</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>2. Resmi Türkiye Mevzuatı, Bilirkişilik & SUT Doğrulama Tablosu</h2>
+      <table>
+        <thead>
+          <tr><th>Mevzuat No</th><th>Resmi Kaynak (mevzuat.gov.tr)</th><th>İndekslenen Kapsam</th><th>Doğrulama</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>31275</code></td>
+            <td>Erişkinler İçin Engellilik Değerlendirmesi Yönetmeliği (RG 20.02.2019/30692)</td>
+            <td>Ana metin + Ek-2 Alan Kılavuzu + Ek-3 Balthazard (m.10/4 65+ yaş +%10) + Ek-4 (m.9/3)</td>
+            <td><span class="pass">359 Parça · Doğrulandı</span></td>
+          </tr>
+          <tr>
+            <td><code>31274</code></td>
+            <td>ÇÖZGER — Çocuklar İçin Özel Gereksinim Değerlendirmesi (18 Yaş Altı)</td>
+            <td>Ana metin + Ek-2 Çocuk Kılavuzu + Ek-3 Mevzuat Uyum Tablosu</td>
+            <td><span class="pass">255 Parça · Doğrulandı</span></td>
+          </tr>
+          <tr>
+            <td><code>12511</code></td>
+            <td>İş Kazası & Meslek Hastalığı Yönetmeliği (RG 11.10.2008/27021)</td>
+            <td>Ana metin + Ek-1/Ek-2 Meslek Hastalıkları + A, B, C, D, E Cetvelleri</td>
+            <td><span class="pass">390 Parça · Doğrulandı</span></td>
+          </tr>
+          <tr>
+            <td><code>38968</code></td>
+            <td>Maluliyet ve Çalışma Gücü Kaybı Tespiti Yönetmeliği (RG 28.09.2021/31612)</td>
+            <td>Ana metin + Ek-1 Hastalık Listesi (%60 Genel Maluliyet)</td>
+            <td><span class="pass">138 Parça · Doğrulandı</span></td>
+          </tr>
+          <tr>
+            <td><code>17229</code></td>
+            <td>SGK Sağlık Uygulama Tebliği (SUT — Tüm Güncel Değişiklikler İşlenmiş)</td>
+            <td>1.02M karakter tam SUT metni (KTK m.98, acil, yoğun bakım, ilave ücret, EK-2/B-C, EK-4/A)</td>
+            <td><span class="pass">1.169 Parça · Doğrulandı</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>3. Kriptografik Bütünlük, Etik & Lisans Kanıtları</h2>
+      <ul>
+        <li><strong>DigiCert Public RFC-3161 Zaman Damgası:</strong> 51 çekirdek kaynak dosya (26.904 satır) SHA-256 manifestosu damgalandı (<code>Serial: 0xF5911C842E91EEC8FC49E27AFCC47747</code>).</li>
+        <li><strong>COPE & ICMJE Şeffaf Akademik Etik:</strong> Akademik dil editörlüğü modülü yapay zekâ gizleme aracı değil; AMA 11th Ed. akıcılığı, dilbilgisi iyileştirme ve dergi politikalarına uygun şeffaf LLM beyan şablonu sunar.</li>
+        <li><strong>Açık Kaynak & Ticari Çift Lisans:</strong> Apache License 2.0 + SYNAX Commercial License — tüm detaylar <a href="https://synaxcode.com/legal.html" style="color:var(--mint);">synaxcode.com/legal.html</a> ve <a href="https://github.com/ofaemd-creator/synax" style="color:var(--mint);">github.com/ofaemd-creator/synax</a> adresinde herkese açıktır.</li>
+      </ul>
+    </section>
+
+    <footer>
+      © 2026 Dr. Ömer Faruk Aydın · SYNAXCODE · <a href="https://synaxcode.com/legal.html">Lisans & KVKK</a> · <a href="https://github.com/ofaemd-creator/synax/actions">Canlı GitHub Actions CI</a>
+    </footer>
+  </div>
+</body>
+</html>

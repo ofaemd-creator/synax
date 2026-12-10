@@ -93,6 +93,15 @@
   </script>
 </head>
 <body class="min-h-screen flex flex-col bg-[#040711] text-slate-100 overflow-x-hidden">
+<style id="synax-suite-bar-css">
+.synax-suite-bar{position:sticky;top:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 16px;background:rgba(8,16,22,0.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(142,226,219,0.18);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;font-size:12px;line-height:1.2}
+.synax-suite-bar .sb-brand{font-weight:800;color:#8ee2db;text-decoration:none;letter-spacing:.3px}
+.synax-suite-bar .sb-links{display:flex;flex-wrap:wrap;gap:5px}
+.synax-suite-bar .sb-links a{color:#cfe4ec;text-decoration:none;padding:4px 9px;border-radius:999px;border:1px solid transparent;font-weight:600;transition:all .15s ease}
+.synax-suite-bar .sb-links a:hover,.synax-suite-bar .sb-links a.active{color:#8ee2db;background:rgba(14,165,164,0.18);border-color:rgba(142,226,219,0.32)}
+</style>
+<nav class="synax-suite-bar" aria-label="SYNAX Suite Navigation"><a class="sb-brand" href="https://synaxcode.com">⚡ SYNAXCODE Suite</a><div class="sb-links"><a href="https://synaxcode.com">Ana Portal</a><a href="https://chat.synaxcode.com">Chat 2.0</a><a href="https://code.synaxcode.com">Web IDE</a><a href="https://synaxcode.org" class="active">Akademik</a><a href="https://synaxcode.com/benchmarks.html">Benchmarks</a><a href="https://synaxcode.com/news.html">Haberler</a><a href="https://synaxcode.com/legal.html">Lisans & KVKK</a></div></nav>
+
 
   <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS, CALM PROTOTYPE TOKENS) -->
   <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
@@ -178,7 +187,7 @@
             <option value="academic-revision-response">17. academic-revision-response (Hakemlere Madde Madde Yanıt)</option>
             <option value="academic-integrity-audit">18. academic-integrity-audit (COPE/ICMJE Etik &amp; AI Beyanı)</option>
             <option value="academic-literature-discovery">19. academic-literature-discovery (PubMed/CrossRef Keşif)</option>
-            <option value="humanizer">21. humanizer (De-AI Humanizer · Sıfır Yapay Zeka Klişesi)</option>
+            <option value="humanizer">21. academic-style-editor (COPE &amp; ICMJE Uyumlu Akademik Dil Editörü · AMA 11th Ed.)</option>
           </select>
         </div>
         <div class="lg:col-span-5">
@@ -237,7 +246,7 @@
       {num:18, id:'academic-integrity-audit', t:'Akademik Dürüstlük & Etik', d:'Atıf, özgünlük, COPE/ICMJE etik, CRediT ve AI beyanı'},
       {num:19, id:'academic-literature-discovery', t:'Bibliyografik Literatür Keşfi', d:'PubMed, CrossRef ve SciSpace uyumlu makale karşılaştırma'},
       {num:20, id:'academic-publication-pipeline', t:'21-Beceri Yayın Orkestratörü', d:'Tüm 21 beceriyi koordine ederek uçtan uca Q1 yayın hazırlığı'},
-      {num:21, id:'humanizer', t:'Akademik Humanizer (De-AI)', d:'45+ yapay zeka klişesini temizleyerek doğal akademik anlatım'}
+      {num:21, id:'humanizer', t:'COPE & ICMJE Akademik Dil Editörü', d:'AMA 11th Ed. akıcılığı, dilbilgisi iyileştirme ve dergi politikalarına uygun şeffaf LLM beyan şablonu'}
     ];
 
     function renderGrid() {
