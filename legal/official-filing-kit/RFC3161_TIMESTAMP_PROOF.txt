@@ -1,0 +1,22 @@
+AUTHORITY : DigiCert Public RFC-3161 TSA (http://timestamp.digicert.com)
+STATUS    : Granted (RFC-3161 Cryptographic Timestamp)
+
+Status info:
+Status: Granted.
+Status description: unspecified
+Failure info: unspecified
+
+TST info:
+Version: 1
+Policy OID: 2.16.840.1.114412.7.1
+Hash Algorithm: sha256
+Message data:
+    0000 - 9b 05 93 0b 66 c7 9a 78-56 45 76 18 9f 7b 27 36   ....f..xVEv..{'6
+    0010 - bb 78 9a 9f e6 02 db 69-f0 a8 b5 46 a5 7e 2a cf   .x.....i...F.~*.
+Serial number: 0xF5911C842E91EEC8FC49E27AFCC47747
+Time stamp: Dec 10 21:01:38 2026 GMT
+Accuracy: unspecified
+Ordering: no
+Nonce: unspecified
+TSA: unspecified
+Extensions:

@@ -1,19 +1,10 @@
-# Medical & Biomedical Research Disclaimer
+# Medical, Medicolegal & Regulatory Research Disclaimer
 
-> [!IMPORTANT]
-> **RESEARCH SOFTWARE — NOT A CLINICAL MEDICAL DEVICE**
+**SYNAX / SYNAXCODE (https://synaxcode.com · https://chat.synaxcode.com)**
 
-## 1. Non-Clinical & Purely Experimental Status
-The biomedical algorithms, signal simulators (including Arterial Blood Pressure, Central Venous Pressure, Coronary Perfusion Pressure, and Electrocardiogram pipelines), and classification routines provided in SYNAX repositories are strictly for **academic, computational, and algorithmic research purposes only**.
-
-- This software is **NOT** a certified medical device under the European Union Medical Device Regulation (EU MDR 2017/745), U.S. FDA 21 CFR regulations, or IEC 60601-2-4 standards.
-- This software has **NOT** undergone formal clinical validation or clinical trials.
-- This software is **NOT** intended to diagnose, monitor, treat, cure, or prevent any disease, medical condition, or cardiac rhythm disorder.
-- This software must **NEVER** be used to direct patient care, defibrillation, cardiopulmonary resuscitation (CPR), or any life-critical emergency medical decision.
-
-## 2. Intended Academic Research Scope
-Any cardiac rhythm analysis or signal quality assessment implemented within SYNAX is restricted to retrospective, non-interventional benchmark studies on open scientific databases (such as PhysioNet CU-DB, MIT-BIH Arrhythmia Database). Outputs such as `SHOCKABLE_CANDIDATE` or `INDETERMINATE` represent computational classifications within research benchmarks and do not constitute medical opinions or treatment indications.
-
-## 3. Limitation of Liability
-Pursuant to Section 8 of the Apache License 2.0, the authors, contributors, and copyright holders disclaim all liability for any medical, clinical, direct, indirect, or consequential damages resulting from the use or misuse of this software.
-
+1. **Decision-Support & Research Only:** SYNAX biomedical compilers, academic writing assistants, medicolegal/maluliyet calculators (including Balthazard & Mevzuat No: 31275 / 31274 / 12511 / 38968 / 17229 SUT lookup tools) are provided strictly for **informational, educational, research, and professional decision-support** purposes.
+2. **Not a Substitute for Authorized Clinical or Legal Determination:**
+   - SYNAX outputs do **not** constitute medical diagnosis, clinical treatment orders, or binding legal/judicial verdicts.
+   - Official disability (engellilik), work-accident (iş kazası MKGK), maluliyet, or forensic trauma percentages in Türkiye can **only** be determined through physical examination by authorized Health Boards (Sağlık Kurulu), SGK, or the Council of Forensic Medicine (Adli Tıp Kurumu — ATK).
+3. **Human Verification Required:** Licensed physicians, medical experts (bilirkişiler), attorneys, and researchers remain solely responsible for verifying all citations, statutory amendments on `mevzuat.gov.tr`, and clinical calculations before official submission.
+4. **No Warranty:** Provided "AS IS" per Apache License 2.0 Section 7 & 8 unless covered by a separate signed Enterprise Agreement.

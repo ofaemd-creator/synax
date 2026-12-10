@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYNAXCODE — Lisanslama, Kullanım Koşulları, KVKK ve Yasal Bildirimler</title>
+  <style>
+    :root {
+      --bg: #081016;
+      --card: #0f1b24;
+      --border: rgba(142, 226, 219, 0.18);
+      --mint: #8ee2db;
+      --teal: #0ea5a4;
+      --text: #e6f2f5;
+      --muted: #93aab5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #102a38 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      line-height: 1.65;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 36px 20px 64px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px;
+      padding-bottom: 20px; margin-bottom: 26px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+    .badge {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #087f83, #18323d);
+      color: var(--mint); font-weight: 800; display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(142,226,219,0.35);
+    }
+    nav a {
+      color: var(--mint); text-decoration: none; font-size: 13px; font-weight: 600;
+      margin-left: 16px;
+    }
+    nav a:hover { text-decoration: underline; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    h2 { margin: 0 0 12px; font-size: 17px; color: var(--mint); }
+    p, li { color: #d5e4ea; font-size: 14px; }
+    .meta { color: var(--muted); font-size: 12.5px; }
+    code {
+      background: rgba(142,226,219,0.1);
+      color: var(--mint);
+      padding: 2px 6px; border-radius: 6px; font-size: 12.5px;
+    }
+    .pill {
+      display: inline-block; font-size: 11.5px; font-weight: 700;
+      background: rgba(14,165,164,0.16); color: var(--mint);
+      border: 1px solid rgba(142,226,219,0.3);
+      border-radius: 999px; padding: 3px 10px; margin-right: 6px; margin-bottom: 6px;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="https://synaxcode.com">
+        <div class="badge">SX</div>
+        <div>
+          <div style="font-weight:800;font-size:16px;">SYNAXCODE Legal & Licensing</div>
+          <div class="meta">Copyright © 2026 Dr. Ömer Faruk Aydın · Tüm Hakları Saklıdır</div>
+        </div>
+      </a>
+      <nav>
+        <a href="https://synaxcode.com">Ana Sayfa</a>
+        <a href="https://chat.synaxcode.com">SYNAX Chat</a>
+        <a href="https://code.synaxcode.com">SYNAX IDE</a>
+        <a href="https://github.com/ofaemd-creator/synax">GitHub</a>
+      </nav>
+    </header>
+
+    <div class="card">
+      <h1>Yazılım Lisanslama ve Yasal Bildirim Merkezi</h1>
+      <p class="meta">Son Güncelleme: Aralık 2026 · Hak Sahibi: Dr. Ömer Faruk Aydın (SYNAXCODE)</p>
+      <div>
+        <span class="pill">Apache License 2.0</span>
+        <span class="pill">SYNAX Commercial Dual-License</span>
+        <span class="pill">RFC-3161 DigiCert Timestamp Verified</span>
+        <span class="pill">6698 KVKK Uyumlu</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Çift Lisanslama Politikası (Apache 2.0 + Ticari Lisans)</h2>
+      <p>SYNAX (.sx) programlama dili, derleyicisi, Sovereign Core 2.0 motoru, VS Code Chat 2.0 ve Agent Office eklentileri <strong>Apache License, Version 2.0</strong> kapsamında açık kaynak olarak lisanslanmıştır. Açık kaynak kullanımında <code>LICENSE</code> ve <code>NOTICE</code> bildirimlerinin korunması zorunludur.</p>
+      <p>Beyaz etiket (white-label) dağıtım, kapalı kaynak kurumsal gömme, özel SLA, kurum içi (on-premise) sovereign kurulum ve ticari garanti talepleri <strong>SYNAX Commercial License</strong> kapsamında ayrıca sözleşmeye bağlanır. İletişim: <code>dev@synaxcode.com</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2>2. Kriptografik Zaman Damgası & Fikri Mülkiyet (5846 SK & 6769 SK)</h2>
+      <p>SYNAXCODE kaynak kodları 5846 sayılı Fikir ve Sanat Eserleri Kanunu kapsamında eser sahibine aittir. Çekirdek kaynak kod manifestosu (51 çekirdek dosya · 26.904 satır) uluslararası <strong>DigiCert Public RFC-3161 Zaman Damgası Otoritesi</strong> ile kriptografik olarak damgalanmış ve doğrulanmıştır (<code>Serial: 0xF5911C842E91EEC8FC49E27AFCC47747</code>).</p>
+      <p><strong>Marka Koruması:</strong> <code>SYNAX</code>, <code>SYNAXCODE</code>, <code>SYNAX AI</code>, <code>SYNAX Chat 2.0</code> ve <code>SYNAX Agent Office</code> isimleri ve logoları hak sahibinin yazılı izni olmaksızın türev ürün veya ticari marka olarak kullanılamaz.</p>
+    </div>
+
+    <div class="card">
+      <h2>3. KVKK Aydınlatma Metni & Gizlilik Politikası (6698 sayılı Kanun)</h2>
+      <ul>
+        <li><strong>Kişiye Özel Sohbet İzolasyonu:</strong> <code>chat.synaxcode.com</code> üzerindeki sohbet geçmişi tarayıcı ve kullanıcı oturumu bazında izole edilir; başka kullanıcılarla paylaşılmaz.</li>
+        <li><strong>Veri Minimizasyonu:</strong> Hizmetin sunulması için zorunlu teknik loglar dışında kişisel sağlık verisi (ÖNKS) veya kimlik bilgisi girilmemesi önerilir; kullanıcılar sohbet geçmişlerini tek tıkla silebilir.</li>
+        <li><strong>Haklarınız:</strong> 6698 sayılı KVKK m. 11 kapsamındaki bilgi, düzeltme ve silme taleplerinizi <code>dev@synaxcode.com</code> adresine iletebilirsiniz.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>4. Tıbbi Bilirkişilik, Mevzuat/SUT ve Yapay Zeka Sorumluluk Reddi</h2>
+      <p>SYNAX üzerindeki tıbbi akademik analiz, Mevzuat No 31275 / 31274 / 12511 / 38968 / 17229 (SUT) sorgulamaları ve Balthazard hesaplayıcıları yalnızca <strong>bilgilendirme, araştırma ve profesyonel karar destek</strong> amaçlıdır.</p>
+      <p>Çıktılar tıbbi tanı, tedavi talimatı veya bağlayıcı yargısal hüküm yerine geçmez. Resmi engellilik, iş kazası MKGK, maluliyet veya adli tıp oranları yalnızca bizzat fiziki muayene ile yetkili Sağlık Kurulları, SGK veya Adli Tıp Kurumu (ATK) tarafından belirlenebilir.</p>
+    </div>
+
+    <footer>
+      © 2026 Dr. Ömer Faruk Aydın · SYNAXCODE · Apache-2.0 & Commercial Dual-License · <a href="mailto:dev@synaxcode.com" style="color:var(--mint);">dev@synaxcode.com</a>
+    </footer>
+  </div>
+</body>
+</html>

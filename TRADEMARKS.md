@@ -1,18 +1,22 @@
-# SYNAX Trademark Policy
+# SYNAXCODE Trademark & Brand Guidelines
 
-The names **SYNAX**, **SYNAXCODE**, **Synapse-Nano**, and associated official logos, branding, and domain names (`synaxcode.com`, `synaxcode.org`, `synaxcode.online`) are trademarks of Ömer Faruk Aydın and the SYNAX Project.
+**Owner:** Dr. Ömer Faruk Aydın (SYNAXCODE · https://synaxcode.com)
 
-## Open Source vs. Trademarks
+## Protected Marks
+- **SYNAX**
+- **SYNAXCODE**
+- **SYNAX AI**
+- **SYNAX Core 2.0**
+- **SYNAX Agent Office**
+- **SYNAX Chat 2.0**
 
-While the source code and documentation of SYNAX are freely licensed under the **Apache License, Version 2.0**, the Apache License explicitly does **not** grant trademark rights (see Section 6 of `LICENSE`).
+## Permitted Nominative Use
+- Referring truthfully to SYNAX software, compatibility, or academic benchmarks (e.g., *"Built with SYNAX"* or *"Compatible with SYNAX Compiler"*).
+- Linking to `https://synaxcode.com` or `https://github.com/ofaemd-creator/synax`.
 
-### Allowed Uses:
-- Referencing SYNAX accurately to describe software written in, compiled with, or compatible with SYNAX.
-- Linking to the official websites ([synaxcode.com](https://synaxcode.com), [synaxcode.org](https://synaxcode.org)).
-- Stating compatibility (e.g., "Compatible with SYNAX v1.0 specifications").
+## Prohibited Use Without Written Permission
+- Naming a derivative product, fork, SaaS service, or marketplace extension `SYNAX`, `SYNAXCODE`, or any confusingly similar variant.
+- Implying official endorsement, certification, or partnership by SYNAXCODE.
+- Registering domains, social handles, or trademarks containing `SYNAX` or `SYNAXCODE`.
 
-### Prohibited Uses Without Explicit Permission:
-- Using the SYNAX name, logo, or confusingly similar variations as the primary name of your commercial product, service, or organization.
-- Registering domain names or trademarks containing the word `synax` or `synaxcode`.
-- Implying endorsement, sponsorship, or official affiliation by the SYNAX Project or its founder where none exists.
-
+All trademark rights are reserved under Turkish Industrial Property Law (6769 sayılı SMK) and international conventions. Contact: `dev@synaxcode.com`.

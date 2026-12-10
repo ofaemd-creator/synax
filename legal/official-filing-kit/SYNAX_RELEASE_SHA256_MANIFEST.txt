@@ -1,0 +1,57 @@
+SYNAXCODE CRYPTOGRAPHIC SHA-256 SOURCE MANIFEST
+Owner     : Dr. Omer Faruk Aydin (https://synaxcode.com)
+License   : Apache-2.0 + SYNAX Commercial Dual-License
+GitCommit : bb5bbb3c7f3afe02c72a72563d03fb13b086aaa7
+Timestamp : 2026-12-10T21:01:37Z
+--------------------------------------------------------------------------------
+2eafffd2937a98ecd665138b131f81ad37545ae75560db694bfabdfb58f651c3  synax_myelin_engine.c
+686e6821d6ea88a70801cf7f1dfcf546773d43fd7729be171a223a4e43d4e866  include/synax.h
+a53092db191450adb862d1fb5846532776587e40a9d7d5e4e6d9434186a427fc  include/synax.hpp
+3f16108b9b62663acb8307ff10f2ca210cdcee2ce53996297feefd986bd0bc84  src/synax/__init__.py
+f133b762135c838d4a6373df03612a1ea75d36c111187328947641264c838888  src/synax/academic_skills.py
+8594b64906186311df912ccbbfea0806729fc5a035a1b30747b0684d520aac60  src/synax/agent.py
+76d5cbe5377170b46d245a1c242e152723593ecbaac26c5f9ee04a87bd74707c  src/synax/agent_actions.py
+6c867efef1ce5e39a7934d2ed2b331760fec07e8fcfee7633476c9f0074e23f0  src/synax/agent_office.py
+207d1fa9136becff37f8debf973406fafd78a4c635002fb6c0f83427fb4ec85e  src/synax/biomedical_autocal.py
+93c3c9c1c6a843357ff76a66a5166007fe579bab3b0ac652952f45d7e3475eac  src/synax/c_header_emitter.py
+0f8ab93d9d87e7e7c646d42a4029d19df7670ef7748f49937f5993cf5747cba8  src/synax/chat_router.py
+06dd24048399a8cda6174c240e9aebb98bd5e875282bb93b9fe262ac574d2a41  src/synax/compliance.py
+be22235e31485106f920ff803587c82feba9e9ada1a269e3c6d678ed3f04c3cd  src/synax/computer_agent.py
+904e44daca0d0c08f9a71c640ccd24803468bd2e5404db19a1625c8a6ab89e67  src/synax/context_vault.py
+2aff193d530557f556e989a5f36fa156e7d030e704d9c17ba0a9c853d2efe6d3  src/synax/ecc_bridge.py
+0b770ca33796a1d614bcdb5885a7eac0fbcfeb9a0228debe6008057a22cb0a0e  src/synax/ecosystem.py
+2fd3583044af979c6a675ac58ca865a30b9da8bd247ab0480cc316c2e25d0dcc  src/synax/egraph.py
+49bcd02da5bd66970f911bf8785e9d91ff47d9a3690c5d96f8941d119c599c9c  src/synax/formal_prover.py
+8792561e13601ae3702afb96736bcb24f54e759f135dd673266e6be2324f33ca  src/synax/formatter.py
+af065a70625522a793b635c6646dfbc2707a95076ee24c5361eb781fc443fac3  src/synax/frugal_engine.py
+7f671c5eaede68f676dfcb781062a301dce9c941d48bb6641f173aeae1245356  src/synax/hardware.py
+dc42ece175d9446828363d6df6962e9705d9a7ad1c885b8918df795c67e959ee  src/synax/interpreter.py
+b5130f4e8f3e73e53b20bd5ab28b55b2896bc5aa14074b61cd9f8e3145aae5d4  src/synax/lexer.py
+186f94193696e1ca07c42714ecf690546117d359646aaff613cdfa94cfa78a59  src/synax/mcp_server.py
+3c3a34b3f81b16a98456238359b906240802521371724bacbaf029ee9e9f3a32  src/synax/myelin_store.py
+99c8b6baabbd6917afce843d280b4b9e79466126757522d4eaabc7c4ce5cb62b  src/synax/office_automation_daemon.py
+3e527c18355f979e7a8bbdd0f023163ac734c5d8e212700f2f010a0117f02c20  src/synax/office_mcp_server.py
+32e45d5a2f3b6a2d4c4ff84704c2b69f80a8aeeae33d767785ac37b900b42472  src/synax/parser.py
+1a21a05870d159f9044f744a7c532e50561c72597752c59fd252dc816c00e9fb  src/synax/profiler_debugger.py
+a7a083057ee41fbf326363b883772de0427ecfcf2738419c5cbe9e46f9ce2af7  src/synax/python_bridge.py
+60414bf7af1eff5ba6f571b11048dc4d7e3a53be8987190b018a571c64dc6692  src/synax/react_agent_engine.py
+3f5e8732eb066b217dabd995e9cfbd67c378a8b2888e05b139db63f15b2fb7cb  src/synax/sandbox.py
+a277d3889a84c8eb5f5a005f51638031124632f4eea01bc685beac277ecd524f  src/synax/sdk.py
+e4d07b3bd30c8c80c0187fa84055826deb86e370da870ef3b72a662637c7685e  src/synax/self_evolution_engine.py
+34ad4d34267ad1ad0f8e1fe612310cf95cb582eccab782ea06a6c904df8d4724  src/synax/semantic_lock.py
+9efa158d99fd2277c44e982f20aa0f4c93bf740efc5c3fd9a8d314fc23229386  src/synax/studio_app.py
+a0e416a0af20b74d64ea3b63601aabb81a3ac43cc60b55379f036704162495af  src/synax/super_llm.py
+2a51e3e3c100355b269473bdde8a57f3852b0f8b9da1ad86269a9c126f9b30e5  src/synax/synax_llm.py
+db0fa6c743a1a1e067e41f4d79adaf70aca01282b3643a356231446c73f23163  src/synax/telegram_bot.py
+38b4f68f0568954bad9909a4c921f2729058ec7238613dbb4cf8954f864e1750  src/synax/token_shield.py
+f7ea064ab812ec299e3add18147f70a3cc73a30d5fcdafababdc4c5a55045685  src/synax/type_system.py
+95eac34108cab2afdedf06929dd2790aa507e06fb1cfd14c98852a8aa6251db9  src/synax/updater.py
+4d7ab1af72fb9f43a039b528a2bf963a443f3438588abd8443a5a9488ee5fcd5  src/synax/verification.py
+11ef2c66f9cbe673572c0633d1c28553b9c9a4f5500e37378e69c5bad3c3139a  src/synax/vscode_chat_app.py
+594f00df09e3611b5b64975183182b7cbfdb5b6482a600a519712f6ec081b226  deploy/sovereign-llm/server.py
+af60bbb25cda5afadbf9d398060fdce7ccc645d154900e3b807621c37349d6d8  deploy/sovereign-llm/Modelfile.synax-core
+fbfb624b43de7f48200a3b201c5ec24f8ed5bd819323d27a0991d893d0024a3f  editors/vscode-synax-agent-office/agent-engine.js
+7b7986f84430c79a0a6688226fc2ddbebc46554bca647b82b48f3ccd82b4239d  editors/vscode-synax-agent-office/extension.js
+1aac6694b56d2c518a31150605dacd39492678c7515b60f8b1882f66f06720f7  editors/vscode-synax-agent-office/office-webview.js
+8401a52c1037b34b03bd5abc16bd6e66f04633e0385be274e8a4eb93490a6801  sites/api.php
+c81eac0cd11395aae89945408ba582db77cf58f3e2f64bd16af73e48ec39480a  sites/chat_commands.php

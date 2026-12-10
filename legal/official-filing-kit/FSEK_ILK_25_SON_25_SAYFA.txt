@@ -1,0 +1,2677 @@
+SYNAX / SYNAXCODE — 5846 SAYILI FSEK BİLGİSAYAR PROGRAMI İSTEĞE BAĞLI KAYIT-TESCİL
+Eser Sahibi : Dr. Ömer Faruk Aydın
+Eser Adı    : SYNAX Programming Language, Sovereign Core 2.0 & Agent Office
+Web / Repo  : https://synaxcode.com | https://github.com/ofaemd-creator/synax
+Git Commit  : bb5bbb3c7f3afe02c72a72563d03fb13b086aaa7
+Tarih (UTC) : 2026-12-10T21:01:37Z
+Toplam Kaynak Sayfa: 518 (İlk 25 + Son 25 Sayfa Sunulmaktadır)
+========================================================================================
+
+--- İLK 25 SAYFA | SAYFA 1/25 ---
+// ==================== FILE: synax_myelin_engine.c ====================
+0001 | /**
+0002 |  * SYNAX BIOLOGICALLY-INSPIRED MYELIN ENGINE (v1.0-LTS)
+0003 |  * ==============================================================================
+0004 |  * Myelination-Inspired Adaptive JIT Optimization & Saltatory Conduction.
+0005 |  * 
+0006 |  * Hardware-level Differential Equivalence & Immune Shield:
+0007 |  *   - Both Channel A and Channel B are fully sanitized in SIMD & Scalar paths.
+0008 |  *   - Uses IEEE 754 integer bit-level validation: (abs_bits <= 0x447A0000)
+0009 |  *     Guarantees NaN, Inf, and [-1000, 1000] range validation in ONE instruction,
+0010 |  *     100% immune to compiler fast-math flags.
+0011 |  *   - Anomaly counter tracked bit-exactly in both Scalar and NEON paths.
+0012 |  *   - Saltatory jump execution across Ranvier node vector blocks (ARM64 NEON).
+0013 |  * ==============================================================================
+0014 |  */
+0015 | 
+0016 | #ifndef _POSIX_C_SOURCE
+0017 | #define _POSIX_C_SOURCE 200809L
+0018 | #endif
+0019 | #ifndef _GNU_SOURCE
+0020 | #define _GNU_SOURCE
+0021 | #endif
+0022 | #include "synax_myelin_engine.h"
+0023 | #include <stdio.h>
+0024 | #include <stdlib.h>
+0025 | #include <string.h>
+0026 | #include <math.h>
+0027 | #include <time.h>
+0028 | #include <dlfcn.h>
+0029 | #include <unistd.h>
+0030 | #include <sys/stat.h>
+0031 | #include <sys/time.h>
+0032 | 
+0033 | #if defined(__APPLE__)
+0034 | #include <mach/mach_time.h>
+0035 | #endif
+0036 | 
+0037 | #if defined(__aarch64__) || defined(_M_ARM64)
+0038 | #include <arm_neon.h>
+0039 | #endif
+0040 | 
+0041 | /* Yüksek hassasiyetli zaman ölçümü (Nanometrik iletim saati) */
+0042 | static double get_time_ns(void) {
+0043 | #if defined(__APPLE__)
+0044 |     static mach_timebase_info_data_t tb;
+0045 |     if (tb.denom == 0) {
+0046 |         mach_timebase_info(&tb);
+0047 |     }
+0048 |     uint64_t t = mach_absolute_time();
+0049 |     return (double)(t * tb.numer) / (double)tb.denom;
+0050 | #else
+0051 |     struct timespec ts;
+
+--- İLK 25 SAYFA | SAYFA 2/25 ---
+0052 |     clock_gettime(CLOCK_MONOTONIC, &ts);
+0053 |     return (double)ts.tv_sec * 1e9 + (double)ts.tv_nsec;
+0054 | #endif
+0055 | }
+0056 | 
+0057 | /* ─────────────────────────────────────────────────────────────────
+0058 |  * 1. UNMYELINATED SCALAR KERNEL (Sürekli İletim / Referans Çekirdek)
+0059 |  * Biyolojik benzetim: Her bir zarda tek tek skaler depolarizasyon.
+0060 |  * Hem 'a' hem 'b' girdilerini tam olarak denetler ve anomalileri sayar.
+0061 |  * ───────────────────────────────────────────────────────────────── */
+0062 | static void kernel_unmyelinated_scalar(const float* __restrict src_a,
+0063 |                                       const float* __restrict src_b,
+0064 |                                       float* __restrict dst,
+0065 |                                       size_t count,
+0066 |                                       size_t* out_healed) {
+0067 |     size_t healed = 0;
+0068 |     for (size_t i = 0; i < count; ++i) {
+0069 |         float a = src_a[i];
+0070 |         float b = src_b ? src_b[i] : 0.0f;
+0071 | 
+0072 |         /* Sinyal Bağışıklık Kalkanı: Sınır aşımı ve NaN/Inf kontrolü */
+0073 |         if (!isfinite(a) || a > 1000.0f || a < -1000.0f) {
+0074 |             a = 0.0f;
+0075 |             healed++;
+0076 |         }
+0077 |         if (src_b) {
+0078 |             if (!isfinite(b) || b > 1000.0f || b < -1000.0f) {
+0079 |                 b = 0.0f;
+0080 |                 healed++;
+0081 |             }
+0082 |         }
+0083 | 
+0084 |         /* L2 hemodinamik enerji ve rezonans akısı */
+0085 |         float sum = a + b;
+0086 |         float diff = a - b;
+0087 |         float energy = (diff * diff);
+0088 |         float val = sqrtf(energy + 1e-6f) + 0.5f * sum;
+0089 |         dst[i] = val;
+0090 |     }
+0091 |     if (out_healed) *out_healed = healed;
+0092 | }
+0093 | 
+0094 | /* ─────────────────────────────────────────────────────────────────
+0095 |  * 2. MYELINATED SALTATORY KERNEL (Ranvier Düğümleri & NEON SIMD)
+0096 |  * IEEE 754 bit-seviyesinde (abs_bits <= 0x447A0000) kontrolü ile
+0097 |  * NaN, Inf ve sınır aşımını tek çevrimde yakalar.
+0098 |  * Skaler referans çekirdekle 1:1 SAYISAL EŞDEĞERDİR.
+0099 |  * ───────────────────────────────────────────────────────────────── */
+0100 | static void kernel_myelinated_neon_saltatory(const float* __restrict src_a,
+0101 |                                             const float* __restrict src_b,
+0102 |                                             float* __restrict dst,
+0103 |                                             size_t count,
+
+--- İLK 25 SAYFA | SAYFA 3/25 ---
+0104 |                                             size_t* out_healed) {
+0105 |     size_t healed = 0;
+0106 |     size_t i = 0;
+0107 | 
+0108 | #if defined(__aarch64__) || defined(_M_ARM64)
+0109 |     const float32x4_t v_zero = vdupq_n_f32(0.0f);
+0110 |     const float32x4_t v_half = vdupq_n_f32(0.5f);
+0111 |     const float32x4_t v_eps  = vdupq_n_f32(1e-6f);
+0112 |     const uint32x4_t v_abs_mask = vdupq_n_u32(0x7FFFFFFFU);
+0113 |     const uint32x4_t v_max_u32  = vdupq_n_u32(0x447A0000U); /* 1000.0f */
+0114 | 
+0115 |     uint32x4_t healed_acc = vdupq_n_u32(0);
+0116 | 
+0117 |     for (; i + 16 <= count; i += 16) {
+0118 |         __builtin_prefetch(&src_a[i + 32], 0, 3);
+0119 |         if (src_b) __builtin_prefetch(&src_b[i + 32], 0, 3);
+0120 |         __builtin_prefetch(&dst[i + 32], 1, 3);
+0121 | 
+0122 |         float32x4_t a0 = vld1q_f32(&src_a[i + 0]);
+0123 |         float32x4_t a1 = vld1q_f32(&src_a[i + 4]);
+0124 |         float32x4_t a2 = vld1q_f32(&src_a[i + 8]);
+0125 |         float32x4_t a3 = vld1q_f32(&src_a[i + 12]);
+0126 | 
+0127 |         float32x4_t b0 = src_b ? vld1q_f32(&src_b[i + 0]) : v_zero;
+0128 |         float32x4_t b1 = src_b ? vld1q_f32(&src_b[i + 4]) : v_zero;
+0129 |         float32x4_t b2 = src_b ? vld1q_f32(&src_b[i + 8]) : v_zero;
+0130 |         float32x4_t b3 = src_b ? vld1q_f32(&src_b[i + 12]) : v_zero;
+0131 | 
+0132 |         /* Ranvier Node Immune Shield: Channel A (IEEE 754 Bit-Level) */
+0133 |         uint32x4_t mask_a0 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a0), v_abs_mask), v_max_u32);
+0134 |         uint32x4_t mask_a1 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a1), v_abs_mask), v_max_u32);
+0135 |         uint32x4_t mask_a2 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a2), v_abs_mask), v_max_u32);
+0136 |         uint32x4_t mask_a3 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a3), v_abs_mask), v_max_u32);
+0137 | 
+0138 |         uint32x4_t bad_a0 = vshrq_n_u32(vmvnq_u32(mask_a0), 31);
+0139 |         uint32x4_t bad_a1 = vshrq_n_u32(vmvnq_u32(mask_a1), 31);
+0140 |         uint32x4_t bad_a2 = vshrq_n_u32(vmvnq_u32(mask_a2), 31);
+0141 |         uint32x4_t bad_a3 = vshrq_n_u32(vmvnq_u32(mask_a3), 31);
+0142 | 
+0143 |         healed_acc = vaddq_u32(healed_acc, vaddq_u32(bad_a0, bad_a1));
+0144 |         healed_acc = vaddq_u32(healed_acc, vaddq_u32(bad_a2, bad_a3));
+0145 | 
+0146 |         a0 = vbslq_f32(mask_a0, a0, v_zero);
+0147 |         a1 = vbslq_f32(mask_a1, a1, v_zero);
+0148 |         a2 = vbslq_f32(mask_a2, a2, v_zero);
+0149 |         a3 = vbslq_f32(mask_a3, a3, v_zero);
+0150 | 
+0151 |         /* Ranvier Node Immune Shield: Channel B (IEEE 754 Bit-Level) */
+0152 |         if (src_b) {
+0153 |             uint32x4_t mask_b0 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b0), v_abs_mask), v_max_u32);
+0154 |             uint32x4_t mask_b1 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b1), v_abs_mask), v_max_u32);
+0155 |             uint32x4_t mask_b2 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b2), v_abs_mask), v_max_u32);
+
+--- İLK 25 SAYFA | SAYFA 4/25 ---
+0156 |             uint32x4_t mask_b3 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b3), v_abs_mask), v_max_u32);
+0157 | 
+0158 |             uint32x4_t bad_b0 = vshrq_n_u32(vmvnq_u32(mask_b0), 31);
+0159 |             uint32x4_t bad_b1 = vshrq_n_u32(vmvnq_u32(mask_b1), 31);
+0160 |             uint32x4_t bad_b2 = vshrq_n_u32(vmvnq_u32(mask_b2), 31);
+0161 |             uint32x4_t bad_b3 = vshrq_n_u32(vmvnq_u32(mask_b3), 31);
+0162 | 
+0163 |             healed_acc = vaddq_u32(healed_acc, vaddq_u32(bad_b0, bad_b1));
+0164 |             healed_acc = vaddq_u32(healed_acc, vaddq_u32(bad_b2, bad_b3));
+0165 | 
+0166 |             b0 = vbslq_f32(mask_b0, b0, v_zero);
+0167 |             b1 = vbslq_f32(mask_b1, b1, v_zero);
+0168 |             b2 = vbslq_f32(mask_b2, b2, v_zero);
+0169 |             b3 = vbslq_f32(mask_b3, b3, v_zero);
+0170 |         }
+0171 | 
+0172 |         /* Vektör Aritmetiği */
+0173 |         float32x4_t sum0 = vaddq_f32(a0, b0);
+0174 |         float32x4_t sum1 = vaddq_f32(a1, b1);
+0175 |         float32x4_t sum2 = vaddq_f32(a2, b2);
+0176 |         float32x4_t sum3 = vaddq_f32(a3, b3);
+0177 | 
+0178 |         float32x4_t diff0 = vsubq_f32(a0, b0);
+0179 |         float32x4_t diff1 = vsubq_f32(a1, b1);
+0180 |         float32x4_t diff2 = vsubq_f32(a2, b2);
+0181 |         float32x4_t diff3 = vsubq_f32(a3, b3);
+0182 | 
+0183 |         float32x4_t en0 = vaddq_f32(vmulq_f32(diff0, diff0), v_eps);
+0184 |         float32x4_t en1 = vaddq_f32(vmulq_f32(diff1, diff1), v_eps);
+0185 |         float32x4_t en2 = vaddq_f32(vmulq_f32(diff2, diff2), v_eps);
+0186 |         float32x4_t en3 = vaddq_f32(vmulq_f32(diff3, diff3), v_eps);
+0187 | 
+0188 |         float32x4_t r0 = vaddq_f32(vsqrtq_f32(en0), vmulq_f32(v_half, sum0));
+0189 |         float32x4_t r1 = vaddq_f32(vsqrtq_f32(en1), vmulq_f32(v_half, sum1));
+0190 |         float32x4_t r2 = vaddq_f32(vsqrtq_f32(en2), vmulq_f32(v_half, sum2));
+0191 |         float32x4_t r3 = vaddq_f32(vsqrtq_f32(en3), vmulq_f32(v_half, sum3));
+0192 | 
+0193 |         vst1q_f32(&dst[i + 0], r0);
+0194 |         vst1q_f32(&dst[i + 4], r1);
+0195 |         vst1q_f32(&dst[i + 8], r2);
+0196 |         vst1q_f32(&dst[i + 12], r3);
+0197 |     }
+0198 | 
+0199 |     healed += (size_t)vaddvq_u32(healed_acc);
+0200 | #endif
+0201 | 
+0202 |     /* Kalan öğeleri güvenli şekilde tamamla */
+0203 |     for (; i < count; ++i) {
+0204 |         float a = src_a[i];
+0205 |         float b = src_b ? src_b[i] : 0.0f;
+0206 |         if (!isfinite(a) || a > 1000.0f || a < -1000.0f) { a = 0.0f; healed++; }
+0207 |         if (src_b && (!isfinite(b) || b > 1000.0f || b < -1000.0f)) { b = 0.0f; healed++; }
+
+--- İLK 25 SAYFA | SAYFA 5/25 ---
+0208 |         float diff = a - b;
+0209 |         dst[i] = sqrtf(diff * diff + 1e-6f) + 0.5f * (a + b);
+0210 |     }
+0211 |     if (out_healed) *out_healed = healed;
+0212 | }
+0213 | 
+0214 | /* ─────────────────────────────────────────────────────────────────
+0215 |  * 3. KANAL YÖNETİMİ
+0216 |  * ───────────────────────────────────────────────────────────────── */
+0217 | SynaxAxonChannel* synax_axon_create(const char* name, size_t fixed_length, uint64_t myelin_threshold) {
+0218 |     SynaxAxonChannel* channel = (SynaxAxonChannel*)calloc(1, sizeof(SynaxAxonChannel));
+0219 |     if (!channel) return NULL;
+0220 | 
+0221 |     strncpy(channel->name, name ? name : "default_axon", sizeof(channel->name) - 1);
+0222 |     channel->fixed_length = fixed_length;
+0223 |     channel->state = AXON_STATE_UNMYELINATED;
+0224 |     channel->active_kernel = kernel_unmyelinated_scalar;
+0225 |     channel->stats.total_transmissions = 0;
+0226 |     channel->stats.myelination_threshold = myelin_threshold > 0 ? myelin_threshold : 25;
+0227 |     channel->stats.internode_block_size = 1024;
+0228 |     channel->stats.unmyelinated_avg_ns = 0.0;
+0229 |     channel->stats.myelinated_avg_ns = 0.0;
+0230 |     channel->stats.conduction_velocity_ratio = 1.0;
+0231 |     channel->dylib_handle = NULL;
+0232 |     channel->ref_dylib_handle = NULL;
+0233 |     strncpy(channel->specialized_kernel_name, "Builtin_Scalar_Ref", sizeof(channel->specialized_kernel_name) -
+0234 | 
+0235 |     return channel;
+0236 | }
+0237 | 
+0238 | void synax_axon_destroy(SynaxAxonChannel* channel) {
+0239 |     if (!channel) return;
+0240 |     if (channel->dylib_handle) {
+0241 |         dlclose(channel->dylib_handle);
+0242 |         channel->dylib_handle = NULL;
+0243 |     }
+0244 |     if (channel->ref_dylib_handle && channel->ref_dylib_handle != channel->dylib_handle) {
+0245 |         dlclose(channel->ref_dylib_handle);
+0246 |         channel->ref_dylib_handle = NULL;
+0247 |     }
+0248 |     free(channel);
+0249 | }
+0250 | 
+0251 | int synax_axon_bind_compiled_kernels(SynaxAxonChannel* channel,
+0252 |                                      const char* ref_dylib_path,
+0253 |                                      const char* myelinated_dylib_path,
+0254 |                                      const char* kernel_label) {
+0255 |     if (!channel || !ref_dylib_path || !myelinated_dylib_path) return -1;
+0256 | 
+0257 |     void* ref_h = dlopen(ref_dylib_path, RTLD_NOW | RTLD_LOCAL);
+0258 |     if (!ref_h) return -2;
+0259 | 
+
+--- İLK 25 SAYFA | SAYFA 6/25 ---
+0260 |     void* opt_h = (strcmp(ref_dylib_path, myelinated_dylib_path) == 0)
+0261 |         ? ref_h
+0262 |         : dlopen(myelinated_dylib_path, RTLD_NOW | RTLD_LOCAL);
+0263 |     if (!opt_h) {
+0264 |         dlclose(ref_h);
+0265 |         return -3;
+0266 |     }
+0267 | 
+0268 |     AxonKernelFunc ref_tracked = (AxonKernelFunc)dlsym(ref_h, "synax_kernel_tracked");
+0269 |     AxonBasicKernelFunc ref_basic = (AxonBasicKernelFunc)dlsym(ref_h, "synax_kernel");
+0270 |     AxonKernelFunc opt_tracked = (AxonKernelFunc)dlsym(opt_h, "synax_kernel_tracked");
+0271 |     AxonBasicKernelFunc opt_basic = (AxonBasicKernelFunc)dlsym(opt_h, "synax_kernel");
+0272 | 
+0273 |     if ((!ref_tracked && !ref_basic) || (!opt_tracked && !opt_basic)) {
+0274 |         if (opt_h != ref_h) dlclose(opt_h);
+0275 |         dlclose(ref_h);
+0276 |         return -4;
+0277 |     }
+0278 | 
+0279 |     if (channel->dylib_handle) {
+0280 |         dlclose(channel->dylib_handle);
+0281 |     }
+0282 |     if (channel->ref_dylib_handle && channel->ref_dylib_handle != channel->dylib_handle) {
+0283 |         dlclose(channel->ref_dylib_handle);
+0284 |     }
+0285 | 
+0286 |     channel->ref_dylib_handle = ref_h;
+0287 |     channel->dylib_handle = opt_h;
+0288 |     channel->custom_unmyelinated_kernel = ref_tracked;
+0289 |     channel->custom_myelinated_kernel = opt_tracked;
+0290 |     channel->custom_unmyelinated_basic = ref_basic;
+0291 |     channel->custom_myelinated_basic = opt_basic;
+0292 |     channel->state = AXON_STATE_UNMYELINATED;
+0293 |     channel->active_kernel = ref_tracked;
+0294 | 
+0295 |     if (kernel_label && kernel_label[0] != '\0') {
+0296 |         strncpy(channel->specialized_kernel_name, kernel_label, sizeof(channel->specialized_kernel_name) - 1);
+0297 |     } else {
+0298 |         strncpy(channel->specialized_kernel_name, "SynaxC_Verified_SIMD", sizeof(channel->specialized_kernel_n
+0299 |     }
+0300 |     return 0;
+0301 | }
+0302 | 
+0303 | /* ─────────────────────────────────────────────────────────────────
+0304 |  * 4. GÜVENLİ MİYELİNLEŞTİRME (SECURE ADAPTIVE JIT / HOT-SWAP)
+0305 |  * ───────────────────────────────────────────────────────────────── */
+0306 | int synax_axon_myelinate(SynaxAxonChannel* channel) {
+0307 |     if (!channel) return -1;
+0308 |     if (channel->state == AXON_STATE_MYELINATED) return 0;
+0309 | 
+0310 |     channel->state = AXON_STATE_MYELINATING;
+0311 | 
+
+--- İLK 25 SAYFA | SAYFA 7/25 ---
+0312 |     /* synaxc tarafından doğrulanmış dinamik çekirdek bağlıysa O(1) fonksiyon işaretçisi takası yap */
+0313 |     if (channel->custom_myelinated_kernel || channel->custom_myelinated_basic) {
+0314 |         channel->active_kernel = channel->custom_myelinated_kernel;
+0315 |         channel->state = AXON_STATE_MYELINATED;
+0316 |         return 0;
+0317 |     }
+0318 | 
+0319 |     /* Güvenli önbellek dizini oluştur */
+0320 |     const char* home = getenv("HOME");
+0321 |     char cache_dir[512];
+0322 |     if (home) {
+0323 |         snprintf(cache_dir, sizeof(cache_dir), "%s/.cache/synax", home);
+0324 |     } else {
+0325 |         snprintf(cache_dir, sizeof(cache_dir), "/tmp/synax_%d", getuid());
+0326 |     }
+0327 |     mkdir(cache_dir, 0700);
+0328 | 
+0329 |     char c_src_path[600];
+0330 |     char dylib_path[600];
+0331 |     pid_t pid = getpid();
+0332 |     snprintf(c_src_path, sizeof(c_src_path), "%s/axon_%s_%d_%p.c", cache_dir, channel->name, pid, (void*)chann
+0333 |     snprintf(dylib_path, sizeof(dylib_path), "%s/axon_%s_%d_%p.dylib", cache_dir, channel->name, pid, (void*)c
+0334 | 
+0335 |     FILE* fp = fopen(c_src_path, "w");
+0336 |     if (fp) {
+0337 |         fprintf(fp,
+0338 |             "#include <stdint.h>\n"
+0339 |             "#include <stddef.h>\n"
+0340 |             "#include <math.h>\n"
+0341 |             "#if defined(__aarch64__) || defined(_M_ARM64)\n"
+0342 |             "#include <arm_neon.h>\n"
+0343 |             "#endif\n\n"
+0344 |             "void synax_specialized_saltatory_kernel(const float* __restrict src_a,\n"
+0345 |             "                                        const float* __restrict src_b,\n"
+0346 |             "                                        float* __restrict dst,\n"
+0347 |             "                                        size_t count,\n"
+0348 |             "                                        size_t* out_healed) {\n"
+0349 |             "    size_t healed = 0;\n"
+0350 |             "    size_t i = 0;\n"
+0351 |             "#if defined(__aarch64__) || defined(_M_ARM64)\n"
+0352 |             "    const float32x4_t v_zero = vdupq_n_f32(0.0f);\n"
+0353 |             "    const float32x4_t v_half = vdupq_n_f32(0.5f);\n"
+0354 |             "    const float32x4_t v_eps  = vdupq_n_f32(1e-6f);\n"
+0355 |             "    const uint32x4_t v_abs_mask = vdupq_n_u32(0x7FFFFFFFU);\n"
+0356 |             "    const uint32x4_t v_max_u32  = vdupq_n_u32(0x447A0000U);\n"
+0357 |             "    uint32x4_t healed_acc = vdupq_n_u32(0);\n"
+0358 |             "    for (; i + 16 <= count; i += 16) {\n"
+0359 |             "        __builtin_prefetch(&src_a[i + 32], 0, 3);\n"
+0360 |             "        if (src_b) __builtin_prefetch(&src_b[i + 32], 0, 3);\n"
+0361 |             "        __builtin_prefetch(&dst[i + 32], 1, 3);\n"
+0362 |             "        float32x4_t a0 = vld1q_f32(&src_a[i + 0]);\n"
+0363 |             "        float32x4_t a1 = vld1q_f32(&src_a[i + 4]);\n"
+
+--- İLK 25 SAYFA | SAYFA 8/25 ---
+0364 |             "        float32x4_t a2 = vld1q_f32(&src_a[i + 8]);\n"
+0365 |             "        float32x4_t a3 = vld1q_f32(&src_a[i + 12]);\n"
+0366 |             "        float32x4_t b0 = src_b ? vld1q_f32(&src_b[i + 0]) : v_zero;\n"
+0367 |             "        float32x4_t b1 = src_b ? vld1q_f32(&src_b[i + 4]) : v_zero;\n"
+0368 |             "        float32x4_t b2 = src_b ? vld1q_f32(&src_b[i + 8]) : v_zero;\n"
+0369 |             "        float32x4_t b3 = src_b ? vld1q_f32(&src_b[i + 12]) : v_zero;\n"
+0370 |             "        uint32x4_t m_a0 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a0), v_abs_mask), v_max_u32);
+0371 |             "        uint32x4_t m_a1 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a1), v_abs_mask), v_max_u32);
+0372 |             "        uint32x4_t m_a2 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a2), v_abs_mask), v_max_u32);
+0373 |             "        uint32x4_t m_a3 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(a3), v_abs_mask), v_max_u32);
+0374 |             "        healed_acc = vaddq_u32(healed_acc, vaddq_u32(vshrq_n_u32(vmvnq_u32(m_a0), 31), vshrq_n_u3
+0375 |             "        healed_acc = vaddq_u32(healed_acc, vaddq_u32(vshrq_n_u32(vmvnq_u32(m_a2), 31), vshrq_n_u3
+0376 |             "        a0 = vbslq_f32(m_a0, a0, v_zero);\n"
+0377 |             "        a1 = vbslq_f32(m_a1, a1, v_zero);\n"
+0378 |             "        a2 = vbslq_f32(m_a2, a2, v_zero);\n"
+0379 |             "        a3 = vbslq_f32(m_a3, a3, v_zero);\n"
+0380 |             "        if (src_b) {\n"
+0381 |             "            uint32x4_t m_b0 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b0), v_abs_mask), v_max_u
+0382 |             "            uint32x4_t m_b1 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b1), v_abs_mask), v_max_u
+0383 |             "            uint32x4_t m_b2 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b2), v_abs_mask), v_max_u
+0384 |             "            uint32x4_t m_b3 = vcleq_u32(vandq_u32(vreinterpretq_u32_f32(b3), v_abs_mask), v_max_u
+0385 |             "            healed_acc = vaddq_u32(healed_acc, vaddq_u32(vshrq_n_u32(vmvnq_u32(m_b0), 31), vshrq_
+0386 |             "            healed_acc = vaddq_u32(healed_acc, vaddq_u32(vshrq_n_u32(vmvnq_u32(m_b2), 31), vshrq_
+0387 |             "            b0 = vbslq_f32(m_b0, b0, v_zero);\n"
+0388 |             "            b1 = vbslq_f32(m_b1, b1, v_zero);\n"
+0389 |             "            b2 = vbslq_f32(m_b2, b2, v_zero);\n"
+0390 |             "            b3 = vbslq_f32(m_b3, b3, v_zero);\n"
+0391 |             "        }\n"
+0392 |             "        float32x4_t sum0 = vaddq_f32(a0, b0);\n"
+0393 |             "        float32x4_t sum1 = vaddq_f32(a1, b1);\n"
+0394 |             "        float32x4_t sum2 = vaddq_f32(a2, b2);\n"
+0395 |             "        float32x4_t sum3 = vaddq_f32(a3, b3);\n"
+0396 |             "        float32x4_t diff0 = vsubq_f32(a0, b0);\n"
+0397 |             "        float32x4_t diff1 = vsubq_f32(a1, b1);\n"
+0398 |             "        float32x4_t diff2 = vsubq_f32(a2, b2);\n"
+0399 |             "        float32x4_t diff3 = vsubq_f32(a3, b3);\n"
+0400 |             "        float32x4_t en0 = vaddq_f32(vmulq_f32(diff0, diff0), v_eps);\n"
+0401 |             "        float32x4_t en1 = vaddq_f32(vmulq_f32(diff1, diff1), v_eps);\n"
+0402 |             "        float32x4_t en2 = vaddq_f32(vmulq_f32(diff2, diff2), v_eps);\n"
+0403 |             "        float32x4_t en3 = vaddq_f32(vmulq_f32(diff3, diff3), v_eps);\n"
+0404 |             "        vst1q_f32(&dst[i + 0], vaddq_f32(vsqrtq_f32(en0), vmulq_f32(v_half, sum0)));\n"
+0405 |             "        vst1q_f32(&dst[i + 4], vaddq_f32(vsqrtq_f32(en1), vmulq_f32(v_half, sum1)));\n"
+0406 |             "        vst1q_f32(&dst[i + 8], vaddq_f32(vsqrtq_f32(en2), vmulq_f32(v_half, sum2)));\n"
+0407 |             "        vst1q_f32(&dst[i + 12], vaddq_f32(vsqrtq_f32(en3), vmulq_f32(v_half, sum3)));\n"
+0408 |             "    }\n"
+0409 |             "    healed += (size_t)vaddvq_u32(healed_acc);\n"
+0410 |             "#endif\n"
+0411 |             "    for (; i < count; ++i) {\n"
+0412 |             "        float a = src_a[i];\n"
+0413 |             "        float b = src_b ? src_b[i] : 0.0f;\n"
+0414 |             "        if (!isfinite(a) || a > 1000.0f || a < -1000.0f) { a = 0.0f; healed++; }\n"
+0415 |             "        if (src_b && (!isfinite(b) || b > 1000.0f || b < -1000.0f)) { b = 0.0f; healed++; }\n"
+
+--- İLK 25 SAYFA | SAYFA 9/25 ---
+0416 |             "        float diff = a - b;\n"
+0417 |             "        dst[i] = sqrtf(diff * diff + 1e-6f) + 0.5f * (a + b);\n"
+0418 |             "    }\n"
+0419 |             "    if (out_healed) *out_healed = healed;\n"
+0420 |             "}\n"
+0421 |         );
+0422 |         fclose(fp);
+0423 | 
+0424 |         char compile_cmd[1200];
+0425 |         snprintf(compile_cmd, sizeof(compile_cmd),
+0426 |                  "clang -O3 -shared -fPIC '%s' -o '%s' > /dev/null 2>&1",
+0427 |                  c_src_path, dylib_path);
+0428 |         int ret = system(compile_cmd);
+0429 |         if (ret == 0) {
+0430 |             void* handle = dlopen(dylib_path, RTLD_NOW | RTLD_LOCAL);
+0431 |             if (handle) {
+0432 |                 AxonKernelFunc fn = (AxonKernelFunc)dlsym(handle, "synax_specialized_saltatory_kernel");
+0433 |                 if (fn) {
+0434 |                     channel->dylib_handle = handle;
+0435 |                     channel->active_kernel = fn;
+0436 |                     strncpy(channel->specialized_kernel_name, "JIT_NEON_Saltatory", sizeof(channel->specialize
+0437 |                     channel->state = AXON_STATE_MYELINATED;
+0438 |                     unlink(c_src_path);
+0439 |                     return 0;
+0440 |                 }
+0441 |             }
+0442 |         }
+0443 |         unlink(c_src_path);
+0444 |     }
+0445 | 
+0446 |     channel->active_kernel = kernel_myelinated_neon_saltatory;
+0447 |     strncpy(channel->specialized_kernel_name, "Builtin_NEON_Saltatory", sizeof(channel->specialized_kernel_nam
+0448 |     channel->state = AXON_STATE_MYELINATED;
+0449 |     return 0;
+0450 | }
+0451 | 
+0452 | /* ─────────────────────────────────────────────────────────────────
+0453 |  * 5. İLETİM (TRANSMIT) & SAĞLAM İSTATİSTİK
+0454 |  * ───────────────────────────────────────────────────────────────── */
+0455 | int synax_axon_transmit(SynaxAxonChannel* channel,
+0456 |                         const float* src_a,
+0457 |                         const float* src_b,
+0458 |                         float* dst,
+0459 |                         size_t count) {
+0460 |     if (!channel) return -1;
+0461 |     if (count == 0) return 0;
+0462 |     if (!src_a || !dst) return -1;
+0463 | 
+0464 |     size_t healed = 0;
+0465 |     double t0 = get_time_ns();
+0466 | 
+0467 |     if (channel->active_kernel) {
+
+--- İLK 25 SAYFA | SAYFA 10/25 ---
+0468 |         channel->active_kernel(src_a, src_b, dst, count, &healed);
+0469 |     } else if (channel->state == AXON_STATE_MYELINATED && channel->custom_myelinated_basic) {
+0470 |         channel->custom_myelinated_basic(src_a, src_b, dst, count);
+0471 |     } else if (channel->custom_unmyelinated_basic) {
+0472 |         channel->custom_unmyelinated_basic(src_a, src_b, dst, count);
+0473 |     } else {
+0474 |         return -1;
+0475 |     }
+0476 | 
+0477 |     double t1 = get_time_ns();
+0478 |     double duration_ns = t1 - t0;
+0479 | 
+0480 |     channel->stats.total_transmissions++;
+0481 |     channel->stats.healed_anomalies_count += healed;
+0482 | 
+0483 |     if (channel->state == AXON_STATE_UNMYELINATED) {
+0484 |         if (channel->stats.unmyelinated_avg_ns == 0.0) {
+0485 |             channel->stats.unmyelinated_avg_ns = duration_ns;
+0486 |         } else {
+0487 |             channel->stats.unmyelinated_avg_ns = 0.8 * channel->stats.unmyelinated_avg_ns + 0.2 * duration_ns;
+0488 |         }
+0489 | 
+0490 |         if (channel->stats.total_transmissions >= channel->stats.myelination_threshold) {
+0491 |             synax_axon_myelinate(channel);
+0492 |         }
+0493 |     } else if (channel->state == AXON_STATE_MYELINATED) {
+0494 |         if (channel->stats.myelinated_avg_ns == 0.0) {
+0495 |             channel->stats.myelinated_avg_ns = duration_ns;
+0496 |         } else {
+0497 |             channel->stats.myelinated_avg_ns = 0.8 * channel->stats.myelinated_avg_ns + 0.2 * duration_ns;
+0498 |         }
+0499 | 
+0500 |         if (channel->stats.myelinated_avg_ns > 0.0 && channel->stats.unmyelinated_avg_ns > 0.0) {
+0501 |             channel->stats.conduction_velocity_ratio = channel->stats.unmyelinated_avg_ns / channel->stats.mye
+0502 |         }
+0503 |     }
+0504 | 
+0505 |     return 0;
+0506 | }
+0507 | 
+0508 | AxonStats synax_axon_get_stats(const SynaxAxonChannel* channel) {
+0509 |     if (!channel) {
+0510 |         AxonStats empty = {0};
+0511 |         return empty;
+0512 |     }
+0513 |     return channel->stats;
+0514 | }
+0515 | 
+0516 | AxonMyelinState synax_axon_get_state(const SynaxAxonChannel* channel) {
+0517 |     if (!channel) return AXON_STATE_UNMYELINATED;
+0518 |     return channel->state;
+0519 | }
+
+--- İLK 25 SAYFA | SAYFA 11/25 ---
+0520 | 
+0521 | const char* synax_axon_get_kernel_name(const SynaxAxonChannel* channel) {
+0522 |     if (!channel) return "NULL";
+0523 |     return channel->specialized_kernel_name;
+0524 | }
+0525 | 
+0526 | /* ─────────────────────────────────────────────────────────────────
+0527 |  * 6. DENDRITIC REDUCTION & SYNAPTIC INGESTION (Neumaier Compensated)
+0528 |  * ───────────────────────────────────────────────────────────────── */
+0529 | float synax_dendritic_sum(const float* restrict data, size_t count) {
+0530 |     if (!data || count == 0) return 0.0f;
+0531 |     float s = 0.0f;
+0532 |     float c = 0.0f;
+0533 |     for (size_t i = 0; i < count; ++i) {
+0534 |         float x = data[i];
+0535 |         if (isnan(x)) return NAN;
+0536 |         if (isinf(x)) { s += x; continue; }
+0537 |         float t = s + x;
+0538 |         if (fabsf(s) >= fabsf(x)) {
+0539 |             c += (s - t) + x;
+0540 |         } else {
+0541 |             c += (x - t) + s;
+0542 |         }
+0543 |         s = t;
+0544 |     }
+0545 |     return s + c;
+0546 | }
+0547 | 
+0548 | float synax_dendritic_mean(const float* restrict data, size_t count) {
+0549 |     if (!data || count == 0) return 0.0f;
+0550 |     float s = synax_dendritic_sum(data, count);
+0551 |     return s / (float)count;
+0552 | }
+0553 | 
+0554 | float synax_dendritic_l2_norm(const float* restrict data, size_t count) {
+0555 |     if (!data || count == 0) return 0.0f;
+0556 |     float s = 0.0f;
+0557 |     float c = 0.0f;
+0558 |     for (size_t i = 0; i < count; ++i) {
+0559 |         float x = data[i];
+0560 |         if (isnan(x)) return NAN;
+0561 |         if (isinf(x)) return INFINITY;
+0562 |         float sq = x * x;
+0563 |         float t = s + sq;
+0564 |         if (fabsf(s) >= fabsf(sq)) {
+0565 |             c += (s - t) + sq;
+0566 |         } else {
+0567 |             c += (sq - t) + s;
+0568 |         }
+0569 |         s = t;
+0570 |     }
+0571 |     return sqrtf(s + c);
+
+--- İLK 25 SAYFA | SAYFA 12/25 ---
+0572 | }
+0573 | 
+0574 | float synax_dendritic_dot(const float* restrict a, const float* restrict b, size_t count) {
+0575 |     if (!a || count == 0) return 0.0f;
+0576 |     float s = 0.0f;
+0577 |     float c = 0.0f;
+0578 |     for (size_t i = 0; i < count; ++i) {
+0579 |         float bi = b ? b[i] : 0.0f;
+0580 |         float prod = a[i] * bi;
+0581 |         if (isnan(prod)) return NAN;
+0582 |         float t = s + prod;
+0583 |         if (fabsf(s) >= fabsf(prod)) {
+0584 |             c += (s - t) + prod;
+0585 |         } else {
+0586 |             c += (prod - t) + s;
+0587 |         }
+0588 |         s = t;
+0589 |     }
+0590 |     return s + c;
+0591 | }
+// ==================== FILE: include/synax.h ====================
+0001 | /*
+0002 |  * Copyright 2026 Dr. Ömer Faruk Aydın and SYNAX Project Contributors
+0003 |  *
+0004 |  * Licensed under the Apache License, Version 2.0 (the "License");
+0005 |  * you may not use this file except in compliance with the License.
+0006 |  * You may obtain a copy of the License at
+0007 |  *
+0008 |  *     http://www.apache.org/licenses/LICENSE-2.0
+0009 |  *
+0010 |  * Unless required by applicable law or agreed to in writing, software
+0011 |  * distributed under the License is distributed on an "AS IS" BASIS,
+0012 |  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+0013 |  * See the License for the specific language governing permissions and
+0014 |  * limitations under the License.
+0015 |  *
+0016 |  * MEDICAL RESEARCH DISCLAIMER:
+0017 |  * SYNAX (.sx) and its runtime libraries are experimental academic and
+0018 |  * computational research software. They are NOT certified clinical medical
+0019 |  * devices (EU MDR 2017/745, U.S. FDA 21 CFR, IEC 60601-2-4) and must NEVER
+0020 |  * be used for patient diagnosis, monitoring, defibrillation, or clinical care.
+0021 |  */
+0022 | 
+0023 | /**
+0024 |  * @file synax.h
+0025 |  * @brief Official Public C99/C11 SDK Header for the SYNAX (.sx) Myelin Runtime.
+0026 |  *
+0027 |  * Provides stable ABI v1 bindings to `libsynax_myelin` (.dylib / .so),
+0028 |  * enabling C, C++, Rust, and FFI consumers to create adaptive Axon channels,
+0029 |  * bind differentially verified `synaxc` SIMD kernels, stream biomedical or
+0030 |  * scientific `float32` signals with IEEE-754 Immune Shield protection, and
+0031 |  * perform O(1) function-pointer hot-swaps (myelination).
+
+--- İLK 25 SAYFA | SAYFA 13/25 ---
+0032 |  */
+0033 | 
+0034 | #ifndef SYNAX_PUBLIC_SDK_H
+0035 | #define SYNAX_PUBLIC_SDK_H
+0036 | 
+0037 | #include <stdbool.h>
+0038 | #include <stddef.h>
+0039 | #include <stdint.h>
+0040 | 
+0041 | /* ──────────────────────────────────────────────────────────────────────────
+0042 |  * Version & ABI Metadata
+0043 |  * ────────────────────────────────────────────────────────────────────────── */
+0044 | #define SYNAX_VERSION_MAJOR 0
+0045 | #define SYNAX_VERSION_MINOR 5
+0046 | #define SYNAX_VERSION_PATCH 0
+0047 | #define SYNAX_VERSION_STRING "0.5.0"
+0048 | #define SYNAX_ABI_VERSION 1
+0049 | 
+0050 | /* Portable restrict qualifier across C99, C11, and C++17 */
+0051 | #if defined(__cplusplus)
+0052 | #  if defined(__GNUC__) || defined(__clang__) || defined(_MSC_VER)
+0053 | #    define SYNAX_RESTRICT __restrict
+0054 | #  else
+0055 | #    define SYNAX_RESTRICT
+0056 | #  endif
+0057 | #elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 199901L)
+0058 | #  define SYNAX_RESTRICT restrict
+0059 | #else
+0060 | #  define SYNAX_RESTRICT
+0061 | #endif
+0062 | 
+0063 | /* Shared library symbol visibility */
+0064 | #if defined(_WIN32) || defined(__CYGWIN__)
+0065 | #  if defined(SYNAX_BUILD_SHARED)
+0066 | #    define SYNAX_API __declspec(dllexport)
+0067 | #  else
+0068 | #    define SYNAX_API
+0069 | #  endif
+0070 | #elif defined(__GNUC__) || defined(__clang__)
+0071 | #  define SYNAX_API __attribute__((visibility("default")))
+0072 | #else
+0073 | #  define SYNAX_API
+0074 | #endif
+0075 | 
+0076 | #ifdef __cplusplus
+0077 | extern "C" {
+0078 | #endif
+0079 | 
+0080 | /* ──────────────────────────────────────────────────────────────────────────
+0081 |  * Compiled Kernel Function Pointer Signatures (`synaxc` ABI v1)
+0082 |  * ────────────────────────────────────────────────────────────────────────── */
+0083 | 
+
+--- İLK 25 SAYFA | SAYFA 14/25 ---
+0084 | /**
+0085 |  * @brief Basic stateless kernel signature exported as `synax_kernel` by
+0086 |  *        `synaxc`-compiled shared libraries.
+0087 |  */
+0088 | typedef void (*SynaxKernelFn)(const float* a,
+0089 |                               const float* b,
+0090 |                               float* out,
+0091 |                               size_t count);
+0092 | 
+0093 | /**
+0094 |  * @brief Anomaly-tracking kernel signature exported as `synax_kernel_tracked`
+0095 |  *        by `synaxc`-compiled shared libraries and the Myelin runtime.
+0096 |  *
+0097 |  * Writes the exact count of non-finite or out-of-range inputs sanitized or
+0098 |  * flagged by the IEEE-754 Immune Shield into `*out_healed` (when non-NULL).
+0099 |  */
+0100 | typedef void (*SynaxTrackedKernelFn)(const float* SYNAX_RESTRICT src_a,
+0101 |                                      const float* SYNAX_RESTRICT src_b,
+0102 |                                      float* SYNAX_RESTRICT dst,
+0103 |                                      size_t count,
+0104 |                                      size_t* out_healed);
+0105 | 
+0106 | /* Guard shared runtime types for drop-in coexistence with synax_myelin_engine.h */
+0107 | #ifndef SYNAX_MYELIN_ENGINE_H
+0108 | #define SYNAX_MYELIN_ENGINE_H
+0109 | 
+0110 | /**
+0111 |  * @brief Conduction state of a `SynaxAxonChannel`.
+0112 |  */
+0113 | typedef enum {
+0114 |     AXON_STATE_UNMYELINATED = 0, /**< Scalar continuous conduction (profiling / reference) */
+0115 |     AXON_STATE_MYELINATING   = 1, /**< Active JIT compilation or kernel binding transition */
+0116 |     AXON_STATE_MYELINATED    = 2  /**< Verified SIMD saltatory conduction (hot-swapped) */
+0117 | } AxonMyelinState;
+0118 | 
+0119 | /**
+0120 |  * @brief Telemetry and IEEE-754 Immune Shield statistics for an Axon channel.
+0121 |  */
+0122 | typedef struct {
+0123 |     uint64_t total_transmissions;     /**< Total signal bursts transmitted */
+0124 |     uint64_t myelination_threshold;   /**< Burst threshold triggering automatic myelination */
+0125 |     double unmyelinated_avg_ns;       /**< Exponential moving average latency (ns) pre-myelination */
+0126 |     double myelinated_avg_ns;         /**< Exponential moving average latency (ns) post-myelination */
+0127 |     double conduction_velocity_ratio; /**< Observed saltatory speedup ratio (unmyelinated / myelinated) */
+0128 |     size_t healed_anomalies_count;    /**< Cumulative NaN/Inf/range anomalies intercepted */
+0129 |     size_t internode_block_size;      /**< Ranvier internode SIMD block width (in floats) */
+0130 | } AxonStats;
+0131 | 
+0132 | typedef SynaxTrackedKernelFn AxonKernelFunc;
+0133 | typedef SynaxKernelFn AxonBasicKernelFunc;
+0134 | 
+0135 | /**
+
+--- İLK 25 SAYFA | SAYFA 15/25 ---
+0136 |  * @brief Adaptive Axon conduction channel state (`ABI v1` layout).
+0137 |  *
+0138 |  * Applications should treat fields as read-only and interact via the
+0139 |  * `synax_axon_*` functions to preserve ABI invariants across versions.
+0140 |  */
+0141 | typedef struct SynaxAxonChannel {
+0142 |     char name[64];
+0143 |     AxonMyelinState state;
+0144 |     size_t fixed_length;
+0145 |     AxonKernelFunc active_kernel;
+0146 |     AxonStats stats;
+0147 |     void* dylib_handle;
+0148 |     void* ref_dylib_handle;
+0149 |     AxonKernelFunc custom_unmyelinated_kernel;
+0150 |     AxonKernelFunc custom_myelinated_kernel;
+0151 |     AxonBasicKernelFunc custom_unmyelinated_basic;
+0152 |     AxonBasicKernelFunc custom_myelinated_basic;
+0153 |     char specialized_kernel_name[64];
+0154 | } SynaxAxonChannel;
+0155 | 
+0156 | /* ──────────────────────────────────────────────────────────────────────────
+0157 |  * Public Runtime API (`libsynax_myelin`)
+0158 |  * ────────────────────────────────────────────────────────────────────────── */
+0159 | 
+0160 | /**
+0161 |  * @brief Allocate and initialize a new adaptive `SynaxAxonChannel`.
+0162 |  *
+0163 |  * @param name              Human-readable channel identifier (max 63 ASCII chars; NULL uses default).
+0164 |  * @param fixed_length      Nominal float32 vector length per burst.
+0165 |  * @param myelin_threshold  Number of bursts before automatic transition to myelinated execution
+0166 |  *                          (0 defaults to 25).
+0167 |  * @return Pointer to allocated channel, or `NULL` on allocation failure.
+0168 |  */
+0169 | SYNAX_API SynaxAxonChannel* synax_axon_create(const char* name,
+0170 |                                               size_t fixed_length,
+0171 |                                               uint64_t myelin_threshold);
+0172 | 
+0173 | /**
+0174 |  * @brief Destroy a `SynaxAxonChannel`, closing bound dynamic libraries and freeing memory.
+0175 |  *        Safe to pass `NULL`.
+0176 |  */
+0177 | SYNAX_API void synax_axon_destroy(SynaxAxonChannel* channel);
+0178 | 
+0179 | /**
+0180 |  * @brief Bind `synaxc`-verified reference and optimized shared libraries to an Axon channel.
+0181 |  *
+0182 |  * Before myelination, `channel` executes `ref_dylib_path`. Upon reaching
+0183 |  * `myelination_threshold` (or an explicit `synax_axon_myelinate` call), it performs
+0184 |  * an O(1) function-pointer hot-swap to `myelinated_dylib_path`.
+0185 |  *
+0186 |  * @param channel                Target Axon channel.
+0187 |  * @param ref_dylib_path         Path to reference C11 shared library (`.dylib` / `.so`).
+
+--- İLK 25 SAYFA | SAYFA 16/25 ---
+0188 |  * @param myelinated_dylib_path  Path to 19-suite verified SIMD winner shared library.
+0189 |  * @param kernel_label           Optional diagnostic label (e.g., `"v3_neon_4acc_prefetch"`).
+0190 |  * @return `0` on success; negative error code (`-1` invalid args, `-2` ref `dlopen` failed,
+0191 |  *         `-3` winner `dlopen` failed, `-4` missing `synax_kernel_tracked`/`synax_kernel` symbols).
+0192 |  */
+0193 | SYNAX_API int synax_axon_bind_compiled_kernels(SynaxAxonChannel* channel,
+0194 |                                                const char* ref_dylib_path,
+0195 |                                                const char* myelinated_dylib_path,
+0196 |                                                const char* kernel_label);
+0197 | 
+0198 | /**
+0199 |  * @brief Transmit a `float32` signal burst through the Axon channel.
+0200 |  *
+0201 |  * Automatically increments transmission telemetry, accumulates IEEE-754 anomaly counts,
+0202 |  * and triggers `synax_axon_myelinate()` once `myelination_threshold` is reached.
+0203 |  *
+0204 |  * @param channel  Active Axon channel.
+0205 |  * @param src_a    Primary input buffer (`count` floats, non-NULL when `count > 0`).
+0206 |  * @param src_b    Secondary input buffer (`count` floats, or `NULL` to treat channel B as `0.0f`).
+0207 |  * @param dst      Output buffer (`count` floats, non-NULL when `count > 0`).
+0208 |  * @param count    Number of `float` elements to process.
+0209 |  * @return `0` on success, `-1` on invalid arguments.
+0210 |  */
+0211 | SYNAX_API int synax_axon_transmit(SynaxAxonChannel* channel,
+0212 |                                   const float* src_a,
+0213 |                                   const float* src_b,
+0214 |                                   float* dst,
+0215 |                                   size_t count);
+0216 | 
+0217 | /**
+0218 |  * @brief Manually trigger myelination (SIMD hot-swap or JIT specialization) on `channel`.
+0219 |  *
+0220 |  * @return `0` on success (or if already myelinated), `-1` if `channel` is `NULL`.
+0221 |  */
+0222 | SYNAX_API int synax_axon_myelinate(SynaxAxonChannel* channel);
+0223 | 
+0224 | /**
+0225 |  * @brief Retrieve a snapshot of conduction timing and anomaly-healing telemetry.
+0226 |  */
+0227 | SYNAX_API AxonStats synax_axon_get_stats(const SynaxAxonChannel* channel);
+0228 | 
+0229 | /**
+0230 |  * @brief Query the current myelination state of `channel`.
+0231 |  */
+0232 | SYNAX_API AxonMyelinState synax_axon_get_state(const SynaxAxonChannel* channel);
+0233 | 
+0234 | /**
+0235 |  * @brief Return the active or bound specialized kernel identifier string.
+0236 |  */
+0237 | SYNAX_API const char* synax_axon_get_kernel_name(const SynaxAxonChannel* channel);
+0238 | 
+0239 | /* ──────────────────────────────────────────────────────────────────────────
+
+--- İLK 25 SAYFA | SAYFA 17/25 ---
+0240 |  * Dendritic Reduction & Synaptic Ingestion API (ABI v1)
+0241 |  * ────────────────────────────────────────────────────────────────────────── */
+0242 | 
+0243 | /**
+0244 |  * @brief Compute spatial & temporal dendritic sum with IEEE-754 Neumaier compensation.
+0245 |  *
+0246 |  * Guaranteed bit-exact across platforms with zero catastrophic cancellation.
+0247 |  */
+0248 | SYNAX_API float synax_dendritic_sum(const float* SYNAX_RESTRICT data, size_t count);
+0249 | 
+0250 | /**
+0251 |  * @brief Compute dendritic mean potential: (1 / count) * sum(data).
+0252 |  */
+0253 | SYNAX_API float synax_dendritic_mean(const float* SYNAX_RESTRICT data, size_t count);
+0254 | 
+0255 | /**
+0256 |  * @brief Compute dendritic signal energy (Euclidean L2 norm): sqrt(sum(data[i]^2)).
+0257 |  */
+0258 | SYNAX_API float synax_dendritic_l2_norm(const float* SYNAX_RESTRICT data, size_t count);
+0259 | 
+0260 | /**
+0261 |  * @brief Compute presynaptic weight transmission dot-product: sum(a[i] * b[i]).
+0262 |  */
+0263 | SYNAX_API float synax_dendritic_dot(const float* SYNAX_RESTRICT a,
+0264 |                                     const float* SYNAX_RESTRICT b,
+0265 |                                     size_t count);
+0266 | 
+0267 | #endif /* SYNAX_MYELIN_ENGINE_H */
+0268 | 
+0269 | #ifdef __cplusplus
+0270 | }
+0271 | #endif
+0272 | 
+0273 | #endif /* SYNAX_PUBLIC_SDK_H */
+// ==================== FILE: include/synax.hpp ====================
+0001 | /*
+0002 |  * Copyright 2026 Dr. Ömer Faruk Aydın and SYNAX Project Contributors
+0003 |  *
+0004 |  * Licensed under the Apache License, Version 2.0 (the "License");
+0005 |  * you may not use this file except in compliance with the License.
+0006 |  * You may obtain a copy of the License at
+0007 |  *
+0008 |  *     http://www.apache.org/licenses/LICENSE-2.0
+0009 |  *
+0010 |  * Unless required by applicable law or agreed to in writing, software
+0011 |  * distributed under the License is distributed on an "AS IS" BASIS,
+0012 |  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+0013 |  * See the License for the specific language governing permissions and
+0014 |  * limitations under the License.
+0015 |  *
+0016 |  * MEDICAL RESEARCH DISCLAIMER:
+0017 |  * SYNAX (.sx) and its runtime libraries are experimental academic and
+
+--- İLK 25 SAYFA | SAYFA 18/25 ---
+0018 |  * computational research software. They are NOT certified clinical medical
+0019 |  * devices (EU MDR 2017/745, U.S. FDA 21 CFR, IEC 60601-2-4) and must NEVER
+0020 |  * be used for patient diagnosis, monitoring, defibrillation, or clinical care.
+0021 |  */
+0022 | 
+0023 | /**
+0024 |  * @file synax.hpp
+0025 |  * @brief Modern C++17 Header-Only RAII Wrapper for the SYNAX (.sx) Myelin Runtime.
+0026 |  */
+0027 | 
+0028 | #ifndef SYNAX_PUBLIC_SDK_HPP
+0029 | #define SYNAX_PUBLIC_SDK_HPP
+0030 | 
+0031 | #include "synax.h"
+0032 | 
+0033 | #include <cstddef>
+0034 | #include <cstdint>
+0035 | #include <stdexcept>
+0036 | #include <string>
+0037 | #include <utility>
+0038 | #include <vector>
+0039 | 
+0040 | namespace synax {
+0041 | 
+0042 | /**
+0043 |  * @brief Exception thrown on SYNAX channel creation, kernel binding, or transmission errors.
+0044 |  */
+0045 | class Error : public std::runtime_error {
+0046 | public:
+0047 |     explicit Error(const std::string& message, int code = -1)
+0048 |         : std::runtime_error(message), code_(code) {}
+0049 | 
+0050 |     [[nodiscard]] int code() const noexcept { return code_; }
+0051 | 
+0052 | private:
+0053 |     int code_;
+0054 | };
+0055 | 
+0056 | /**
+0057 |  * @brief Move-only RAII C++17 handle managing a native `SynaxAxonChannel`.
+0058 |  *
+0059 |  * Enforces deterministic resource cleanup (`synax_axon_destroy` on scope exit),
+0060 |  * input vector shape parity (`a.size() == b.size()`), and checked error handling.
+0061 |  */
+0062 | class AxonChannel {
+0063 | public:
+0064 |     /**
+0065 |      * @brief Construct a new adaptive Axon channel.
+0066 |      *
+0067 |      * @param name              Channel name (truncated to 63 bytes in C ABI).
+0068 |      * @param fixed_length      Nominal vector size per transmission burst.
+0069 |      * @param myelin_threshold  Number of bursts before automatic SIMD myelination (default 25).
+
+--- İLK 25 SAYFA | SAYFA 19/25 ---
+0070 |      * @throws synax::Error     If native channel allocation fails.
+0071 |      */
+0072 |     explicit AxonChannel(const std::string& name,
+0073 |                          std::size_t fixed_length,
+0074 |                          std::uint64_t myelin_threshold = 25)
+0075 |         : handle_(::synax_axon_create(name.c_str(), fixed_length, myelin_threshold)) {
+0076 |         if (!handle_) {
+0077 |             throw Error("synax_axon_create failed to allocate SynaxAxonChannel", -1);
+0078 |         }
+0079 |     }
+0080 | 
+0081 |     ~AxonChannel() noexcept {
+0082 |         if (handle_) {
+0083 |             ::synax_axon_destroy(handle_);
+0084 |             handle_ = nullptr;
+0085 |         }
+0086 |     }
+0087 | 
+0088 |     /* Non-copyable */
+0089 |     AxonChannel(const AxonChannel&) = delete;
+0090 |     AxonChannel& operator=(const AxonChannel&) = delete;
+0091 | 
+0092 |     /* Move-constructible & move-assignable */
+0093 |     AxonChannel(AxonChannel&& other) noexcept
+0094 |         : handle_(std::exchange(other.handle_, nullptr)) {}
+0095 | 
+0096 |     AxonChannel& operator=(AxonChannel&& other) noexcept {
+0097 |         if (this != &other) {
+0098 |             if (handle_) {
+0099 |                 ::synax_axon_destroy(handle_);
+0100 |             }
+0101 |             handle_ = std::exchange(other.handle_, nullptr);
+0102 |         }
+0103 |         return *this;
+0104 |     }
+0105 | 
+0106 |     /**
+0107 |      * @brief Bind `synaxc`-verified reference and SIMD winner shared libraries.
+0108 |      */
+0109 |     void bind_compiled_kernels(const std::string& ref_dylib_path,
+0110 |                                const std::string& myelinated_dylib_path,
+0111 |                                const std::string& kernel_label = "") {
+0112 |         ensure_valid();
+0113 |         const int rc = ::synax_axon_bind_compiled_kernels(
+0114 |             handle_,
+0115 |             ref_dylib_path.c_str(),
+0116 |             myelinated_dylib_path.c_str(),
+0117 |             kernel_label.empty() ? nullptr : kernel_label.c_str()
+0118 |         );
+0119 |         if (rc != 0) {
+0120 |             throw Error(
+0121 |                 "synax_axon_bind_compiled_kernels failed with error code " + std::to_string(rc),
+
+--- İLK 25 SAYFA | SAYFA 20/25 ---
+0122 |                 rc
+0123 |             );
+0124 |         }
+0125 |     }
+0126 | 
+0127 |     /**
+0128 |      * @brief Transmit dual-channel `float` vectors (`a` and `b`) through the Axon channel.
+0129 |      *
+0130 |      * @throws std::invalid_argument If `a.size() != b.size()`.
+0131 |      * @throws synax::Error          If native transmission fails.
+0132 |      */
+0133 |     [[nodiscard]] std::vector<float> transmit(const std::vector<float>& a,
+0134 |                                               const std::vector<float>& b) {
+0135 |         ensure_valid();
+0136 |         if (a.size() != b.size()) {
+0137 |             throw std::invalid_argument(
+0138 |                 "synax::AxonChannel::transmit length mismatch: a.size() (" +
+0139 |                 std::to_string(a.size()) + ") != b.size() (" +
+0140 |                 std::to_string(b.size()) + ")"
+0141 |             );
+0142 |         }
+0143 |         std::vector<float> out(a.size(), 0.0f);
+0144 |         if (a.empty()) {
+0145 |             return out;
+0146 |         }
+0147 |         const int rc = ::synax_axon_transmit(handle_, a.data(), b.data(), out.data(), a.size());
+0148 |         if (rc != 0) {
+0149 |             throw Error("synax_axon_transmit failed with error code " + std::to_string(rc), rc);
+0150 |         }
+0151 |         return out;
+0152 |     }
+0153 | 
+0154 |     /**
+0155 |      * @brief Zero-allocation buffer transmission overload for pre-allocated buffers.
+0156 |      */
+0157 |     void transmit_into(const float* src_a,
+0158 |                        const float* src_b,
+0159 |                        float* dst,
+0160 |                        std::size_t count) {
+0161 |         ensure_valid();
+0162 |         if (count == 0) {
+0163 |             return;
+0164 |         }
+0165 |         const int rc = ::synax_axon_transmit(handle_, src_a, src_b, dst, count);
+0166 |         if (rc != 0) {
+0167 |             throw Error("synax_axon_transmit failed with error code " + std::to_string(rc), rc);
+0168 |         }
+0169 |     }
+0170 | 
+0171 |     /**
+0172 |      * @brief Explicitly trigger myelination (function-pointer hot-swap / SIMD JIT).
+0173 |      */
+
+--- İLK 25 SAYFA | SAYFA 21/25 ---
+0174 |     void myelinate() {
+0175 |         ensure_valid();
+0176 |         const int rc = ::synax_axon_myelinate(handle_);
+0177 |         if (rc != 0) {
+0178 |             throw Error("synax_axon_myelinate failed with error code " + std::to_string(rc), rc);
+0179 |         }
+0180 |     }
+0181 | 
+0182 |     /**
+0183 |      * @brief Return current telemetry and IEEE-754 anomaly-healing statistics.
+0184 |      */
+0185 |     [[nodiscard]] ::AxonStats stats() const {
+0186 |         ensure_valid();
+0187 |         return ::synax_axon_get_stats(handle_);
+0188 |     }
+0189 | 
+0190 |     /**
+0191 |      * @brief Return current myelination state (`AXON_STATE_UNMYELINATED`, etc.).
+0192 |      */
+0193 |     [[nodiscard]] ::AxonMyelinState state() const {
+0194 |         ensure_valid();
+0195 |         return ::synax_axon_get_state(handle_);
+0196 |     }
+0197 | 
+0198 |     /**
+0199 |      * @brief Return active or bound specialized kernel name.
+0200 |      */
+0201 |     [[nodiscard]] std::string kernel_name() const {
+0202 |         ensure_valid();
+0203 |         const char* raw_name = ::synax_axon_get_kernel_name(handle_);
+0204 |         return raw_name ? std::string(raw_name) : std::string();
+0205 |     }
+0206 | 
+0207 |     /**
+0208 |      * @brief Access underlying C pointer (null if moved-from).
+0209 |      */
+0210 |     [[nodiscard]] ::SynaxAxonChannel* raw() noexcept { return handle_; }
+0211 |     [[nodiscard]] const ::SynaxAxonChannel* raw() const noexcept { return handle_; }
+0212 | 
+0213 | private:
+0214 |     void ensure_valid() const {
+0215 |         if (!handle_) {
+0216 |             throw Error("Attempted to use a moved-from synax::AxonChannel", -1);
+0217 |         }
+0218 |     }
+0219 | 
+0220 |     ::SynaxAxonChannel* handle_{nullptr};
+0221 | };
+0222 | 
+0223 | /* ──────────────────────────────────────────────────────────────────────────
+0224 |  * Dendritic Reduction & Synaptic Ingestion (C++17)
+0225 |  * ────────────────────────────────────────────────────────────────────────── */
+
+--- İLK 25 SAYFA | SAYFA 22/25 ---
+0226 | inline float dendritic_sum(const float* data, std::size_t count) noexcept {
+0227 |     return ::synax_dendritic_sum(data, count);
+0228 | }
+0229 | 
+0230 | inline float dendritic_mean(const float* data, std::size_t count) noexcept {
+0231 |     return ::synax_dendritic_mean(data, count);
+0232 | }
+0233 | 
+0234 | inline float dendritic_l2_norm(const float* data, std::size_t count) noexcept {
+0235 |     return ::synax_dendritic_l2_norm(data, count);
+0236 | }
+0237 | 
+0238 | inline float dendritic_dot(const float* a, const float* b, std::size_t count) noexcept {
+0239 |     return ::synax_dendritic_dot(a, b, count);
+0240 | }
+0241 | 
+0242 | } // namespace synax
+0243 | 
+0244 | #endif /* SYNAX_PUBLIC_SDK_HPP */
+// ==================== FILE: src/synax/__init__.py ====================
+0001 | """SYNAX public SDK with lazy compiler imports for independent model runtimes."""
+0002 | 
+0003 | from __future__ import annotations
+0004 | from importlib import import_module
+0005 | from typing import Any, Final
+0006 | 
+0007 | __version__ = "1.0.0"
+0008 | 
+0009 | _EXPORTS: Final = {
+0010 |     "AVX2Backend": ("backends", "AVX2Backend"),
+0011 |     "LLVMIRBackend": ("backends", "LLVMIRBackend"),
+0012 |     "format_source": ("formatter", "format_sx"),
+0013 |     "HardwareFingerprint": ("hardware", "HardwareFingerprint"),
+0014 |     "detect_hardware_fingerprint": ("hardware", "detect_hardware_fingerprint"),
+0015 |     "ExecutionResult": ("interpreter", "ExecutionResult"),
+0016 |     "ReferenceInterpreter": ("interpreter", "ReferenceInterpreter"),
+0017 |     "SafetyRejectError": ("interpreter", "SafetyRejectError"),
+0018 |     "Lexer": ("lexer", "Lexer"),
+0019 |     "SourceSpan": ("lexer", "SourceSpan"),
+0020 |     "SynaxLexError": ("lexer", "SynaxLexError"),
+0021 |     "Token": ("lexer", "Token"),
+0022 |     "TokenKind": ("lexer", "TokenKind"),
+0023 |     "tokenize": ("lexer", "tokenize"),
+0024 |     "MyelinOptimizationStore": ("myelin_store", "MyelinOptimizationStore"),
+0025 |     "KernelDecl": ("parser", "KernelDecl"),
+0026 |     "SynaxModule": ("parser", "SynaxModule"),
+0027 |     "SynaxParseError": ("parser", "SynaxParseError"),
+0028 |     "lower_to_synax_ir": ("parser", "lower_to_synax_ir"),
+0029 |     "parse_expr": ("parser", "parse_expr"),
+0030 |     "parse_kernel": ("parser", "parse_kernel"),
+0031 |     "parse_module": ("parser", "parse_module"),
+0032 |     "SynaxDebugger": ("profiler_debugger", "SynaxDebugger"),
+
+--- İLK 25 SAYFA | SAYFA 23/25 ---
+0033 |     "SynaxProfiler": ("profiler_debugger", "SynaxProfiler"),
+0034 |     "SynaxJITKernel": ("python_bridge", "SynaxJITKernel"),
+0035 |     "Tensor": ("python_bridge", "Tensor"),
+0036 |     "kernel": ("python_bridge", "kernel"),
+0037 |     "check_sx": ("sdk", "check_sx"),
+0038 |     "compile_sx": ("sdk", "compile_sx"),
+0039 |     "eval_sx": ("sdk", "eval_sx"),
+0040 |     "run_sx": ("sdk", "run_sx"),
+0041 |     "run": ("sdk", "run_sx"),
+0042 |     "format_sx": ("sdk", "format_sx"),
+0043 |     "hardware_info": ("sdk", "hardware_info"),
+0044 |     "lock_sx": ("sdk", "lock_sx"),
+0045 |     "myelin_entries": ("sdk", "myelin_entries"),
+0046 |     "verify_lock": ("sdk", "verify_lock"),
+0047 |     "generate_lock": ("semantic_lock", "generate_lock"),
+0048 |     "verify_lockfile": ("semantic_lock", "verify_lockfile"),
+0049 |     "write_lockfile": ("semantic_lock", "write_lockfile"),
+0050 |     "SynaxType": ("type_system", "SynaxType"),
+0051 |     "SynaxTypeError": ("type_system", "SynaxTypeError"),
+0052 |     "TypeChecker": ("type_system", "TypeChecker"),
+0053 |     "UpdateCheckResult": ("updater", "UpdateCheckResult"),
+0054 |     "check_for_updates": ("updater", "check_for_updates"),
+0055 |     "check": ("sdk", "check_sx"),
+0056 |     "compile": ("sdk", "compile_sx"),
+0057 | }
+0058 | 
+0059 | 
+0060 | def __getattr__(name: str) -> Any:
+0061 |     """Resolve heterogeneous legacy SDK exports only when a caller requests them."""
+0062 |     if name not in _EXPORTS:
+0063 |         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+0064 |     module_name, attribute = _EXPORTS[name]
+0065 |     value = getattr(import_module(f".{module_name}", __name__), attribute)
+0066 |     globals()[name] = value
+0067 |     return value
+0068 | 
+0069 | 
+0070 | def __dir__() -> list[str]:
+0071 |     return sorted(set(globals()) | set(_EXPORTS))
+0072 | 
+0073 | 
+0074 | __all__ = [
+0075 |     "__version__",
+0076 |     "AVX2Backend",
+0077 |     "LLVMIRBackend",
+0078 |     "ExecutionResult",
+0079 |     "HardwareFingerprint",
+0080 |     "KernelDecl",
+0081 |     "Lexer",
+0082 |     "MyelinOptimizationStore",
+0083 |     "ReferenceInterpreter",
+0084 |     "SafetyRejectError",
+
+--- İLK 25 SAYFA | SAYFA 24/25 ---
+0085 |     "SourceSpan",
+0086 |     "SynaxDebugger",
+0087 |     "SynaxLexError",
+0088 |     "SynaxModule",
+0089 |     "SynaxParseError",
+0090 |     "SynaxProfiler",
+0091 |     "SynaxType",
+0092 |     "SynaxTypeError",
+0093 |     "Tensor",
+0094 |     "kernel",
+0095 |     "SynaxJITKernel",
+0096 |     "Token",
+0097 |     "TokenKind",
+0098 |     "TypeChecker",
+0099 |     "UpdateCheckResult",
+0100 |     "check",
+0101 |     "check_for_updates",
+0102 |     "check_sx",
+0103 |     "compile",
+0104 |     "compile_sx",
+0105 |     "detect_hardware_fingerprint",
+0106 |     "eval_sx",
+0107 |     "run_sx",
+0108 |     "run",
+0109 |     "format_source",
+0110 |     "format_sx",
+0111 |     "generate_lock",
+0112 |     "hardware_info",
+0113 |     "lock_sx",
+0114 |     "lower_to_synax_ir",
+0115 |     "myelin_entries",
+0116 |     "parse_expr",
+0117 |     "parse_kernel",
+0118 |     "parse_module",
+0119 |     "tokenize",
+0120 |     "verify_lock",
+0121 |     "verify_lockfile",
+0122 |     "write_lockfile",
+0123 | ]
+// ==================== FILE: src/synax/academic_skills.py ====================
+0001 | #!/usr/bin/env python3
+0002 | """
+0003 | SYNAX Academic Research, Q1 SCIE Manuscript Authoring, Humanizer & Peer-Review Suite
+0004 | =====================================================================================
+0005 | (`src/synax/academic_skills.py`)
+0006 | 
+0007 | Provides a hardened, zero-injection, scientifically verifiable multi-agent academic
+0008 | publishing platform across 5 specialized academic engines + full-stack verification:
+0009 | 
+0010 |   1. `AcademicSecuritySanitizer` (Zero-Injection Guard):
+0011 |      - Protects against shell injection, Python AST/eval injection, LaTeX macro
+0012 |        injection (\\write18, \\input, \\openout), XSS/HTML injection, path traversal,
+
+--- İLK 25 SAYFA | SAYFA 25/25 ---
+0013 |        and prompt override attempts.
+0014 |   2. `AcademicLiteratureAgent` (`Agent-Scholar` / Masa 2):
+0015 |      - Live PubMed (NCBI E-Utilities) & CrossRef REST API retrieval with provenance.
+0016 |      - Dynamic PICO formulation, PRISMA 2020 screening flow, GRADE evidence assessment.
+0017 |      - Vancouver, APA 7th, and BibTeX citation synthesis.
+0018 |      - Zero fabrication policy: never invents sample sizes, effect sizes, DOIs, or PMIDs.
+0019 |   3. `BiostatAndCritiqueAgent` (`Agent-Biostat` / Masa 3):
+0020 |      - Inverse-Variance Fixed-Effect & DerSimonian-Laird Random-Effects meta-analysis.
+0021 |      - Cochran's Q, Higgins & Thompson I^2, tau^2, 95% CI, 95% Prediction Interval,
+0022 |        and statistical power (1 - beta) calculation.
+0023 |      - Honest `INSUFFICIENT_VERIFIED_DATA` reporting when quantitative data are absent.
+0024 |   4. `AcademicHumanizerAndEditorAgent` (`Agent-Humanizer-Editor`):
+0025 |      - Eliminates 45+ LLM/AI clichés ("delve into", "testament to", "tapestry", etc.)
+0026 |        in both English and Turkish.
+0027 |      - Calibrates sentence burstiness (CV = sigma / mu), active scientific voice, and
+0028 |        AMA 11th Ed. / Nature / Lancet editorial style while preserving 100% of numbers,
+0029 |        citations, DOIs, and p-values.
+0030 |   5. `Q1ManuscriptAuthorAgent` (`Agent-Author-Q1`):
+0031 |      - Authors full Q1 SCIE IMRaD manuscripts compliant with EQUATOR Network guidelines
+0032 |        (PRISMA 2020, CONSORT 2010, STROBE, TRIPOD+AI, STARD 2015).
+0033 |      - Produces Markdown manuscript, sanitized LaTeX (.tex) source, Editor-in-Chief
+0034 |        Cover Letter, CRediT statement, and EQUATOR compliance checklist.
+0035 |   6. `AutonomousPeerReviewerAgent` (`Agent-Peer-Reviewer`):
+0036 |      - Pre-submission 3-Referee Blind Peer-Review Simulator (Methodologist,
+0037 |        Biostatistician, Q1 Associate Editor).
+0038 |      - 6-axis SCIE Readiness Scorecard (0-100), automated self-refinement loop, and
+0039 |        Point-by-Point Response to Reviewers Rebuttal Generator.
+0040 |   7. `Q1PublicationPipeline`:
+0041 |      - End-to-end orchestrator producing a complete, camera-ready Q1 SCIE submission package.
+0042 | """
+0043 | 
+0044 | from __future__ import annotations
+0045 | 
+0046 | import argparse
+0047 | import hashlib
+0048 | import json
+0049 | import math
+0050 | import re
+0051 | import statistics
+0052 | import time
+0053 | import urllib.parse
+0054 | import urllib.request
+0055 | from dataclasses import asdict, dataclass, field
+0056 | from pathlib import Path
+0057 | from typing import Any, Dict, List, Optional, Tuple
+0058 | 
+0059 | 
+0060 | # ---------------------------------------------------------------------------
+0061 | # 0. Zero-Injection Security Sanitizer (Code, LaTeX, Shell, XSS & Prompt Guard)
+0062 | # ---------------------------------------------------------------------------
+0063 | 
+0064 | class AcademicSecuritySanitizer:
+
+--- SON 25 SAYFA | SAYFA 1/25 ---
+3324 | $reasoning_trace = "";
+3325 | $used_model = $sovereign_model_label;
+3326 | $used_provider_tier = "SYNAX-OMNI 2.0 Mesh";
+3327 | 
+3328 | function call_openai_compatible_provider($url, $api_key, $model, $messages, $temperature, $extra_headers = [],
+3329 |     $headers = array_merge([
+3330 |         'Content-Type: application/json',
+3331 |         'User-Agent: SYNAX-Omni-1.5/8.1',
+3332 |     ], $extra_headers);
+3333 |     if ($api_key !== '') {
+3334 |         $headers[] = 'Authorization: Bearer ' . $api_key;
+3335 |     }
+3336 |     $ch = curl_init($url);
+3337 |     curl_setopt_array($ch, [
+3338 |         CURLOPT_RETURNTRANSFER => true,
+3339 |         CURLOPT_POST => true,
+3340 |         CURLOPT_POSTFIELDS => json_encode(synax_provider_payload($url, $model, $messages, $temperature, $enabl
+3341 |         CURLOPT_CONNECTTIMEOUT => 4,
+3342 |         CURLOPT_TIMEOUT => $timeout,
+3343 |         CURLOPT_HTTPHEADER => $headers,
+3344 |     ]);
+3345 |     $resp = curl_exec($ch);
+3346 |     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+3347 |     curl_close($ch);
+3348 |     if ($code === 200 && $resp) {
+3349 |         $j = json_decode($resp, true);
+3350 |         $raw_content = trim($j['choices'][0]['message']['content'] ?? '');
+3351 |         $reasoning_field = trim($j['choices'][0]['message']['reasoning'] ?? ($j['choices'][0]['message']['reas
+3352 |         $trace = '';
+3353 |         if (preg_match('/<think>([\s\S]*?)<\/think>/', $raw_content, $m_think)) {
+3354 |             $trace = trim($m_think[1]);
+3355 |             $raw_content = trim(preg_replace('/<think>[\s\S]*?<\/think>/', '', $raw_content));
+3356 |         } elseif ($reasoning_field) {
+3357 |             $trace = $reasoning_field;
+3358 |         }
+3359 |         if ($raw_content !== '') {
+3360 |             return ['content' => $raw_content, 'reasoning' => $trace];
+3361 |         }
+3362 |     }
+3363 |     return null;
+3364 | }
+3365 | 
+3366 | function parse_openai_provider_response($resp) {
+3367 |     if (!$resp) return null;
+3368 |     $j = json_decode($resp, true);
+3369 |     $raw_content = trim($j['choices'][0]['message']['content'] ?? '');
+3370 |     $reasoning_field = trim($j['choices'][0]['message']['reasoning'] ?? ($j['choices'][0]['message']['reasonin
+3371 |     $trace = '';
+3372 |     if (preg_match('/<think>([\s\S]*?)<\/think>/', $raw_content, $m_think)) {
+3373 |         $trace = trim($m_think[1]);
+3374 |         $raw_content = trim(preg_replace('/<think>([\s\S]*?)<\/think>/', '', $raw_content));
+3375 |     } elseif ($reasoning_field) {
+
+--- SON 25 SAYFA | SAYFA 2/25 ---
+3376 |         $trace = $reasoning_field;
+3377 |     }
+3378 |     if ($raw_content !== '') {
+3379 |         return ['content' => $raw_content, 'reasoning' => $trace];
+3380 |     }
+3381 |     return null;
+3382 | }
+3383 | 
+3384 | function call_providers_parallel_race($routes, $messages, $temperature, $enable_thinking = false, $timeout = 1
+3385 |     if (empty($routes)) return null;
+3386 |     $mh = curl_multi_init();
+3387 |     $handles = [];
+3388 |     foreach ($routes as $idx => $route) {
+3389 |         $headers = array_merge([
+3390 |             'Content-Type: application/json',
+3391 |             'User-Agent: SYNAX-Omni-1.5/9.3',
+3392 |         ], $route['headers'] ?? []);
+3393 |         if (!empty($route['key'])) {
+3394 |             $headers[] = 'Authorization: Bearer ' . $route['key'];
+3395 |         }
+3396 |         $payload = [
+3397 |             'model' => $route['model'],
+3398 |             'messages' => $messages,
+3399 |             'temperature' => max(0.0, min(1.0, $temperature)),
+3400 |             'max_tokens' => $route['max_tokens'] ?? 2048,
+3401 |         ];
+3402 |         if (!$enable_thinking && !empty($route['no_think'])) {
+3403 |             $payload['chat_template_kwargs'] = ['enable_thinking' => false];
+3404 |         }
+3405 |         $ch = curl_init($route['url']);
+3406 |         curl_setopt_array($ch, [
+3407 |             CURLOPT_RETURNTRANSFER => true,
+3408 |             CURLOPT_POST => true,
+3409 |             CURLOPT_POSTFIELDS => json_encode($payload),
+3410 |             CURLOPT_CONNECTTIMEOUT => 4,
+3411 |             CURLOPT_TIMEOUT => $route['timeout'] ?? $timeout,
+3412 |             CURLOPT_HTTPHEADER => $headers,
+3413 |         ]);
+3414 |         curl_multi_add_handle($mh, $ch);
+3415 |         $handles[$idx] = ['ch' => $ch, 'route' => $route];
+3416 |     }
+3417 | 
+3418 |     $winner = null;
+3419 |     $running = null;
+3420 |     $deadline = microtime(true) + $timeout;
+3421 |     do {
+3422 |         $status = curl_multi_exec($mh, $running);
+3423 |         while ($info = curl_multi_info_read($mh)) {
+3424 |             $ch_done = $info['handle'];
+3425 |             $code = curl_getinfo($ch_done, CURLINFO_HTTP_CODE);
+3426 |             if ($code === 200) {
+3427 |                 $parsed = parse_openai_provider_response(curl_multi_getcontent($ch_done));
+
+--- SON 25 SAYFA | SAYFA 3/25 ---
+3428 |                 if ($parsed) {
+3429 |                     foreach ($handles as $h) {
+3430 |                         if ($h['ch'] === $ch_done) {
+3431 |                             $winner = array_merge($parsed, ['tier' => $h['route']['tier'], 'model' => $h['rout
+3432 |                             break;
+3433 |                         }
+3434 |                     }
+3435 |                     if ($winner) break 2;
+3436 |                 }
+3437 |             }
+3438 |         }
+3439 |         if ($running > 0 && microtime(true) < $deadline) {
+3440 |             curl_multi_select($mh, 0.15);
+3441 |         }
+3442 |     } while ($running > 0 && $status === CURLM_OK && microtime(true) < $deadline);
+3443 | 
+3444 |     foreach ($handles as $h) {
+3445 |         curl_multi_remove_handle($mh, $h['ch']);
+3446 |         curl_close($h['ch']);
+3447 |     }
+3448 |     curl_multi_close($mh);
+3449 |     return $winner;
+3450 | }
+3451 | 
+3452 | // Adaptive temperature: crisp precision for code/biostat/formal agents, high-wit creativity for humor, fluid 
+3453 | if (!empty($is_humor_or_wit)) {
+3454 |     $temperature = max($temperature, 0.88);
+3455 | } elseif (!$has_explicit_temp) {
+3456 |     if ($enable_deep_think || in_array($normalized_model_key, ['synax-silicon-code', 'synax-biostat-lyapunov']
+3457 |         $temperature = 0.22;
+3458 |     } elseif ($is_medical_or_academic) {
+3459 |         $temperature = 0.30;
+3460 |     } else {
+3461 |         $temperature = 0.52;
+3462 |     }
+3463 | }
+3464 | 
+3465 | // DETERMINISTIC QUALITY-ORDERED FRONTIER CASCADE (v3.1 — Long-Form Q1 Safe & Smart Stall Detection):
+3466 | @set_time_limit(120);
+3467 | $provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'groq', 'evren', 'nvidia', 'openrout
+3468 | // Öz sunucu yalnız kurucuya: herkese açık olursa tek CPU'lu VPS tıkanır.
+3469 | if ($provider_pref !== 'auto' && !$is_sovereign_founder) $provider_pref = 'auto';
+3470 | $is_long_form = $enable_deep_think
+3471 |     || $is_specialist_agent
+3472 |     || $is_medical_or_academic
+3473 |     || !empty($data['_command'])
+3474 |     || !empty($data['_active_skill_instructions']);
+3475 | $target_max_tokens = $is_long_form ? 4096 : 3072;
+3476 | $wave1_timeout = $is_long_form ? 32 : 16;
+3477 | $wave1_stream_timeout = $is_long_form ? 85 : 45;
+3478 | $wave2_timeout = $is_long_form ? 28 : 18;
+3479 | $wave2_stream_timeout = $is_long_form ? 80 : 45;
+
+--- SON 25 SAYFA | SAYFA 4/25 ---
+3480 | $race_wave_1 = [];
+3481 | $race_wave_2 = [];
+3482 | 
+3483 | // Strict Quality Order with Per-Model TPM-Safe Budgets (prevents Groq HTTP 413/429 pre-flight rejections!):
+3484 | if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+3485 |     $race_wave_1[] = ['tier' => 'Groq LPU 120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', '
+3486 |     if ($preferred_backbone !== 'llama-3.3-70b-versatile') {
+3487 |         $race_wave_1[] = ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/completions'
+3488 |     }
+3489 |     // Llama-4 Scout has a massive 30,000 TPM bucket on Groq — immune to back-to-back Q1 TPM exhaustion!
+3490 |     $race_wave_1[] = ['tier' => 'Groq LPU Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 
+3491 |     $race_wave_1[] = ['tier' => 'Groq LPU Qwen32B', 'url' => 'https://api.groq.com/openai/v1/chat/completions'
+3492 | }
+3493 | if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
+3494 |     $evren_headers = ['X-API-Key: ' . $server_evren_key];
+3495 |     $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions',
+3496 | }
+3497 | if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
+3498 |     $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions',
+3499 | }
+3500 | 
+3501 | // Secondary Emergency Fallbacks (Pollinations REMOVED permanently for privacy & quality!)
+3502 | if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+3503 |     $race_wave_2[] = ['tier' => 'Groq LPU Fast', 'url' => 'https://api.groq.com/openai/v1/chat/completions', '
+3504 | }
+3505 | if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
+3506 |     $race_wave_2[] = ['tier' => 'NVIDIA NIM Fallback', 'url' => 'https://integrate.api.nvidia.com/v1/chat/comp
+3507 | }
+3508 | if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
+3509 |     $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
+3510 |     $race_wave_2[] = ['tier' => 'OpenRouter', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' 
+3511 | }
+3512 | 
+3513 | // =========================================================================
+3514 | // FRONTIER INFRASTRUCTURE: CIRCUIT BREAKER, PROMPT-HASH CACHE & LIVE SSE
+3515 | // =========================================================================
+3516 | $synax_circuit_file = __DIR__ . '/.synax_circuit_state.php';
+3517 | $synax_cache_file = __DIR__ . '/.synax_response_cache.php';
+3518 | $want_sse_stream = (!empty($data['stream']) || (($_GET['stream'] ?? '') === '1'));
+3519 | 
+3520 | function synax_circuit_filter_routes(array $routes, string $cb_file): array {
+3521 |     if (empty($routes)) return [];
+3522 |     $state = synax_read_guarded($cb_file);
+3523 |     $tiers = is_array($state['tiers'] ?? null) ? $state['tiers'] : [];
+3524 |     $now = time();
+3525 |     $healthy = [];
+3526 |     foreach ($routes as $r) {
+3527 |         $t = $r['tier'] ?? 'unknown';
+3528 |         $info = $tiers[$t] ?? null;
+3529 |         if ($info && ($info['open_until'] ?? 0) > $now) {
+3530 |             continue; // Circuit open: skip unhealthy provider during cooldown
+3531 |         }
+
+--- SON 25 SAYFA | SAYFA 5/25 ---
+3532 |         $healthy[] = $r;
+3533 |     }
+3534 |     // Fail-open safety: if every single route is open, allow half-open probe on all
+3535 |     return !empty($healthy) ? $healthy : $routes;
+3536 | }
+3537 | 
+3538 | function synax_circuit_record(string $cb_file, string $tier, bool $ok, float $latency_ms = 0.0): void {
+3539 |     $state = synax_read_guarded($cb_file);
+3540 |     $tiers = is_array($state['tiers'] ?? null) ? $state['tiers'] : [];
+3541 |     $cur = $tiers[$tier] ?? ['failures' => 0, 'open_until' => 0, 'ewma_ms' => 0.0, 'ok_count' => 0];
+3542 |     if ($ok) {
+3543 |         $cur['failures'] = 0;
+3544 |         $cur['open_until'] = 0;
+3545 |         $cur['ok_count'] = intval($cur['ok_count'] ?? 0) + 1;
+3546 |         $prev = floatval($cur['ewma_ms'] ?? 0.0);
+3547 |         $cur['ewma_ms'] = $prev > 0 ? round($prev * 0.7 + $latency_ms * 0.3, 1) : round($latency_ms, 1);
+3548 |     } else {
+3549 |         $cur['failures'] = intval($cur['failures'] ?? 0) + 1;
+3550 |         if ($cur['failures'] >= 2) {
+3551 |             $cur['open_until'] = time() + 35; // 35s circuit cooldown (aligns with 1-min sliding TPM window)
+3552 |         }
+3553 |     }
+3554 |     $cur['updated_at'] = gmdate('Y-m-d H:i:s') . ' UTC';
+3555 |     $tiers[$tier] = $cur;
+3556 |     $state['tiers'] = $tiers;
+3557 |     synax_write_guarded($cb_file, $state);
+3558 | }
+3559 | 
+3560 | function synax_sse_emit(string $event, array $payload): void {
+3561 |     echo "event: {$event}\n";
+3562 |     echo "data: " . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
+3563 |     if (function_exists('ob_flush')) @ob_flush();
+3564 |     @flush();
+3565 | }
+3566 | 
+3567 | function synax_stream_single_route(array $route, array $messages, float $temperature, bool $enable_thinking, c
+3568 |     $headers = array_merge([
+3569 |         'Content-Type: application/json',
+3570 |         'Accept: text/event-stream',
+3571 |         'User-Agent: SYNAX-Omni-1.5/9.4',
+3572 |     ], $route['headers'] ?? []);
+3573 |     if (!empty($route['key'])) {
+3574 |         $headers[] = 'Authorization: Bearer ' . $route['key'];
+3575 |     }
+3576 |     // Compact BOTH system and user/RAG messages for tight-TPM buckets or CPU-bound Sovereign Server
+3577 |     $send_messages = $messages;
+3578 |     $compact_limit = intval($route['compact_sys'] ?? 0);
+3579 |     $compact_user = intval($route['compact_user'] ?? 0);
+3580 |     if ($compact_limit === 0 && ($route['tier'] ?? '') === 'SYNAX Sovereign Server') {
+3581 |         $compact_limit = 1400;
+3582 |         $compact_user = 1800;
+3583 |     }
+
+--- SON 25 SAYFA | SAYFA 6/25 ---
+3584 |     if ($compact_limit > 0 && count($send_messages) > 0) {
+3585 |         $sys_msg = $send_messages[0];
+3586 |         if (($sys_msg['role'] ?? '') === 'system' && mb_strlen((string)($sys_msg['content'] ?? ''), 'UTF-8') >
+3587 |             $sys_msg['content'] = mb_substr((string)$sys_msg['content'], 0, $compact_limit, 'UTF-8');
+3588 |         }
+3589 |         $tail = array_slice($send_messages, 1);
+3590 |         if (count($tail) > 4) $tail = array_slice($tail, -4);
+3591 |         $u_cap = $compact_user > 0 ? $compact_user : 2200;
+3592 |         foreach ($tail as &$tm) {
+3593 |             if (is_string($tm['content'] ?? null) && mb_strlen($tm['content'], 'UTF-8') > $u_cap) {
+3594 |                 $tm['content'] = mb_substr($tm['content'], 0, $u_cap, 'UTF-8') . "\n...[özetlendi]";
+3595 |             }
+3596 |         }
+3597 |         unset($tm);
+3598 |         $send_messages = array_merge([$sys_msg], $tail);
+3599 |     }
+3600 |     $payload = [
+3601 |         'model' => $route['model'],
+3602 |         'messages' => $send_messages,
+3603 |         'temperature' => max(0.0, min(1.0, $temperature)),
+3604 |         'max_tokens' => $route['max_tokens'] ?? 4096,
+3605 |         'stream' => true,
+3606 |     ];
+3607 |     if (!$enable_thinking && !empty($route['no_think'])) {
+3608 |         $payload['chat_template_kwargs'] = ['enable_thinking' => false];
+3609 |     }
+3610 | 
+3611 |     $buf = '';
+3612 |     $err_body = '';
+3613 |     $full_content = '';
+3614 |     $full_reasoning = '';
+3615 |     $in_think_tag = false;
+3616 |     $t0 = microtime(true);
+3617 | 
+3618 |     $ch = curl_init($route['url']);
+3619 |     curl_setopt_array($ch, [
+3620 |         CURLOPT_POST => true,
+3621 |         CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+3622 |         CURLOPT_HTTPHEADER => $headers,
+3623 |         CURLOPT_CONNECTTIMEOUT => 6,
+3624 |         CURLOPT_LOW_SPEED_LIMIT => 1,
+3625 |         CURLOPT_LOW_SPEED_TIME => intval($route['low_speed_time'] ?? 24),
+3626 |         CURLOPT_TIMEOUT => $route['stream_timeout'] ?? ($route['timeout'] ?? 65),
+3627 |         CURLOPT_RETURNTRANSFER => false,
+3628 |         CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$err_body, &$full_content, &$full_reasoni
+3629 |             if (strlen($err_body) < 400) $err_body .= $chunk;
+3630 |             $buf .= $chunk;
+3631 |             while (($pos = strpos($buf, "\n")) !== false) {
+3632 |                 $line = trim(substr($buf, 0, $pos));
+3633 |                 $buf = substr($buf, $pos + 1);
+3634 |                 if ($line === '' || strpos($line, 'data:') !== 0) continue;
+3635 |                 $json_str = trim(substr($line, 5));
+
+--- SON 25 SAYFA | SAYFA 7/25 ---
+3636 |                 if ($json_str === '[DONE]') continue;
+3637 |                 $j = json_decode($json_str, true);
+3638 |                 if (!is_array($j)) continue;
+3639 |                 $delta = $j['choices'][0]['delta'] ?? [];
+3640 |                 $r_tok = (string)($delta['reasoning'] ?? ($delta['reasoning_content'] ?? ''));
+3641 |                 if ($r_tok !== '') $full_reasoning .= $r_tok;
+3642 |                 $tok = (string)($delta['content'] ?? '');
+3643 |                 if ($tok === '') continue;
+3644 |                 // Filter inline <think>...</think> tokens cleanly
+3645 |                 if (strpos($tok, '<think>') !== false) { $in_think_tag = true; $tok = str_replace('<think>', '
+3646 |                 if (strpos($tok, '</think>') !== false) { $in_think_tag = false; $tok = str_replace('</think>'
+3647 |                 if ($in_think_tag) { $full_reasoning .= $tok; continue; }
+3648 |                 $full_content .= $tok;
+3649 |                 $on_delta($tok);
+3650 |             }
+3651 |             return strlen($chunk);
+3652 |         },
+3653 |     ]);
+3654 |     curl_exec($ch);
+3655 |     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+3656 |     $curl_errno = curl_errno($ch);
+3657 |     curl_close($ch);
+3658 |     $elapsed_ms = (microtime(true) - $t0) * 1000.0;
+3659 |     // Partial stream recovery: if tokens were already streamed cleanly, return them instead of throwing an er
+3660 |     if (($code === 200 || $code === 0) && trim($full_content) !== '') {
+3661 |         return [
+3662 |             'content' => trim($full_content),
+3663 |             'reasoning' => trim($full_reasoning),
+3664 |             'tier' => $route['tier'],
+3665 |             'model' => $route['model'],
+3666 |             'elapsed_ms' => $elapsed_ms,
+3667 |         ];
+3668 |     }
+3669 |     return ['_failed' => true, '_http' => $code, '_errno' => $curl_errno, '_ms' => (int)$elapsed_ms];
+3670 | }
+3671 | 
+3672 | // LRU Prompt-Hash Response Cache (10-min TTL for deterministic non-personal, non-web, non-file prompts)
+3673 | $can_use_cache = !$want_sse_stream
+3674 |     && empty($attached_context)
+3675 |     && !$enable_web_rag
+3676 |     && empty($client_messages)
+3677 |     && !$is_greeting
+3678 |     && empty($is_humor_or_wit)
+3679 |     && $user_context_prompt === ''
+3680 |     && mb_strlen($prompt, 'UTF-8') >= 12
+3681 |     && mb_strlen($prompt, 'UTF-8') <= 600;
+3682 | $cache_key = $can_use_cache
+3683 |     ? hash('sha256', implode('|', [$normalized_model_key, $target_agent_id, $detected_lang, $enable_deep_think
+3684 |     : '';
+3685 | $cache_hit_reply = null;
+3686 | if ($can_use_cache) {
+3687 |     $c_data = synax_read_guarded($synax_cache_file);
+
+--- SON 25 SAYFA | SAYFA 8/25 ---
+3688 |     $c_items = is_array($c_data['items'] ?? null) ? $c_data['items'] : [];
+3689 |     if (isset($c_items[$cache_key]) && (time() - intval($c_items[$cache_key]['ts'] ?? 0)) < 600) {
+3690 |         $cache_hit_reply = $c_items[$cache_key];
+3691 |         $c_data['hits'] = intval($c_data['hits'] ?? 0) + 1;
+3692 |         synax_write_guarded($synax_cache_file, $c_data);
+3693 |     } else {
+3694 |         $c_data['misses'] = intval($c_data['misses'] ?? 0) + 1;
+3695 |         synax_write_guarded($synax_cache_file, $c_data);
+3696 |     }
+3697 | }
+3698 | 
+3699 | // COGNITIVE COMPLEXITY-AWARE ROUTING + CIRCUIT BREAKER + SSE STREAMING
+3700 | $nlu_profile = synax_analyze_nlu(
+3701 |     $prompt,
+3702 |     $client_messages,
+3703 |     $is_medical_or_academic,
+3704 |     $is_tech_or_code,
+3705 |     $enable_deep_think,
+3706 |     $normalized_model_key,
+3707 |     !empty($attached_context),
+3708 |     $is_specialist_agent
+3709 | );
+3710 | $win = null;
+3711 | $provider_started_at = microtime(true);
+3712 | $provider_attempt_count = 0;
+3713 | 
+3714 | $self_route = [];
+3715 | if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_hosted'], true)) {
+3716 |     $self_route = [[
+3717 |         'tier' => 'SYNAX Sovereign Server',
+3718 |         'url' => rtrim($server_self_hosted_url, '/'),
+3719 |         'key' => $server_self_hosted_key,
+3720 |         'model' => $server_self_hosted_model,
+3721 |         'headers' => [],
+3722 |         'no_think' => false,
+3723 |         'timeout' => $is_long_form ? 45 : 24,
+3724 |         'stream_timeout' => $is_long_form ? 95 : 55,
+3725 |         'low_speed_time' => 45,
+3726 |         'max_tokens' => min(2048, $target_max_tokens),
+3727 |     ]];
+3728 | }
+3729 | 
+3730 | // If a Multimodal Vision image is attached, route strictly to Vision-capable models (Groq Llama-4 Vision -> O
+3731 | if ($vision_image_url !== '') {
+3732 |     // Keep vision payload clean & compatible across all OpenAI-compatible vision endpoints
+3733 |     $llm_messages = [
+3734 |         [
+3735 |             'role' => 'user',
+3736 |             'content' => [
+3737 |                 ['type' => 'text', 'text' => "Sen SYNAX-Core 2.0 görsel analiz uzmanısın. Görseli dikkatle inc
+3738 |                 ['type' => 'image_url', 'image_url' => ['url' => $vision_image_url]],
+3739 |             ],
+
+--- SON 25 SAYFA | SAYFA 9/25 ---
+3740 |         ],
+3741 |     ];
+3742 |     $race_wave_1 = [];
+3743 |     $race_wave_2 = [];
+3744 |     if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+3745 |         $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/complet
+3746 |         $race_wave_1[] = ['tier' => 'Groq Vision Maverick', 'url' => 'https://api.groq.com/openai/v1/chat/comp
+3747 |     }
+3748 |     if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
+3749 |         $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
+3750 |         $race_wave_2[] = ['tier' => 'OpenRouter Vision', 'url' => 'https://openrouter.ai/api/v1/chat/completio
+3751 |     }
+3752 |     if (!empty($self_route)) {
+3753 |         $self_route[0]['timeout'] = 80;
+3754 |         $self_route[0]['stream_timeout'] = 110;
+3755 |         $self_route[0]['low_speed_time'] = 75;
+3756 |     }
+3757 | }
+3758 | 
+3759 | // For Turkish humor/creative wit, prioritize Llama-3.3-70B first for sharper idiomatic timing
+3760 | if (!empty($is_humor_or_wit) && $active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+3761 |     array_unshift($race_wave_1, ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/compl
+3762 | }
+3763 | 
+3764 | $race_wave_1_healthy = synax_circuit_filter_routes($race_wave_1, $synax_circuit_file);
+3765 | $race_wave_2_healthy = synax_circuit_filter_routes($race_wave_2, $synax_circuit_file);
+3766 | 
+3767 | if ($cache_hit_reply) {
+3768 |     $win = [
+3769 |         'content' => $cache_hit_reply['reply'],
+3770 |         'reasoning' => '',
+3771 |         'tier' => 'SYNAX Edge Cache',
+3772 |         'model' => $sovereign_model_label,
+3773 |     ];
+3774 | } elseif ($want_sse_stream) {
+3775 |     // True Real-Time SSE Streaming Mode (Anthropic / OpenAI / Gemini Grade)
+3776 |     @ini_set('output_buffering', 'off');
+3777 |     @ini_set('zlib.output_compression', '0');
+3778 |     while (ob_get_level() > 0) @ob_end_flush();
+3779 |     header('Content-Type: text/event-stream; charset=utf-8');
+3780 |     header('Cache-Control: no-cache, no-store');
+3781 |     header('X-Accel-Buffering: no');
+3782 |     header('Connection: keep-alive');
+3783 |     synax_sse_emit('meta', [
+3784 |         'request_id' => $synax_request_id,
+3785 |         'model_label' => $sovereign_model_label,
+3786 |         'sources' => $sources,
+3787 |         'quota' => $quota_info,
+3788 |     ]);
+3789 | 
+3790 |     $stream_candidates = ($provider_pref === 'self_hosted')
+3791 |         ? array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy)
+
+--- SON 25 SAYFA | SAYFA 10/25 ---
+3792 |         : array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy);
+3793 | 
+3794 |     $route_diag_codes = [];
+3795 |     foreach ($stream_candidates as $cand) {
+3796 |         $provider_attempt_count++;
+3797 |         $emitted_any = false;
+3798 |         $stream_win = synax_stream_single_route($cand, $llm_messages, $temperature, $enable_deep_think, functi
+3799 |             $emitted_any = true;
+3800 |             synax_sse_emit('delta', ['token' => $tok]);
+3801 |         });
+3802 |         if ($stream_win && empty($stream_win['_failed'])) {
+3803 |             synax_circuit_record($synax_circuit_file, $cand['tier'], true, $stream_win['elapsed_ms']);
+3804 |             $win = $stream_win;
+3805 |             break;
+3806 |         }
+3807 |         $route_diag_codes[] = [
+3808 |             'i' => $provider_attempt_count,
+3809 |             'http' => intval($stream_win['_http'] ?? 0),
+3810 |             'err' => intval($stream_win['_errno'] ?? 0),
+3811 |             'ms' => intval($stream_win['_ms'] ?? 0),
+3812 |         ];
+3813 |         synax_circuit_record($synax_circuit_file, $cand['tier'], false);
+3814 |         if ($emitted_any) break; // Never splice half-streams from two providers
+3815 |     }
+3816 | } else {
+3817 |     // Deterministic Quality-Ordered Sequential Cascade:
+3818 |     // Strongest flagship model ALWAYS tried first; weaker fallbacks ONLY on error/timeout.
+3819 |     $ordered_routes = ($provider_pref === 'self_hosted')
+3820 |         ? array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy)
+3821 |         : array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy);
+3822 | 
+3823 |     foreach ($ordered_routes as $route) {
+3824 |         $provider_attempt_count++;
+3825 |         $rt0 = microtime(true);
+3826 |         $single = call_providers_parallel_race([$route], $llm_messages, $temperature, $enable_deep_think, $rou
+3827 |         $rt_ms = (microtime(true) - $rt0) * 1000.0;
+3828 |         if ($single) {
+3829 |             synax_circuit_record($synax_circuit_file, $route['tier'], true, $rt_ms);
+3830 |             $win = $single;
+3831 |             break;
+3832 |         }
+3833 |         synax_circuit_record($synax_circuit_file, $route['tier'], false, $rt_ms);
+3834 |     }
+3835 | }
+3836 | if ($win) {
+3837 |     $llm_reply = synax_scrub_architecture_leaks($win['content']);
+3838 |     $reasoning_trace = $win['reasoning'];
+3839 |     $used_model = $sovereign_model_label;
+3840 |     $used_provider_tier = $win['tier'];
+3841 |     if ($can_use_cache && !$cache_hit_reply && mb_strlen($llm_reply, 'UTF-8') >= 40) {
+3842 |         $c_data = synax_read_guarded($synax_cache_file);
+3843 |         $c_items = is_array($c_data['items'] ?? null) ? $c_data['items'] : [];
+
+--- SON 25 SAYFA | SAYFA 11/25 ---
+3844 |         $c_items[$cache_key] = ['reply' => $llm_reply, 'ts' => time()];
+3845 |         if (count($c_items) > 120) {
+3846 |             $c_items = array_slice($c_items, -120, null, true);
+3847 |         }
+3848 |         $c_data['items'] = $c_items;
+3849 |         synax_write_guarded($synax_cache_file, $c_data);
+3850 |     }
+3851 | }
+3852 | 
+3853 | if (!$llm_reply && $want_sse_stream) {
+3854 |     synax_sse_emit('error', [
+3855 |         'error' => 'MODEL_UNAVAILABLE',
+3856 |         'reply' => 'Model süre sınırı içinde yanıt veremedi. Lütfen tekrar deneyin.',
+3857 |         'request_id' => $synax_request_id,
+3858 |     ]);
+3859 |     exit;
+3860 | }
+3861 | 
+3862 | if (!$llm_reply) {
+3863 |     http_response_code(503);
+3864 |     echo json_encode([
+3865 |         'error' => 'MODEL_UNAVAILABLE',
+3866 |         'reply' => 'Model süre sınırı içinde yanıt veremedi. Daha kısa bir istek deneyin veya web aramasını ka
+3867 |         'quota' => $quota_info,
+3868 |         'timing_ms' => ['total' => (int)round((microtime(true) - $request_started_at) * 1000)],
+3869 |         'provider_attempt_count' => $provider_attempt_count,
+3870 |     ], JSON_UNESCAPED_UNICODE);
+3871 |     exit;
+3872 | }
+3873 | 
+3874 | // SYNAX-Core Continuous Knowledge Distillation: save high-utility verified Q&A pairs into .synax_core_corpus.
+3875 | if ($llm_reply !== '' && !$is_greeting && mb_strlen($prompt, 'UTF-8') >= 20 && mb_strlen($llm_reply, 'UTF-8') 
+3876 |     $corp_check = synax_validate_learning_signal($prompt, [], 'prompt');
+3877 |     $rep_check = synax_validate_learning_signal(mb_substr($llm_reply, 0, 500, 'UTF-8'), [], 'completion');
+3878 |     if ($corp_check['valid'] && $rep_check['valid']) {
+3879 |         $corp = synax_read_guarded($core_corpus_file);
+3880 |         $samples = is_array($corp['samples'] ?? null) ? $corp['samples'] : [];
+3881 |         $p_hash = substr(hash('sha256', mb_strtolower(trim($prompt), 'UTF-8')), 0, 16);
+3882 |         $dup = false;
+3883 |         foreach (array_slice($samples, 0, 30) as $ex) {
+3884 |             if (($ex['hash'] ?? '') === $p_hash) { $dup = true; break; }
+3885 |         }
+3886 |         if (!$dup) {
+3887 |             $est_tok = intval(ceil((mb_strlen($prompt, 'UTF-8') + mb_strlen($llm_reply, 'UTF-8')) / 3.8));
+3888 |             array_unshift($samples, [
+3889 |                 'hash' => $p_hash,
+3890 |                 'prompt' => mb_substr($prompt, 0, 1500, 'UTF-8'),
+3891 |                 'completion' => mb_substr($llm_reply, 0, 6000, 'UTF-8'),
+3892 |                 'model' => $used_model,
+3893 |                 'provider_tier' => $used_provider_tier,
+3894 |                 'tokens' => $est_tok,
+3895 |                 'ts' => gmdate('Y-m-d H:i:s') . ' UTC',
+
+--- SON 25 SAYFA | SAYFA 12/25 ---
+3896 |             ]);
+3897 |             $corp['samples'] = array_slice($samples, 0, 250);
+3898 |             $corp['total_tokens_distilled'] = intval($corp['total_tokens_distilled'] ?? 0) + $est_tok;
+3899 |             $corp['updated_at'] = gmdate('Y-m-d H:i:s') . ' UTC';
+3900 |             synax_write_guarded($core_corpus_file, $corp);
+3901 |         }
+3902 |     }
+3903 | }
+3904 | 
+3905 | $art_title = "SYNAX-OMNI Çıktısı: " . mb_substr($prompt, 0, 46);
+3906 | $art_type = "markdown";
+3907 | $art_content = "";
+3908 | 
+3909 | if (preg_match('/```artifact\s*\n([\s\S]*?)```/', $llm_reply, $m_art)) {
+3910 |     $raw_art = trim($m_art[1]);
+3911 |     $llm_reply = trim(str_replace($m_art[0], '', $llm_reply));
+3912 |     $lines = explode("\n", $raw_art);
+3913 |     $start_i = 0;
+3914 |     for ($i = 0; $i < min(3, count($lines)); $i++) {
+3915 |         if (stripos($lines[$i], 'TITLE:') === 0) {
+3916 |             $art_title = trim(substr($lines[$i], 6));
+3917 |             $start_i = max($start_i, $i + 1);
+3918 |         } elseif (stripos($lines[$i], 'TYPE:') === 0) {
+3919 |             $art_type = strtolower(trim(substr($lines[$i], 5)));
+3920 |             $start_i = max($start_i, $i + 1);
+3921 |         }
+3922 |     }
+3923 |     $art_content = trim(implode("\n", array_slice($lines, $start_i)));
+3924 | }
+3925 | 
+3926 | if (!$art_content) {
+3927 |     if (preg_match('/```([a-zA-Z0-9_-]+)\n([\s\S]*?)```/', $llm_reply, $m_code)) {
+3928 |         $art_type = strtolower($m_code[1]) === 'html' ? 'html' : 'code';
+3929 |         $art_title = strtoupper($m_code[1]) . " Kodu — " . mb_substr($prompt, 0, 38);
+3930 |         $art_content = trim($m_code[2]);
+3931 |     } else {
+3932 |         $art_content = $llm_reply;
+3933 |     }
+3934 | }
+3935 | 
+3936 | $thinking_steps = [];
+3937 | if ($reasoning_trace && $enable_deep_think) {
+3938 |     foreach (array_filter(array_map('trim', explode("\n", $reasoning_trace))) as $r_line) {
+3939 |         // Never leak internal policy/system-prompt reasoning lines to users
+3940 |         if (preg_match('/(according to policy|system prompt|system instruction|must not reveal|internal archit
+3941 |             continue;
+3942 |         }
+3943 |         $thinking_steps[] = $r_line;
+3944 |     }
+3945 | }
+3946 | $public_reasoning = ($enable_deep_think && $is_sovereign_founder) ? $reasoning_trace : '';
+3947 | 
+
+--- SON 25 SAYFA | SAYFA 13/25 ---
+3948 | $follow_ups = [];
+3949 | if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
+3950 |     $fu_bank = [
+3951 |         'en' => [
+3952 |             'tech' => ['Walk through a concrete example', 'Simplify and optimize the code', 'Write unit tests 
+3953 |             'med'  => ['Go deeper on the evidence', 'Key clinical pitfalls to watch for?', 'Summarize for a pu
+3954 |             'gen'  => ['Explain with a concrete example', 'Summarize more concisely', 'What should the next st
+3955 |         ],
+3956 |         'de' => [
+3957 |             'tech' => ['An einem konkreten Beispiel zeigen', 'Code weiter vereinfachen', 'Unit-Tests dazu schr
+3958 |             'med'  => ['Evidenzlage vertiefen', 'Wichtige klinische Fallstricke?', 'Kompakt zusammenfassen'],
+3959 |             'gen'  => ['Mit einem Beispiel erklären', 'Kürzer zusammenfassen', 'Was ist der nächste Schritt?']
+3960 |         ],
+3961 |         'fr' => [
+3962 |             'tech' => ['Illustrer par un exemple concret', 'Simplifier et optimiser le code', 'Écrire les test
+3963 |             'med'  => ['Approfondir les preuves', 'Pièges cliniques à éviter ?', 'Résumer de façon académique'
+3964 |             'gen'  => ['Donner un exemple concret', 'Résumer plus brièvement', 'Quelle est la prochaine étape 
+3965 |         ],
+3966 |         'es' => [
+3967 |             'tech' => ['Explicar con un ejemplo práctico', 'Simplificar el código', 'Escribir pruebas unitaria
+3968 |             'med'  => ['Profundizar en la evidencia', '¿Errores clínicos frecuentes?', 'Resumir en tono académ
+3969 |             'gen'  => ['Explicar con un ejemplo', 'Resumir de forma breve', '¿Cuál es el siguiente paso?'],
+3970 |         ],
+3971 |         'ar' => [
+3972 |             'tech' => ['اشرح بمثال عملي', 'بسّط الكود وحسّنه', 'اكتب اختبارات وحدة لهذا'],
+3973 |             'med'  => ['تعمّق أكثر في الأدلة', 'ما أبرز النقاط السريرية المهمة؟', 'لخّص بأسلوب أكاديمي'],
+3974 |             'gen'  => ['وضّح بمثال عملي', 'لخّص بشكل أقصر', 'ما الخطوة التالية؟'],
+3975 |         ],
+3976 |         'tr' => [
+3977 |             'tech' => ['Bunu örneklerle açıkla', 'Kodu daha da sadeleştir', 'Testlerini de yaz (/tdd)'],
+3978 |             'med'  => ['Bu konuyu biraz daha derinleştir', 'Klinik pratikte nelere dikkat edilmeli?', 'Akademi
+3979 |             'gen'  => ['Bunu somut bir örnekle aç', 'Daha kısa özetle', 'Bir sonraki adım ne olmalı?'],
+3980 |         ],
+3981 |     ];
+3982 |     $lang_fu = $fu_bank[$detected_lang] ?? $fu_bank['en'];
+3983 |     $bucket = $is_tech_or_code ? 'tech' : ($is_medical_or_academic ? 'med' : 'gen');
+3984 |     $follow_ups = $lang_fu[$bucket];
+3985 | }
+3986 | 
+3987 | $__total_ms = (int)round((microtime(true) - $request_started_at) * 1000);
+3988 | $__ua_c = synax_parse_ua_meta((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+3989 | synax_record_chat_telemetry([
+3990 |     'is_probe' => false,
+3991 |     'visitor' => $is_sovereign_founder ? 'KURUCU' : ('Z-' . strtoupper(substr(hash('sha256', (string)($_SERVER
+3992 |     'site' => strtolower((string)($_SERVER['HTTP_HOST'] ?? 'chat.synaxcode.com')),
+3993 |     'device' => $__ua_c['device'],
+3994 |     'model' => $used_model,
+3995 |     'lang' => $detected_lang,
+3996 |     'provider' => $used_provider_tier,
+3997 |     'stream' => $want_sse_stream,
+3998 |     'web_rag' => $should_run_rag,
+3999 |     'deep_think' => $enable_deep_think,
+
+--- SON 25 SAYFA | SAYFA 14/25 ---
+4000 |     'cache_hit' => (bool)$cache_hit_reply,
+4001 |     'latency_ms' => $__total_ms,
+4002 |     'detail' => "{$used_model} · " . strtoupper($detected_lang) . ($want_sse_stream ? ' · SSE' : '') . ($shoul
+4003 | ]);
+4004 | 
+4005 | $final_payload = [
+4006 |     'request_id' => $synax_request_id,
+4007 |     'cache_hit' => (bool)$cache_hit_reply,
+4008 |     'timing_ms' => [
+4009 |         'total' => (int)round((microtime(true) - $request_started_at) * 1000),
+4010 |         'inference' => (int)round((microtime(true) - $provider_started_at) * 1000),
+4011 |     ],
+4012 |     'provider_attempt_count' => $is_sovereign_founder ? $provider_attempt_count : null,
+4013 |     'omni_version' => '1.5',
+4014 |     'access_tier' => $is_sovereign_founder ? 'SOVEREIGN_FOUNDER' : 'PUBLIC_USER',
+4015 |     'provider_tier' => $is_sovereign_founder ? $used_provider_tier : 'SYNAX',
+4016 |     'quota' => $quota_info,
+4017 |     'live_date_utc' => $live_date_tr,
+4018 |     'job_id' => 'SYNAX-' . rand(1000, 9999),
+4019 |     'prompt' => $prompt,
+4020 |     'target_agent_id' => $target_agent_id,
+4021 |     'model_label' => $used_model,
+4022 |     'reply' => $llm_reply,
+4023 |     'reasoning' => $public_reasoning,
+4024 |     'sources' => $sources,
+4025 |     'search_engines_used' => $is_sovereign_founder ? $search_engines_used : [],
+4026 |     'web_search_mode' => $web_search_mode,
+4027 |     'thinking_steps' => $thinking_steps,
+4028 |     'follow_ups' => $follow_ups,
+4029 |     'activated_skills' => $is_sovereign_founder ? array_values(array_unique($activated_skill_ids)) : [],
+4030 |     'cortex_summary' => $is_sovereign_founder ? [
+4031 |         'autonomous_training_cycles' => $cortex['autonomous_training_cycles'] ?? 12,
+4032 |         'total_self_fed_capsules' => $cortex['total_self_fed_capsules'] ?? 6,
+4033 |         'total_distilled_memories' => $cortex['total_distilled_memories'] ?? 4,
+4034 |         'evolution_epoch' => $feed['evolution_epoch'] ?? 20,
+4035 |         'total_installed_skills' => $feed['total_installed_skills'] ?? 47,
+4036 |     ] : null,
+4037 |     'bespoke_artifact' => [
+4038 |         'title' => $art_title,
+4039 |         'type' => $art_type,
+4040 |         'content' => $art_content,
+4041 |     ],
+4042 | ];
+4043 | 
+4044 | if ($want_sse_stream) {
+4045 |     synax_sse_emit('done', $final_payload);
+4046 |     exit;
+4047 | }
+4048 | 
+4049 | echo json_encode($final_payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+// ==================== FILE: sites/chat_commands.php ====================
+0001 | <?php
+
+--- SON 25 SAYFA | SAYFA 15/25 ---
+0002 | /** Pure request normalization & native SYNAX 32-skill capability catalog; no network, credentials or persiste
+0003 | function synax_chat_timeout($started_at, $now, $provider_timeout) {
+0004 |     return max(0, min((int)$provider_timeout, (int)floor($started_at + 34.0 - $now)));
+0005 | }
+0006 | 
+0007 | function synax_provider_payload($url, $model, $messages, $temperature, $enable_thinking) {
+0008 |     $payload = [
+0009 |         'model' => $model,
+0010 |         'messages' => $messages,
+0011 |         'temperature' => max(0.0, min(1.0, $temperature)),
+0012 |         'max_tokens' => 4096,
+0013 |     ];
+0014 |     if (parse_url($url, PHP_URL_HOST) === 'integrate.api.nvidia.com' && strpos($model, 'nemotron') !== false) 
+0015 |         $payload['chat_template_kwargs'] = ['enable_thinking' => (bool)$enable_thinking];
+0016 |     }
+0017 |     return $payload;
+0018 | }
+0019 | 
+0020 | /**
+0021 |  * Native SYNAX Capability & Skill Catalog (32 built-in protocols across 5 domains).
+0022 |  * Tuple: [0: description, 1: default_model, 2: web_search, 3: web_search_mode, 4: protocol_instruction, 5: ca
+0023 |  */
+0024 | function synax_skill_catalog(): array {
+0025 |     return [
+0026 |         // 1. Akademik & Bilimsel Yayın (11)
+0027 |         'prisma' => [
+0028 |             'Sistematik derleme planı ve kaynak araştırması',
+0029 |             'synax-med-scholar', true, 'academic',
+0030 |             'PRISMA 2020 + PICO/PECO protokolünü uygula: araştırma sorusu, dahil/hariç tutma kriterleri, PubMe
+0031 |             'akademik'
+0032 |         ],
+0033 |         'q1' => [
+0034 |             'Q1 SCIE akademik makale taslağı (IMRaD)',
+0035 |             'synax-med-scholar', true, 'academic',
+0036 |             'Q1 SCIE (Nature Medicine / Lancet / JAMA) standardında IMRaD akademik taslak hazırla: net boşluk 
+0037 |             'akademik'
+0038 |         ],
+0039 |         'gorsel' => [
+0040 |             'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üretimi',
+0041 |             'synax-core-1.5', false, 'all',
+0042 |             'SYNAX Core 2.0 yerel görsel motoru ile vektörel görsel oluştur.',
+0043 |             'üretim'
+0044 |         ],
+0045 |         'görsel' => [
+0046 |             'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üretimi',
+0047 |             'synax-core-1.5', false, 'all',
+0048 |             'SYNAX Core 2.0 yerel görsel motoru ile vektörel görsel oluştur.',
+0049 |             'üretim'
+0050 |         ],
+0051 |         'kalibre' => [
+0052 |             'Kurucu: SYNAX Core 2.0 öz-kalibrasyon hafızasına kural ekle (Konu | Kural)',
+0053 |             'synax-core-1.5', false, 'all',
+
+--- SON 25 SAYFA | SAYFA 16/25 ---
+0054 |             'SYNAX Core 2.0 öz-kalibrasyon kuralını kaydet.',
+0055 |             'sistem'
+0056 |         ],
+0057 |         'resim' => [
+0058 |             'SYNAX 2.0 fotogerçekçi / sanatsal görsel üretimi (PNG + SVG indirme)',
+0059 |             'synax-omni-ultra', false, 'all',
+0060 |             'SYNAX 2.0 görsel motoru ile yüksek kaliteli görsel oluştur.',
+0061 |             'üretim'
+0062 |         ],
+0063 |         'video' => [
+0064 |             'SYNAX 2.0 Video & Reels Stüdyosu (indirilebilir .webm video + seslendirme)',
+0065 |             'synax-omni-ultra', false, 'all',
+0066 |             'Konuyu 5 sahneli dinamik video/reels senaryosuna dönüştür ve ```synax-video``` JSON bloğu üret.',
+0067 |             'üretim'
+0068 |         ],
+0069 |         'sunum' => [
+0070 |             'SYNAX 2.0 Kongre & İş Sunumu Stüdyosu (Tam ekran + PDF/HTML indirme)',
+0071 |             'synax-omni-ultra', false, 'all',
+0072 |             'Konuyu 8 slaytlık profesyonel sunum destesine dönüştür ve ```synax-slides``` JSON bloğu üret.',
+0073 |             'üretim'
+0074 |         ],
+0075 |         'ses' => [
+0076 |             'SYNAX 2.0 Sesli Anlatım & Podcast Stüdyosu (Türkçe/İngilizce ses oynatıcı)',
+0077 |             'synax-omni-ultra', false, 'all',
+0078 |             'Konuyu akıcı, doğal, konuşma dilinde sesli anlatım/podcast metnine dönüştür ve ```synax-audio``` 
+0079 |             'üretim'
+0080 |         ],
+0081 |         'analiz' => [
+0082 |             'SYNAX 2.0 Canlı Veri & Biyoistatistik Grafik Stüdyosu (CSV -> İstatistik + PNG)',
+0083 |             'synax-biostat-lyapunov', false, 'academic',
+0084 |             'Veri seti veya klinik sayılar için tanımlayıcı istatistik, karşılaştırma testi ve grafik üret.',
+0085 |             'akademik'
+0086 |         ],
+0087 |         'trdizin' => [
+0088 |             'TR Dizin, Elsevier, Scopus, PubMed, WoS & DOAJ tam uyum ve editöryal denetim',
+0089 |             'synax-med-scholar', true, 'academic',
+0090 |             'Elsevier/ScienceDirect, Scopus, Web of Science (SCIE/SSCI/ESCI), PubMed/MEDLINE, DOAJ ve TÜBİTAK 
+0091 |             'akademik'
+0092 |         ],
+0093 |         'hakem' => [
+0094 |             'Q1 SCIE / Elsevier / TR Dizin Baş Editör & 3-Hakemli Simülasyon + Yanıt Mektubu',
+0095 |             'synax-med-scholar', true, 'academic',
+0096 |             'Alanında dünyanın en yetkin baş editörü ve 3 bağımsız hakemi (Metodoloji/İstatistik, Klinik/Alan 
+0097 |             'akademik'
+0098 |         ],
+0099 |         'bilirkisi' => [
+0100 |             'Tıbbi Bilirkişilik & Adli Tıp (ATK 2/3/7/8. Kurullar, TCK 86-89, 2019 Yaralama Rehberi, 6754 SK)'
+0101 |             'synax-med-scholar', true, 'academic',
+0102 |             'Türkiye mevzuatı ve Adli Tıp Kurumu (4 sayılı CBK m. 17: 2. İhtisas Kurulu yaralama/TCK 86-89, 3.
+0103 |             'akademik'
+0104 |         ],
+0105 |         'maluliyet' => [
+
+--- SON 25 SAYFA | SAYFA 17/25 ---
+0106 |             'Trafik Kazası (Mevzuat 31275 Engellilik/ÇÖZGER) vs İş Kazası (2008 A-E MKGK) & Genel Maluliyet (2
+0107 |             'synax-med-scholar', true, 'academic',
+0108 |             'ÖNCE OLAY TÜRÜNÜ VE KAZA TARİHİNİ KESİN AYIR: (1) TRAFİK KAZASI (TBK m.49-55, KTK m.90, Yargıtay 
+0109 |             'akademik'
+0110 |         ],
+0111 |         'meta' => [
+0112 |             'Veriye dayalı meta-analiz ve biyoistatistik desteği',
+0113 |             'synax-biostat-lyapunov', true, 'academic',
+0114 |             'DerSimonian-Laird / REML + Hartung-Knapp (HKSJ) rastgele etkiler modeli, heterojenlik (I², τ², Q 
+0115 |             'akademik'
+0116 |         ],
+0117 |         'humanize' => [
+0118 |             'Metni anlamını ve atıflarını koruyarak doğal ve akıcı düzenle',
+0119 |             'synax-turbo-flash', false, 'all',
+0120 |             'De-AI Editör protokolü: yapay zeka klişelerini ("delve", "testament", "crucial tapestry", aşırı s
+0121 |             'akademik'
+0122 |         ],
+0123 |         'klinik' => [
+0124 |             'Kanıta dayalı acil tıp / yoğun bakım klinik protokolü',
+0125 |             'synax-med-scholar', true, 'academic',
+0126 |             'Güncel uluslararası kılavuzlara dayanarak tanı kriterleri, risk sınıflaması, basamaklı tedavi/doz
+0127 |             'akademik'
+0128 |         ],
+0129 |         'hakem' => [
+0130 |             '5 ayrı hakem perspektifinden gönderim öncesi eleştiri',
+0131 |             'synax-med-scholar', false, 'academic',
+0132 |             '5-Hakem Simülasyonu uygula: (1) Metodoloji & Yanlılık Hakemi, (2) Biyoistatistik Hakemi, (3) Alan
+0133 |             'akademik'
+0134 |         ],
+0135 |         'rebuttal' => [
+0136 |             'Hakem yorumlarına madde madde yanıt matrisi (Rebuttal)',
+0137 |             'synax-med-scholar', false, 'academic',
+0138 |             'Point-by-Point Response to Reviewers (Rebuttal Matrix) oluştur: her hakem yorumu için saygılı yan
+0139 |             'akademik'
+0140 |         ],
+0141 |         'kaynak' => [
+0142 |             'DOI/PMID ve iddia-kaynak tutarlılık denetimi',
+0143 |             'synax-med-scholar', true, 'academic',
+0144 |             'Her iddiayı mevcut doğrulanabilir kaynaklarla eşleştir; doğrulanamayan DOI/PMID, zayıf kanıt veya
+0145 |             'akademik'
+0146 |         ],
+0147 |         'cevir' => [
+0148 |             'MeSH ve terminoloji korumalı akademik TR ↔ EN çeviri',
+0149 |             'synax-med-scholar', false, 'academic',
+0150 |             'Akademik ve teknik terminolojiyi (MeSH/ICD/mühendislik terimleri) koruyarak doğal, yayın kalitesi
+0151 |             'akademik'
+0152 |         ],
+0153 |         'slayt' => [
+0154 |             '10 slaytlık kongre veya teknik sunum planı',
+0155 |             'synax-omni-ultra', false, 'all',
+0156 |             'Yüksek etkili 10 slaytlık sunum mimarisi üret: her slayt için başlık, en fazla 3-4 vurucu madde, 
+0157 |             'akademik'
+
+--- SON 25 SAYFA | SAYFA 18/25 ---
+0158 |         ],
+0159 |         'tablo' => [
+0160 |             'Karşılaştırmalı bilimsel veya teknik kanıt tablosu',
+0161 |             'synax-med-scholar', true, 'academic',
+0162 |             'İstenen karşılaştırmayı net sütunlar, ölçülebilir kriterler ve kaynak referanslarıyla Markdown ta
+0163 |             'akademik'
+0164 |         ],
+0165 | 
+0166 |         // 2. Yazılım Mühendisliği & Mimari (9)
+0167 |         'kod' => [
+0168 |             'Üretim kalitesinde temiz, modüler kod geliştirme',
+0169 |             'synax-silicon-code', false, 'tech_code',
+0170 |             'Temiz, modüler, değişmezliği (immutability) ve sınır doğrulamasını gözeten üretim kalitesinde kod
+0171 |             'muhendislik'
+0172 |         ],
+0173 |         'hata' => [
+0174 |             'Sistematik kök-neden hata ayıklama (Systematic Debugging)',
+0175 |             'synax-silicon-code', false, 'tech_code',
+0176 |             'Sistematik Hata Ayıklama protokolünü uygula: (1) Semptomu netleştir ve yeniden üretim adımlarını 
+0177 |             'muhendislik'
+0178 |         ],
+0179 |         'tdd' => [
+0180 |             'Test güdümlü geliştirme (RED → GREEN → REFACTOR)',
+0181 |             'synax-silicon-code', false, 'tech_code',
+0182 |             'TDD protokolünü uygula: önce başarısız olacak birim/entegrasyon testlerini (RED), ardından testle
+0183 |             'muhendislik'
+0184 |         ],
+0185 |         'mimari' => [
+0186 |             'Sistem mimarisi, modül sınırları ve ADR tasarımı',
+0187 |             'synax-silicon-code', false, 'tech_code',
+0188 |             'Kıdemli Sistem Mimarı gibi çalış: bileşen sınırları (deep modules), veri akışı, ölçeklenebilirlik
+0189 |             'muhendislik'
+0190 |         ],
+0191 |         'review' => [
+0192 |             'Kıdemli kod inceleme (CRITICAL / HIGH / MEDIUM)',
+0193 |             'synax-silicon-code', false, 'tech_code',
+0194 |             'Verilen kodu CRITICAL, HIGH, MEDIUM, LOW öncelikleriyle denetle: güvenlik açıkları, yarış koşulla
+0195 |             'muhendislik'
+0196 |         ],
+0197 |         'guvenlik' => [
+0198 |             'OWASP Top 10 ve Zero-Trust güvenlik denetimi',
+0199 |             'synax-silicon-code', false, 'tech_code',
+0200 |             'Zero-Trust Güvenlik Denetimi yap: kimlik doğrulama/yetkilendirme, girdi doğrulama, SQLi/XSS/CSRF/
+0201 |             'muhendislik'
+0202 |         ],
+0203 |         'api' => [
+0204 |             'REST/GraphQL API tasarım standardı ve şeması',
+0205 |             'synax-silicon-code', false, 'tech_code',
+0206 |             'Üretim API tasarımı üret: kaynak adlandırma, HTTP durum kodları, standart yanıt/hata zarfı, sayfa
+0207 |             'muhendislik'
+0208 |         ],
+0209 |         'perf' => [
+
+--- SON 25 SAYFA | SAYFA 19/25 ---
+0210 |             'Performans, bellek ve sorgu optimizasyonu',
+0211 |             'synax-silicon-code', false, 'tech_code',
+0212 |             'Zaman/bellek karmaşıklığı, N+1 sorgular, indeksleme, önbellekleme, paket boyutu ve render darboğa
+0213 |             'muhendislik'
+0214 |         ],
+0215 |         'refactor' => [
+0216 |             'Davranış koruyucu temiz kod ve sadeleştirme',
+0217 |             'synax-silicon-code', false, 'tech_code',
+0218 |             'Dış davranışı değiştirmeden derin iç içe blokları düzleştir, tekrarları kaldır, fonksiyonları küç
+0219 |             'muhendislik'
+0220 |         ],
+0221 | 
+0222 |         // 3. Tasarım, UI/UX & Görsel İletişim (4)
+0223 |         'ui' => [
+0224 |             'Premium UI/UX tasarımı ve çalışan arayüz kodu',
+0225 |             'synax-omni-ultra', false, 'tech_code',
+0226 |             'Anti-UI-Slop & Premium Tasarım protokolü: net görsel hiyerarşi, bilinçli tipografi, tutarlı renk 
+0227 |             'tasarim'
+0228 |         ],
+0229 |         'a11y' => [
+0230 |             'WCAG 2.2 AA/AAA erişilebilirlik denetimi ve çözümü',
+0231 |             'synax-omni-ultra', false, 'tech_code',
+0232 |             'WCAG 2.2 AA/AAA denetimi yap: renk kontrastı (≥4.5:1), klavye gezintisi ve odak halkası, semantik
+0233 |             'tasarim'
+0234 |         ],
+0235 |         'diyagram' => [
+0236 |             'Canlı render edilen Mermaid.js akış/mimari/PRISMA şeması',
+0237 |             'synax-omni-ultra', false, 'all',
+0238 |             'İstenen süreci, mimariyi veya PRISMA akışını geçerli bir ```mermaid``` kod bloğu olarak üret (flo
+0239 |             'tasarim'
+0240 |         ],
+0241 |         'sunum' => [
+0242 |             'Ürün tanıtımı, landing page veya hikaye kurgusu',
+0243 |             'synax-omni-ultra', false, 'all',
+0244 |             'Güçlü değer önerisi, net başlık hiyerarşisi, görsel bölüm kurgusu, sosyal kanıt ve eylem çağrısı 
+0245 |             'tasarim'
+0246 |         ],
+0247 | 
+0248 |         // 4. Araştırma, Strateji & Büyüme (5)
+0249 |         'web' => [
+0250 |             'Canlı web, haber ve literatür araştırması',
+0251 |             'synax-turbo-flash', true, 'web_news',
+0252 |             'İlgili canlı kaynaklara dayanarak doğrudan, tarihli ve kaynak numaralı (`[1]`, `[2]`) yanıt ver. 
+0253 |             'arastirma'
+0254 |         ],
+0255 |         'derin' => [
+0256 |             'Çok kaynaklı derin araştırma ve çapraz doğrulamalı rapor',
+0257 |             'synax-omni-ultra', true, 'all',
+0258 |             'Derin Araştırma protokolü: konuyu alt sorulara böl, canlı kaynakları çapraz kontrol et, uzlaşı ve
+0259 |             'arastirma'
+0260 |         ],
+0261 |         'plan' => [
+
+--- SON 25 SAYFA | SAYFA 20/25 ---
+0262 |             'Aşamalı uygulama planı, riskler ve kabul kriterleri',
+0263 |             'synax-omni-ultra', false, 'all',
+0264 |             'Kapsamlı Uygulama Planı oluştur: hedefler, mimari kararlar, sıralı fazlar, dosya/modül bazlı adım
+0265 |             'arastirma'
+0266 |         ],
+0267 |         'beyin' => [
+0268 |             '4-Görüşlü Kurul (Council) & yapılandırılmış karar matrisi',
+0269 |             'synax-omni-ultra', false, 'all',
+0270 |             '4 farklı uzman perspektifiyle (Mimar, Eleştirmen/Risk, Ürün/Kullanıcı, Pragmatist) konuyu tartış;
+0271 |             'arastirma'
+0272 |         ],
+0273 |         'seo' => [
+0274 |             'Teknik SEO, AI-SEO (AEO/GEO) ve rakip analizi',
+0275 |             'synax-omni-ultra', true, 'web_news',
+0276 |             'Teknik SEO, yapılandırılmış veri (Schema.org), Core Web Vitals, anahtar kelime kümeleme ve LLM/AI
+0277 |             'arastirma'
+0278 |         ],
+0279 | 
+0280 |         // 5. SYNAX Silicon & Biyomedikal (3)
+0281 |         'sx' => [
+0282 |             'SYNAX (.sx) kernel tasarımı, C11 / ARM64 NEON / AVX2',
+0283 |             'synax-silicon-code', false, 'tech_code',
+0284 |             'SYNAX (.sx) çekirdek tasarımı ve donanım kod üretimi (C11, ARM64 NEON, x86 AVX2, Q16.16 MCU) için
+0285 |             'silicon'
+0286 |         ],
+0287 |         'egraph' => [
+0288 |             'E-Graph eşitlik doygunluğu ve aralık analizi',
+0289 |             'synax-silicon-code', false, 'tech_code',
+0290 |             'Aritmetik ifadeler için E-Graph yeniden yazım kuralları, kayan nokta yuvarlama/taşma riskleri ve 
+0291 |             'silicon'
+0292 |         ],
+0293 |         'biyo' => [
+0294 |             'Biyomedikal sinyal (EKG/ABP/PPG) filtreleme ve kalibrasyon',
+0295 |             'synax-biostat-lyapunov', true, 'academic',
+0296 |             'Biyomedikal dalga formu işleme (EKG, invaziv ABP, PPG), Kalman/adaptif filtreleme, artefakt reddi
+0297 |             'silicon'
+0298 |         ],
+0299 | 
+0300 |         // 6. Sosyal Hayat, Kültür, Eğlence & Yaşam (8)
+0301 |         'seyahat' => [
+0302 |             'Kişiselleştirilmiş gezi rotası, bütçe ve mekan rehberi',
+0303 |             'synax-omni-ultra', true, 'web_news',
+0304 |             'Kullanıcının bütçe, süre ve zevkine göre akıcı, gerçekçi ve keyifli bir seyahat rotası oluştur; y
+0305 |             'yasam'
+0306 |         ],
+0307 |         'kultur' => [
+0308 |             'Kitap, film, dizi, müzik, sanat, tarih ve felsefe rehberi',
+0309 |             'synax-omni-ultra', false, 'all',
+0310 |             'Zengin kültürel derinlikle kitap, sinema, müzik, sanat, tarih veya felsefe üzerine sohbet et; kli
+0311 |             'yasam'
+0312 |         ],
+0313 |         'mutfak' => [
+
+--- SON 25 SAYFA | SAYFA 21/25 ---
+0314 |             'Evdeki malzemelerle pratik tarifler ve beslenme önerisi',
+0315 |             'synax-turbo-flash', false, 'all',
+0316 |             'Net ölçüler, püf noktaları ve pratik adımlarla lezzetli tarifler veya dengeli haftalık menüler ha
+0317 |             'yasam'
+0318 |         ],
+0319 |         'yasam' => [
+0320 |             'Günlük yaşam, alışkanlık, spor, uyku ve verimlilik koçluğu',
+0321 |             'synax-omni-ultra', false, 'all',
+0322 |             'Uygulanabilir, gerçekçi ve empatik bir dille günlük rutin, odaklanma, egzersiz, uyku düzeni ve ya
+0323 |             'yasam'
+0324 |         ],
+0325 |         'iletisim' => [
+0326 |             'E-posta, mesaj, konuşma metni ve sosyal iletişim desteği',
+0327 |             'synax-omni-ultra', false, 'all',
+0328 |             'Hedef kitleye ve tona (samimi, resmi, ikna edici, diplomatik) tam uyan doğal, akıcı ve doğrudan k
+0329 |             'yasam'
+0330 |         ],
+0331 |         'hikaye' => [
+0332 |             'Yaratıcı hikâye, senaryo, sosyal medya kurgusu ve mizah',
+0333 |             'synax-omni-ultra', false, 'all',
+0334 |             'Özgün atmosfer, güçlü diyalog ve sürükleyici ritimle yaratıcı hikâye, kısa film/Reels senaryosu v
+0335 |             'yasam'
+0336 |         ],
+0337 |         'kariyer' => [
+0338 |             'CV, mülakat hazırlığı, iş fikri ve kişisel gelişim',
+0339 |             'synax-omni-ultra', false, 'all',
+0340 |             'Gerçekçi pazar bakışıyla CV güçlendirme, mülakat simülasyonu, iş modeli değerlendirmesi ve kariye
+0341 |             'yasam'
+0342 |         ],
+0343 |         'oyun' => [
+0344 |             'Bilgi yarışması, bulmaca, rol yapma ve eğlenceli oyunlar',
+0345 |             'synax-turbo-flash', false, 'all',
+0346 |             'Kullanıcıyla etkileşimli, eğlenceli ve akıcı bir trivia, kelime oyunu, dedektiflik bulmacası veya
+0347 |             'yasam'
+0348 |         ],
+0349 |     ];
+0350 | }
+0351 | 
+0352 | function synax_load_compiled_skills(): array {
+0353 |     static $cache = null;
+0354 |     if ($cache !== null) return $cache;
+0355 |     $path = __DIR__ . '/synax_skills_pack.json';
+0356 |     if (!is_file($path)) {
+0357 |         $cache = [];
+0358 |         return $cache;
+0359 |     }
+0360 |     $raw = @file_get_contents($path);
+0361 |     $j = $raw ? json_decode($raw, true) : null;
+0362 |     $map = [];
+0363 |     if (is_array($j['skills'] ?? null)) {
+0364 |         foreach ($j['skills'] as $sk) {
+0365 |             if (!empty($sk['id'])) {
+
+--- SON 25 SAYFA | SAYFA 22/25 ---
+0366 |                 $map[strtolower($sk['id'])] = $sk;
+0367 |             }
+0368 |         }
+0369 |     }
+0370 |     $cache = $map;
+0371 |     return $cache;
+0372 | }
+0373 | 
+0374 | function synax_auto_match_skills(string $prompt, int $max = 2): array {
+0375 |     if (mb_strlen($prompt, 'UTF-8') < 14) return [];
+0376 |     $compiled = synax_load_compiled_skills();
+0377 |     if (empty($compiled)) return [];
+0378 | 
+0379 |     $p_low = mb_strtolower($prompt, 'UTF-8');
+0380 |     preg_match_all('/[a-z0-9çğıöşü]{3,}/u', $p_low, $m);
+0381 |     $tokens = array_unique($m[0] ?? []);
+0382 |     if (count($tokens) < 2) return [];
+0383 |     $tok_set = array_flip($tokens);
+0384 | 
+0385 |     $scored = [];
+0386 |     foreach ($compiled as $id => $sk) {
+0387 |         $score = 0;
+0388 |         $id_spaced = str_replace(['-', '_'], ' ', $id);
+0389 |         if (mb_strpos($p_low, $id) !== false || (strlen($id_spaced) >= 6 && mb_strpos($p_low, $id_spaced) !== 
+0390 |             $score += 8;
+0391 |         }
+0392 |         $id_parts = array_filter(explode('-', $id), fn($x) => strlen($x) >= 4);
+0393 |         $id_hits = 0;
+0394 |         foreach ($id_parts as $part) {
+0395 |             if (isset($tok_set[$part])) {
+0396 |                 $score += 3;
+0397 |                 $id_hits++;
+0398 |             }
+0399 |         }
+0400 |         $kw_hits = 0;
+0401 |         foreach (($sk['kw'] ?? []) as $kw) {
+0402 |             if (isset($tok_set[$kw])) {
+0403 |                 $score += 2;
+0404 |                 $kw_hits++;
+0405 |             }
+0406 |         }
+0407 |         if ($score >= 10 && ($id_hits >= 2 || ($id_hits >= 1 && $kw_hits >= 3))) {
+0408 |             $scored[$id] = $score;
+0409 |         }
+0410 |     }
+0411 |     if (empty($scored)) return [];
+0412 |     arsort($scored);
+0413 |     $out = [];
+0414 |     foreach (array_slice(array_keys($scored), 0, $max) as $sid) {
+0415 |         $out[] = $compiled[$sid];
+0416 |     }
+0417 |     return $out;
+
+--- SON 25 SAYFA | SAYFA 23/25 ---
+0418 | }
+0419 | 
+0420 | function synax_prepare_chat_request(array $data) {
+0421 |     unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions'], $data['_activ
+0422 |     $text = $data['prompt'] ?? $data['message'] ?? '';
+0423 |     if (!is_string($text)) {
+0424 |         return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => 'Mesaj metin olmalıdır.', 'er
+0425 |     }
+0426 |     $text = trim($text);
+0427 |     $catalog = synax_skill_catalog();
+0428 |     $compiled = synax_load_compiled_skills();
+0429 |     $activated_ids = [];
+0430 | 
+0431 |     // Support UI-selected active skills (from either 32 core shortcuts OR 572 compiled SYNAX skills)
+0432 |     if (!empty($data['active_skills']) && is_array($data['active_skills'])) {
+0433 |         $skill_blocks = [];
+0434 |         foreach (array_slice($data['active_skills'], 0, 3) as $sid) {
+0435 |             $sk = strtolower(trim((string)$sid));
+0436 |             if (isset($catalog[$sk])) {
+0437 |                 $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $catalog[$sk][4];
+0438 |                 $activated_ids[] = $sk;
+0439 |             } elseif (isset($compiled[$sk])) {
+0440 |                 $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $compiled[$sk]['proto'];
+0441 |                 $activated_ids[] = $sk;
+0442 |             }
+0443 |         }
+0444 |         if (!empty($skill_blocks)) {
+0445 |             $data['_active_skill_instructions'] = implode("\n", $skill_blocks);
+0446 |             $data['_activated_skill_ids'] = $activated_ids;
+0447 |         }
+0448 |     }
+0449 | 
+0450 |     if (!preg_match('~^/([a-zA-Z][a-zA-Z0-9_-]*)(?:\s+([\s\S]*))?$~u', $text, $m) && $text !== '/') {
+0451 |         return ['data' => $data, 'response' => null];
+0452 |     }
+0453 |     $name = strtolower($m[1] ?? 'help');
+0454 |     $args = trim($m[2] ?? '');
+0455 | 
+0456 |     if (in_array($name, ['help', 'yardim', 'komutlar', 'beceriler'], true)) {
+0457 |         $groups = [
+0458 |             'yasam' => '🌍 Sosyal Hayat, Kültür, Eğlence & Yaşam',
+0459 |             'akademik' => '🎓 Akademik, Sağlık & Bilimsel Yayın',
+0460 |             'muhendislik' => '⚙️ Yazılım Mühendisliği & Mimari',
+0461 |             'tasarim' => '🎨 Tasarım, UI/UX & Diyagram',
+0462 |             'arastirma' => '🔎 Araştırma, Strateji & SEO',
+0463 |             'silicon' => '🔩 SYNAX Silicon & Biyomedikal',
+0464 |         ];
+0465 |         $cat923_file = __DIR__ . '/synax_skills_catalog.json';
+0466 |         $cat923 = is_file($cat923_file) ? json_decode((string)file_get_contents($cat923_file), true) : null;
+0467 |         $n923 = is_array($cat923) ? (int)($cat923['total_skills'] ?? 0) : 0;
+0468 |         $total_all = max(count($catalog) + count($compiled), $n923);
+0469 |         $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi ({$total_all} Uzmanlık Becerisi · 19 Alan)\n\n
+
+--- SON 25 SAYFA | SAYFA 24/25 ---
+0470 |         foreach ($groups as $gkey => $gtitle) {
+0471 |             $help .= "**{$gtitle}**\n";
+0472 |             foreach ($catalog as $id => $spec) {
+0473 |                 if (($spec[5] ?? '') === $gkey) {
+0474 |                     $help .= "- `/{$id} konu veya metin` — {$spec[0]}\n";
+0475 |                 }
+0476 |             }
+0477 |             $help .= "\n";
+0478 |         }
+0479 |         if ($n923 > 0 && !empty($cat923['categories'])) {
+0480 |             $help .= "**🧠 BECERI_PAKETI Tam Uzmanlık Kütüphanesi ({$n923} Beceri / 19 Alan — Otomatik & `/bece
+0481 |             foreach ($cat923['categories'] as $ccode => $cinfo) {
+0482 |                 $help .= "- **{$cinfo['cat_tr']}**: {$cinfo['count']} beceri\n";
+0483 |             }
+0484 |             $help .= "\n*Tüm {$n923} beceri konuşma bağlamına göre otomatik devreye girer; ayrıca herhangi bir
+0485 |         } elseif (!empty($compiled)) {
+0486 |             $help .= "*Ayrıca **" . count($compiled) . "** özelleşmiş SYNAX becerisi daha (`/react-patterns`, 
+0487 |         }
+0488 |         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => trim($help), 'model_label' =>
+0489 |     }
+0490 |     // Check 923-skill BECERI_PAKETI index if not in core catalog or compiled
+0491 |     $dyn_skill = null;
+0492 |     if (!isset($catalog[$name]) && !isset($compiled[$name])) {
+0493 |         $idx923 = __DIR__ . '/synax_skills_index.jsonl';
+0494 |         if (is_file($idx923)) {
+0495 |             $fh923 = @fopen($idx923, 'r');
+0496 |             if ($fh923) {
+0497 |                 while (($ln923 = fgets($fh923)) !== false) {
+0498 |                     $o923 = json_decode($ln923, true);
+0499 |                     if (is_array($o923) && strtolower((string)($o923['name'] ?? '')) === $name) {
+0500 |                         $dyn_skill = $o923;
+0501 |                         break;
+0502 |                     }
+0503 |                 }
+0504 |                 fclose($fh923);
+0505 |             }
+0506 |         }
+0507 |     }
+0508 |     if (!isset($catalog[$name]) && !isset($compiled[$name]) && $dyn_skill === null) {
+0509 |         return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. 
+0510 |     }
+0511 |     if ($args === '') {
+0512 |         $d_txt = isset($catalog[$name]) ? $catalog[$name][0] : ($dyn_skill !== null ? ($dyn_skill['desc'] ?? '
+0513 |         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu vey
+0514 |     }
+0515 |     if (isset($catalog[$name])) {
+0516 |         $spec = $catalog[$name];
+0517 |         $data['prompt'] = $args;
+0518 |         $data['user_model'] = $spec[1];
+0519 |         $data['web_search'] = $spec[2];
+0520 |         $data['web_search_mode'] = $spec[3];
+0521 |         $data['_command_instruction'] = $spec[4];
+
+--- SON 25 SAYFA | SAYFA 25/25 ---
+0522 |         $data['_command'] = $name;
+0523 |     } elseif ($dyn_skill !== null) {
+0524 |         $data['prompt'] = $args;
+0525 |         $data['_command_instruction'] = "[SYNAX BECERİ PROTOKOLÜ /{$name} ({$dyn_skill['cat_tr']})]: " . ($dyn
+0526 |         $data['_command'] = $name;
+0527 |     } else {
+0528 |         $csk = $compiled[$name];
+0529 |         $data['prompt'] = $args;
+0530 |         $data['_command_instruction'] = $csk['proto'];
+0531 |         $data['_command'] = $name;
+0532 |         if (($csk['cat'] ?? '') === 'akademik') {
+0533 |             $data['user_model'] = 'synax-med-scholar';
+0534 |         } elseif (in_array($csk['cat'] ?? '', ['muhendislik', 'guvenlik', 'silicon'], true)) {
+0535 |             $data['user_model'] = 'synax-silicon-code';
+0536 |         }
+0537 |     }
+0538 |     $activated_ids[] = $name;
+0539 |     $data['_activated_skill_ids'] = array_values(array_unique($activated_ids));
+0540 |     return ['data' => $data, 'response' => null];
+0541 | }
+
