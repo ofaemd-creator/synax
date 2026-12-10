@@ -1,0 +1,82 @@
+{
+  "total_skills": 923,
+  "total_categories": 19,
+  "categories": {
+    "01_TIBBI_SAGLIK": {
+      "cat_tr": "Tıbbi ve sağlık",
+      "count": 16
+    },
+    "02_AKADEMIK_YAZIM": {
+      "cat_tr": "Akademik yazım ve yayın",
+      "count": 45
+    },
+    "03_BILIM_VERI": {
+      "cat_tr": "Bilim ve veri analizi",
+      "count": 141
+    },
+    "04_VIDEO_MONTAJ": {
+      "cat_tr": "Video üretim ve montaj",
+      "count": 48
+    },
+    "05_ANIMASYON_HAREKET": {
+      "cat_tr": "Animasyon ve hareket",
+      "count": 28
+    },
+    "06_SES_MUZIK": {
+      "cat_tr": "Ses, seslendirme ve müzik",
+      "count": 8
+    },
+    "07_GORSEL_URETIM_STIL": {
+      "cat_tr": "Görsel üretim ve sanat stilleri",
+      "count": 53
+    },
+    "08_3D_OYUN": {
+      "cat_tr": "3B, oyun ve görsel efekt",
+      "count": 60
+    },
+    "09_TASARIM_ARAYUZ": {
+      "cat_tr": "Tasarım ve arayüz",
+      "count": 46
+    },
+    "10_SUNUM_BELGE": {
+      "cat_tr": "Sunum, belge ve ofis",
+      "count": 33
+    },
+    "11_PAZARLAMA_SEO_SOSYAL": {
+      "cat_tr": "Pazarlama, SEO ve sosyal medya",
+      "count": 51
+    },
+    "12_ARASTIRMA_WEB": {
+      "cat_tr": "Araştırma ve web",
+      "count": 24
+    },
+    "13_AJAN_MCP_LLM": {
+      "cat_tr": "Ajan, MCP ve LLM",
+      "count": 99
+    },
+    "14_YAZILIM_GELISTIRME": {
+      "cat_tr": "Yazılım geliştirme",
+      "count": 171
+    },
+    "15_OTOMASYON_ENTEGRASYON": {
+      "cat_tr": "Otomasyon ve entegrasyon",
+      "count": 40
+    },
+    "16_GUVENLIK_UYUMLULUK": {
+      "cat_tr": "Güvenlik ve uyumluluk",
+      "count": 26
+    },
+    "17_IS_FINANS_OPERASYON": {
+      "cat_tr": "İş, finans ve operasyon",
+      "count": 13
+    },
+    "18_VERIMLILIK_NOT": {
+      "cat_tr": "Verimlilik ve not",
+      "count": 8
+    },
+    "19_AG_SISTEM": {
+      "cat_tr": "Ağ, sistem ve terminal",
+      "count": 13
+    }
+  }
+}

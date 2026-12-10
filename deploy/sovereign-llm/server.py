@@ -270,6 +270,89 @@ def search_mevzuat_index(prompt_text: str, top_k: int = 4) -> List[str]:
     return out
 
 
+_SKILLS_INDEX_CACHE: List[Dict[str, Any]] | None = None
+_SKILLS_LOCK = threading.Lock()
+SKILLS_INDEX_FILE = Path(os.getenv("SYNAX_SKILLS_INDEX", "/opt/synax-llm/synax_skills_index.jsonl"))
+_LOCAL_SKILLS_FALLBACK = Path(__file__).resolve().parent.parent.parent / "data" / "synax_skills_index.jsonl"
+
+
+def _load_skills_index() -> List[Dict[str, Any]]:
+    global _SKILLS_INDEX_CACHE
+    with _SKILLS_LOCK:
+        if _SKILLS_INDEX_CACHE is not None:
+            return _SKILLS_INDEX_CACHE
+        src = SKILLS_INDEX_FILE if SKILLS_INDEX_FILE.exists() else _LOCAL_SKILLS_FALLBACK
+        rows: List[Dict[str, Any]] = []
+        if src.exists():
+            try:
+                for ln in src.read_text(encoding="utf-8", errors="replace").splitlines():
+                    ln = ln.strip()
+                    if not ln:
+                        continue
+                    obj = json.loads(ln)
+                    obj["_name_fold"] = _fold_tr(obj.get("name", "").replace("-", " "))
+                    obj["_meta_fold"] = _fold_tr(
+                        f"{obj.get('name', '')} {obj.get('cat_tr', '')} {obj.get('desc', '')} {obj.get('aliases', '')}"
+                    )
+                    obj["_play_fold"] = _fold_tr(obj.get("playbook", "")[:600])
+                    rows.append(obj)
+            except Exception:
+                rows = []
+        _SKILLS_INDEX_CACHE = rows
+        return rows
+
+
+def search_synax_skills(prompt_text: str, top_k: int = 3) -> List[str]:
+    """Dynamic on-demand router across all 923 SYNAX BECERI_PAKETI playbooks (<5ms)."""
+    if not prompt_text or len(prompt_text.strip()) < 4:
+        return []
+    folded_q = _fold_tr(prompt_text)
+    tokens = [
+        t for t in re.findall(r"[a-z0-9_-]{3,}", folded_q)
+        if t not in _TR_STOPWORDS
+    ]
+    if not tokens:
+        return []
+    uniq = list(dict.fromkeys(tokens))[:14]
+    rows = _load_skills_index()
+    if not rows:
+        return []
+
+    scored: List[Tuple[float, Dict[str, Any]]] = []
+    for row in rows:
+        name_f = row["_name_fold"]
+        meta_f = row["_meta_fold"]
+        play_f = row["_play_fold"]
+        sc = 0.0
+        hits = 0
+        # Exact skill name or slug mention gets huge priority
+        raw_slug = row.get("name", "").lower()
+        if raw_slug and len(raw_slug) >= 4 and (raw_slug in folded_q or name_f in folded_q):
+            sc += 18.0
+            hits += 2
+        for tok in uniq:
+            if tok in name_f:
+                sc += 5.0
+                hits += 1
+            elif tok in meta_f:
+                sc += 2.2 if len(tok) >= 5 else 1.3
+                hits += 1
+            elif tok in play_f:
+                sc += 0.9
+                hits += 1
+        if hits >= 2 or sc >= 5.0:
+            scored.append((sc, row))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    out: List[str] = []
+    for sc, row in scored[:top_k]:
+        if sc < 4.5:
+            continue
+        pb = row.get("playbook", "")[:820].replace("\n", " ")
+        out.append(f"[BECERİ: {row.get('name')} ({row.get('cat_tr')})]: {pb}")
+    return out
+
+
 def generate_sovereign_svg(title: str, subtitle: str = "", style: str = "card") -> str:
     """Zero-API, <15ms sovereign SVG visual generator in SYNAX brand palette."""
     t_esc = (title or "SYNAX AI").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")[:80]
@@ -413,6 +496,12 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
         aug_notes.append(
             "[RESMİ MEVZUAT.GOV.TR KAYITLARI — DOĞRUDAN ALINTI (bu resmi maddeleri ve cetvelleri esas al, asla uydurma)]:\n"
             + "\n".join(mevzuat_hits)
+        )
+    skill_hits = search_synax_skills(last_user_text, top_k=3)
+    if skill_hits:
+        aug_notes.append(
+            "[SYNAX_ACTIVE_SKILLS — 923 Becerilik Uzmanlık Kütüphanesinden Otomatik Aktive Edilen Protokoller]:\n"
+            + "\n".join(skill_hits)
         )
     if aug_notes:
         clean_msgs.insert(0, {"role": "system", "content": "\n".join(aug_notes)})

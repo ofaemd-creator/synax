@@ -462,8 +462,11 @@ function synax_prepare_chat_request(array $data) {
             'arastirma' => '🔎 Araştırma, Strateji & SEO',
             'silicon' => '🔩 SYNAX Silicon & Biyomedikal',
         ];
-        $total_all = count($catalog) + count($compiled);
-        $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi ({$total_all} Beceri)\n\n";
+        $cat923_file = __DIR__ . '/synax_skills_catalog.json';
+        $cat923 = is_file($cat923_file) ? json_decode((string)file_get_contents($cat923_file), true) : null;
+        $n923 = is_array($cat923) ? (int)($cat923['total_skills'] ?? 0) : 0;
+        $total_all = max(count($catalog) + count($compiled), $n923);
+        $help = "### ⚡ SYNAX Yerleşik Yetkinlik & Komut Merkezi ({$total_all} Uzmanlık Becerisi · 19 Alan)\n\n";
         foreach ($groups as $gkey => $gtitle) {
             $help .= "**{$gtitle}**\n";
             foreach ($catalog as $id => $spec) {
@@ -473,16 +476,40 @@ function synax_prepare_chat_request(array $data) {
             }
             $help .= "\n";
         }
-        if (!empty($compiled)) {
+        if ($n923 > 0 && !empty($cat923['categories'])) {
+            $help .= "**🧠 BECERI_PAKETI Tam Uzmanlık Kütüphanesi ({$n923} Beceri / 19 Alan — Otomatik & `/beceri-adi` ile Aktif):**\n";
+            foreach ($cat923['categories'] as $ccode => $cinfo) {
+                $help .= "- **{$cinfo['cat_tr']}**: {$cinfo['count']} beceri\n";
+            }
+            $help .= "\n*Tüm {$n923} beceri konuşma bağlamına göre otomatik devreye girer; ayrıca herhangi birini doğrudan `/beceri-adi konu` (ör. `/gsap-react`, `/blender-director`, `/clinical-decision-support`, `/ai-seo`) şeklinde çağırabilirsiniz.*";
+        } elseif (!empty($compiled)) {
             $help .= "*Ayrıca **" . count($compiled) . "** özelleşmiş SYNAX becerisi daha (`/react-patterns`, `/security-review`, `/survival-kaplan-meier-cox` vb.) hem `/` komutuyla hem de konuşma bağlamına göre otomatik olarak devreye girer. Tam liste için üst bardaki **⚡ Yetkinlikler (`⌘/`)** merkezini açın.*";
         }
         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => trim($help), 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => false]]];
     }
+    // Check 923-skill BECERI_PAKETI index if not in core catalog or compiled
+    $dyn_skill = null;
     if (!isset($catalog[$name]) && !isset($compiled[$name])) {
-        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm yerleşik beceriler için `/help` yazın veya `⌘/` ile Yetkinlik Merkezini açın.", 'error' => 'UNKNOWN_COMMAND']];
+        $idx923 = __DIR__ . '/synax_skills_index.jsonl';
+        if (is_file($idx923)) {
+            $fh923 = @fopen($idx923, 'r');
+            if ($fh923) {
+                while (($ln923 = fgets($fh923)) !== false) {
+                    $o923 = json_decode($ln923, true);
+                    if (is_array($o923) && strtolower((string)($o923['name'] ?? '')) === $name) {
+                        $dyn_skill = $o923;
+                        break;
+                    }
+                }
+                fclose($fh923);
+            }
+        }
+    }
+    if (!isset($catalog[$name]) && !isset($compiled[$name]) && $dyn_skill === null) {
+        return ['data' => $data, 'response' => ['status_code' => 400, 'reply' => "Bilinmeyen komut: /{$name}. Tüm 923 beceri ve komutlar için `/beceriler` yazın.", 'error' => 'UNKNOWN_COMMAND']];
     }
     if ($args === '') {
-        $d_txt = isset($catalog[$name]) ? $catalog[$name][0] : ($compiled[$name]['desc'] ?? 'SYNAX uzmanlık becerisi');
+        $d_txt = isset($catalog[$name]) ? $catalog[$name][0] : ($dyn_skill !== null ? ($dyn_skill['desc'] ?? 'SYNAX BECERI_PAKETI uzmanlık becerisi') : ($compiled[$name]['desc'] ?? 'SYNAX uzmanlık becerisi'));
         return ['data' => $data, 'response' => ['status_code' => 200, 'reply' => "Kullanım: `/{$name} konu veya metin`\n\n{$d_txt}. Komutun ardından çalışılacak konuyu veya metni yazın.", 'model_label' => 'SYNAX Yetkinlik Merkezi', 'sources' => [], 'command' => ['name' => $name, 'requires_input' => true]]];
     }
     if (isset($catalog[$name])) {
@@ -492,6 +519,10 @@ function synax_prepare_chat_request(array $data) {
         $data['web_search'] = $spec[2];
         $data['web_search_mode'] = $spec[3];
         $data['_command_instruction'] = $spec[4];
+        $data['_command'] = $name;
+    } elseif ($dyn_skill !== null) {
+        $data['prompt'] = $args;
+        $data['_command_instruction'] = "[SYNAX BECERİ PROTOKOLÜ /{$name} ({$dyn_skill['cat_tr']})]: " . ($dyn_skill['playbook'] ?? $dyn_skill['desc'] ?? '');
         $data['_command'] = $name;
     } else {
         $csk = $compiled[$name];

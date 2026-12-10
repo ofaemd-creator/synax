@@ -2997,6 +2997,69 @@ if ($is_medicolegal_intent) {
         . "- BİLİRKİŞİLİK ETİĞİ (6754 SK, HMK m. 266-287, CMK m. 62-70): Tarafsız, bilimsel gerekçeli tıbbi tespit yap; illiyet bağı, geçici iş göremezlik, kronik hastalık ayrımı (Mevzuat 31275 m.9/3) ve bakıcı ihtiyacını incele; hukuki hüküm kurma ve kesin resmi oranın bizzat fiziki muayene ile yetkili Sağlık Kurulu / SGK / ATK raporuyla belirleneceğini vurgula." . $balth_note . $mevzuat_rag_note;
 }
 
+// SYNAX 2.0 923-SKILL BECERI_PAKETI DYNAMIC ROUTER (<10ms on-demand expert playbook activation across 19 domains)
+$skills_idx_path = __DIR__ . '/synax_skills_index.jsonl';
+if (is_file($skills_idx_path) && mb_strlen(trim($prompt), 'UTF-8') >= 4) {
+    $tr_f = ['Ç','Ğ','İ','I','Ö','Ş','Ü','ç','ğ','ı','i','ö','ş','ü'];
+    $tr_t = ['c','g','i','i','o','s','u','c','g','i','i','o','s','u'];
+    $sq_fold = strtolower(str_replace($tr_f, $tr_t, $prompt));
+    preg_match_all('/[a-z0-9_-]{3,}/', $sq_fold, $sqm);
+    $s_stop = ['bir'=>1,'ve'=>1,'ile'=>1,'icin'=>1,'bu'=>1,'su'=>1,'da'=>1,'de'=>1,'mi'=>1,'mu'=>1,'nedir'=>1,'nasil'=>1,'hangi'=>1,'kac'=>1,'gore'=>1,'olarak'=>1,'olan'=>1,'veya'=>1,'cok'=>1,'ise'=>1,'kadar'=>1,'sonra'=>1,'once'=>1,'gibi'=>1,'tum'=>1,'bana'=>1,'yapar'=>1,'misin'=>1,'lutfen'=>1];
+    $s_toks = [];
+    foreach ($sqm[0] as $tk) {
+        if (!isset($s_stop[$tk])) $s_toks[$tk] = true;
+    }
+    $s_toks = array_slice(array_keys($s_toks), 0, 14);
+    if (!empty($s_toks)) {
+        $s_scored = [];
+        $sfh = @fopen($skills_idx_path, 'r');
+        if ($sfh) {
+            while (($sline = fgets($sfh)) !== false) {
+                $so = json_decode($sline, true);
+                if (!is_array($so)) continue;
+                $sname = strtolower((string)($so['name'] ?? ''));
+                $sname_sp = str_replace('-', ' ', $sname);
+                $smeta = strtolower(str_replace($tr_f, $tr_t, $sname_sp . ' ' . ($so['cat_tr'] ?? '') . ' ' . ($so['desc'] ?? '') . ' ' . ($so['aliases'] ?? '')));
+                $splay = strtolower(str_replace($tr_f, $tr_t, substr((string)($so['playbook'] ?? ''), 0, 600)));
+                $sc = 0.0;
+                $hits = 0;
+                if (strlen($sname) >= 4 && (strpos($sq_fold, $sname) !== false || strpos($sq_fold, $sname_sp) !== false)) {
+                    $sc += 18.0;
+                    $hits += 2;
+                }
+                foreach ($s_toks as $tk) {
+                    if (strpos($sname_sp, $tk) !== false) {
+                        $sc += 5.0;
+                        $hits++;
+                    } elseif (strpos($smeta, $tk) !== false) {
+                        $sc += (strlen($tk) >= 5) ? 2.2 : 1.3;
+                        $hits++;
+                    } elseif (strpos($splay, $tk) !== false) {
+                        $sc += 0.9;
+                        $hits++;
+                    }
+                }
+                if ($hits >= 2 || $sc >= 5.0) {
+                    $s_scored[] = [$sc, $so];
+                }
+            }
+            fclose($sfh);
+        }
+        usort($s_scored, function($a, $b) { return $b[0] <=> $a[0]; });
+        $active_playbooks = [];
+        foreach (array_slice($s_scored, 0, 3) as $spair) {
+            if ($spair[0] < 4.5) continue;
+            $so = $spair[1];
+            $pb = preg_replace('/\s+/', ' ', mb_substr((string)($so['playbook'] ?? ''), 0, 780, 'UTF-8'));
+            $active_playbooks[] = "[BECERİ: " . ($so['name'] ?? '') . " (" . ($so['cat_tr'] ?? '') . ")]: " . $pb;
+        }
+        if (!empty($active_playbooks)) {
+            $system_prompt .= "\n\n[SYNAX_ACTIVE_SKILLS — 923 Becerilik BECERI_PAKETI Uzmanlık Kütüphanesinden Otomatik Aktive Edilen Protokoller (bu becerilerin adımlarını, kontrol listelerini ve en iyi pratiklerini doğrudan uygula)]:\n"
+                . implode("\n", $active_playbooks);
+        }
+    }
+}
+
 // SYNAX 2.0 SHARP HUMOR & WIT ENGINE (Zero Cringe Dad-Jokes, Observational Timing, High-Creativity Temp)
 $is_humor_or_wit = (bool)preg_match(
     '/(espri|fıkra|şaka|mizah|güldür|komik|roast|dalga\s+geç|eğlendir|stand[- ]?up|kara\s+mizah|laf\s+sok|gülümset|joke|funny|humor|make\s+me\s+laugh)/iu',

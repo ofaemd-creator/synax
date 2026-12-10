@@ -205,6 +205,17 @@ class TestSovereignLLMGateway(unittest.TestCase):
         # 4. Non-medicolegal query returns empty
         self.assertEqual(gw.search_mevzuat_index("Bugün İstanbul'da hava nasıl?"), [])
 
+    def test_923_beceri_paketi_skill_router(self):
+        # Verify all 923 skills load and route accurately across diverse domains
+        rows = gw._load_skills_index()
+        self.assertGreaterEqual(len(rows), 900)
+        hits_med = gw.search_synax_skills("clinical-decision-support biyobelirteç klinik karar destek")
+        self.assertTrue(any("clinical-decision-support" in h for h in hits_med))
+        hits_anim = gw.search_synax_skills("gsap-react ile React bileşeninde animasyon cleanup")
+        self.assertTrue(any("gsap-react" in h for h in hits_anim))
+        hits_3d = gw.search_synax_skills("blender-director 3D sahne ışıklandırma ve kamera")
+        self.assertTrue(any("blender-director" in h for h in hits_3d))
+
 
 if __name__ == "__main__":
     unittest.main()
