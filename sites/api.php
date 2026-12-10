@@ -2872,6 +2872,47 @@ if ($is_self_evolve_intent) {
         "- Kullanıcıya bu öz-gelişim adımının az önce canlı olarak çalıştırıldığını net, somut ve özgüvenli bir SYNAX diliyle aktar; ardından hangi spesifik alanda (kod/mimari, yeni bir /komut yetkinliği, klinik/akademik literatür taraması veya arayüz geliştirme) bir sonraki gelişim turunu yapmamızı istediğini sor. ASLA 'gelişme yeteneğim yok' veya üçüncü parti model adı yazma!";
 }
 
+// SYNAX 2.0 ELITE ACADEMIC PUBLISHING & TURKISH MEDICOLEGAL/MALULİYET AUTO-DETECTION + ZERO-ERROR BALTHAZARD
+$is_academic_publishing_intent = in_array($cmd_name, ['q1', 'trdizin', 'hakem', 'prisma', 'meta'], true)
+    || (bool)preg_match('/\b(elsevier|tr\s*dizin|scopus|pubmed|medline|doaj|web\s+of\s+science|scie|ssci|esci|icmje|cope|equator|consort|strobe|prisma|stard|tripod|hakem|editör|dergipark|q1\s*makale|bilimsel\s*makale|tıbbi\s*makale|etik\s*kurul)\b/iu', $prompt);
+$is_medicolegal_intent = in_array($cmd_name, ['bilirkisi', 'maluliyet'], true)
+    || (bool)preg_match('/\b(bilirkişi\w*|maluliyet\w*|özürlülük|engellilik|balthazard|baltazar|adli\s*tıp|btm\b|basit\s*tıbbi\s*müdahale|ytsd|yaşamı\s*tehlike|kemik\s*kırığı\s*derece|iş\s*kazası|trafik\s*kazası|çözger|eiedhy|çalışma\s*gücü\s*kaybı|meslekte\s*kazanma|illiyet\s*bağı|geçici\s*iş\s*göremezlik|sürekli\s*maluliyet|bakıcı\s*ihtiyacı|tck\s*86|tck\s*87|tck\s*89|6754)\b/iu', $prompt);
+
+if ($is_academic_publishing_intent) {
+    $system_prompt .= "\n\nSYNAX 2.0 DÜNYA STANDARTLARINDA AKADEMİK YAYINCILIK, DİZİN & EDİTÖRYAL UZMANLIK PROTOKOLÜ:\n"
+        . "- Elsevier/ScienceDirect, Scopus, Web of Science (SCIE/SSCI/ESCI), PubMed/MEDLINE, PMC, DOAJ ve TÜBİTAK ULAKBİM TR Dizin kurallarının tamamına baş editör ve kıdemli hakem düzeyinde hakimsin.\n"
+        . "- Etik & Yönetişim: ICMJE (4 yazarlık kriteri, CRediT, klinik çalışma kaydı), COPE (intihal, dilimleme/salami-slicing, düzeltme/geri çekme), WAME, Helsinki Bildirgesi (2024), KVKK/GDPR anonimleştirme ve yapay zeka beyan politikalarını uygula.\n"
+        . "- EQUATOR Raporlama Eşleşmesi: RKÇ→CONSORT/CONSORT-AI, Gözlemsel→STROBE, Sistematik Derleme/Meta-Analiz→PRISMA 2020 + RoB-2/ROBINS-I/NOS/AMSTAR-2, Tanısal Doğruluk→STARD 2015/QUADAS-2, Tahmin/AI→TRIPOD+AI, Olgu→CARE, İstatistik→SAMPL.\n"
+        . "- TR Dizin Özel Kuralları: 2020+ Etik Kurul karar tarihi ve sayısı zorunluluğu, ORCID, yapılandırılmış TR/EN özet, çıkar çatışması, finansal destek ve DergiPark/APA 7/Vancouver/AMA 11th Ed. uyumu.\n"
+        . "- SIFIR UYDURMA: Asla uydurma PMID, DOI, p-değeri, örneklem sayısı veya kabul garantisi yazma; eksik veriyi [DOĞRULANMALI] olarak işaretle.";
+}
+
+if ($is_medicolegal_intent) {
+    // Exact PHP Balthazard Calculator so multi-impairment math is ALWAYS 0-error
+    $balth_note = '';
+    if (preg_match_all('/(?:%\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*%)/u', $prompt, $bm)) {
+        $vals = [];
+        foreach ($bm[1] as $i => $v1) {
+            $raw_v = $v1 !== '' ? $v1 : ($bm[2][$i] ?? '');
+            $num = floatval(str_replace(',', '.', $raw_v));
+            if ($num > 0 && $num <= 100) $vals[] = $num;
+        }
+        if (count($vals) >= 2 && count($vals) <= 12) {
+            rsort($vals, SORT_NUMERIC);
+            $comb = $vals[0];
+            for ($k = 1; $k < count($vals); $k++) {
+                $comb = $comb + $vals[$k] * (1.0 - $comb / 100.0);
+            }
+            $balth_note = "\n[DOĞRULANMIŞ BALTHAZARD HESABI: (" . implode('%, ', $vals) . "%) -> %" . number_format($comb, 2, '.', '') . " (yuvarlanmış: %" . round($comb) . ") — bu kesin sonucu kullan!]";
+        }
+    }
+    $system_prompt .= "\n\nSYNAX 2.0 TÜRKİYE MEVZUATINA UYGUN TIBBİ BİLİRKİŞİLİK, MALULİYET, ENGELLİLİK & TRAVMA UZMANLIK PROTOKOLÜ:\n"
+        . "- Ceza/Yaralama Çerçevesi: TCK m. 86, 87, 89 ve 2019 Adli Tıp Yaralama Rehberi (BTM giderilebilir/giderilemez, YTSD, duyu/organ işlev zayıflaması/yitirilmesi, yüzde sabit iz, kemik kırığı puanı 1-6 ve çoklu kırık formülü √(a²+b²+...)).\n"
+        . "- Maluliyet & Engellilik Çerçevesi: Yargıtay içtihatlarına göre KAZA/OLAY TARİHİNDE yürürlükte olan yönetmelik uygulanır (2008 Çalışma Gücü & Meslekte Kazanma Gücü Kaybı, 2013 Maluliyet Tespiti, 2019 EİEDHY & ÇÖZGER, 2021 Maluliyet ve Çalışma Gücü Kaybı Tespiti Yönetmeliği; 5510 SK m. 13 & 25; KTK m. 90; TBK m. 49-55).\n"
+        . "- Hesaplama & Klinik Ayrım: Balthazard formülü (büyükten küçüğe ardışık B = a + b*(1 - a/100)), geçici iş göremezlik/iyileşme süresi, sürekli maluliyet, illiyet bağı (nedensellik), kaza öncesi mevcut kronik hastalık/müterafik durum ayrımı ve bakıcı ihtiyacı.\n"
+        . "- Bilirkişilik Etiği (6754 SK, HMK m. 266-287, CMK m. 62-70): Tarafsız, gerekçeli, yalnızca tıbbi-bilimsel değerlendirme yap; hukuki/yargısal hüküm kurma ve kesin resmi oranın fiziki muayene ile yetkili Sağlık Kurulu / Adli Tıp Kurumu (ATK) raporuyla saptanacağını açıkça belirt." . $balth_note;
+}
+
 // SYNAX 2.0 SHARP HUMOR & WIT ENGINE (Zero Cringe Dad-Jokes, Observational Timing, High-Creativity Temp)
 $is_humor_or_wit = (bool)preg_match(
     '/(espri|fıkra|şaka|mizah|güldür|komik|roast|dalga\s+geç|eğlendir|stand[- ]?up|kara\s+mizah|laf\s+sok|gülümset|joke|funny|humor|make\s+me\s+laugh)/iu',

@@ -1,5 +1,18 @@
 [
   {
+    "id": "synax-core-academic-medicolegal-20",
+    "date": "10 Aralık 2026",
+    "category": "Çekirdek 2.0",
+    "tag": "Çekirdek Yükseltme",
+    "title": "SYNAX Core 2.0: Elsevier, Scopus, PubMed, DOAJ, TR Dizin & Türkiye Tıbbi Bilirkişilik / Maluliyet Çekirdeği",
+    "summary": "Çekirdek yapıya dünya standartlarında akademik yayıncılık, hakemlik/editörlük (ICMJE, COPE, EQUATOR) ve Türkiye mevzuatına uygun tıbbi bilirkişilik, maluliyet & sıfır-hata Balthazard hesaplayıcısı yüklendi.",
+    "body": "SYNAX Core 2.0 çekirdeği iki kritik uzmanlık katmanıyla güçlendirildi:\n\n• Akademik Yayıncılık, Editörlük & Hakemlik (/trdizin, /hakem, /q1): Elsevier/ScienceDirect, Scopus, Web of Science (SCIE/SSCI/ESCI), PubMed/MEDLINE, DOAJ ve TÜBİTAK ULAKBİM TR Dizin (2020+ Etik Kurul tarih-sayı zorunluluğu, ORCID, CRediT, ICMJE, COPE, Helsinki 2024, EQUATOR: CONSORT, STROBE, PRISMA 2020, STARD, TRIPOD+AI, CARE, SAMPL) tam uyum denetimi.\n• Türkiye Tıbbi Bilirkişilik, Maluliyet & Engellilik (/bilirkisi, /maluliyet): TCK m. 86-89, 2019 Adli Tıp Yaralama Rehberi (BTM, YTSD, kırık derecelendirmesi), kaza tarihine göre yürürlükteki yönetmelik (2008/2013/2019 EİEDHY & ÇÖZGER/2021 Maluliyet), 6754 sayılı Bilirkişilik Kanunu, 5510 SK, TBK ve yerleşik sıfır-hata Balthazard formülü doğrulayıcısı.",
+    "demo_url": "https://chat.synaxcode.com",
+    "demo_label": "Chat 2.0'da Dene",
+    "repo_url": "https://github.com/ofaemd-creator/synax",
+    "repo_label": "GitHub"
+  },
+  {
     "id": "synax-whatsapp-instagram-repos",
     "date": "9 Aralık 2026",
     "category": "Otomasyon",

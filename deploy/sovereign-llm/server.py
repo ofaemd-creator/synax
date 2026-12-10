@@ -118,6 +118,22 @@ def load_calibrated_hints(query: str, max_items: int = 3) -> List[str]:
     return [s[1] for s in scored[:max_items]]
 
 
+def verify_balthazard_in_prompt(text: str) -> Optional[str]:
+    """Exact zero-error Balthazard formula calculator for Turkish disability/maluliyet prompts."""
+    low = (text or "").lower()
+    if not any(k in low for k in ("balthazard", "baltazar", "maluliyet", "engellilik", "özürlülük", "engel oran")):
+        return None
+    nums = [float(x.replace(",", ".")) for x in re.findall(r"(?:%\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*%)", text) for x in x if x]
+    valid = sorted([n for n in nums if 0.0 < n <= 100.0], reverse=True)
+    if len(valid) < 2 or len(valid) > 12:
+        return None
+    combined = valid[0]
+    for r in valid[1:]:
+        combined = combined + r * (1.0 - combined / 100.0)
+    rates_str = ", ".join(f"%{v:g}" for v in valid)
+    return f"Balthazard({rates_str}) = %{combined:.2f} (yuvarlanmış: %{round(combined)})"
+
+
 def save_calibration_entry(topic: str, rule: str) -> Dict[str, Any]:
     """Persist a verified self-calibration rule into local sovereign JSONL memory."""
     entry = {
@@ -265,6 +281,9 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
     verified_math = verify_math_in_prompt(last_user_text)
     if verified_math:
         aug_notes.append(f"[VERIFIED_CALCULATION: {verified_math}]")
+    verified_balth = verify_balthazard_in_prompt(last_user_text)
+    if verified_balth:
+        aug_notes.append(f"[VERIFIED_BALTHAZARD: {verified_balth}]")
     cal_hints = load_calibrated_hints(last_user_text)
     if cal_hints:
         aug_notes.append("[CALIBRATED_KNOWLEDGE: " + " | ".join(cal_hints) + "]")

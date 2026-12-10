@@ -84,6 +84,30 @@ function synax_skill_catalog(): array {
             'Veri seti veya klinik sayılar için tanımlayıcı istatistik, karşılaştırma testi ve grafik üret.',
             'akademik'
         ],
+        'trdizin' => [
+            'TR Dizin, Elsevier, Scopus, PubMed, WoS & DOAJ tam uyum ve editöryal denetim',
+            'synax-med-scholar', true, 'academic',
+            'Elsevier/ScienceDirect, Scopus, Web of Science (SCIE/SSCI/ESCI), PubMed/MEDLINE, DOAJ ve TÜBİTAK ULAKBİM TR Dizin (2020+ Etik Kurul tarih-sayı zorunluluğu, ORCID, CRediT, ICMJE, COPE, Helsinki 2024, KVKK, EQUATOR: CONSORT/STROBE/PRISMA/STARD/TRIPOD+AI/CARE/SAMPL) kriterlerine göre makaleyi baş editör titizliğiyle denetle, eksikleri madde madde işaretle ve gönderime hazır düzeltme önerileri sun. Asla uydurma DOI/PMID veya kabul garantisi yazma.',
+            'akademik'
+        ],
+        'hakem' => [
+            'Q1 SCIE / Elsevier / TR Dizin Baş Editör & 3-Hakemli Simülasyon + Yanıt Mektubu',
+            'synax-med-scholar', true, 'academic',
+            'Alanında dünyanın en yetkin baş editörü ve 3 bağımsız hakemi (Metodoloji/İstatistik, Klinik/Alan Uzmanı, Etik/Raporlama EQUATOR-COPE) gözüyle makaleyi acımasız ama yapıcı biçimde değerlendir: Majör/Minör revizyon maddeleri, desk-reject riskleri ve nokta atışı revizyon yanıt stratejisi ver.',
+            'akademik'
+        ],
+        'bilirkisi' => [
+            'Tıbbi Bilirkişilik & Adli Tıp Değerlendirmesi (TCK 86-89, 2019 Yaralama Rehberi, 6754 SK)',
+            'synax-med-scholar', true, 'academic',
+            'Türkiye mevzuatı (TCK m. 86, 87, 89; 2019 Adli Tıp Yaralama Rehberi; 6754 sayılı Bilirkişilik Kanunu; HMK m. 266-287; CMK m. 62-70; TBK m. 49-55) çerçevesinde tıbbi bilirkişilik ön değerlendirmesi yap: BTM (Basit Tıbbi Müdahale) ayrımı, yaşamı tehlikeye sokan durum (YTSD), duyular/organlar işlev zayıflaması veya yitirilmesi, yüzde sabit iz, kemik kırığı derecelendirmesi (1-6 ve çoklu kırık formülü), illiyet bağı ve iyileşme süresi. Hukuki niteleme yapmadan yalnızca nesnel tıbbi-bilimsel tespit sun ve kesin resmi raporun fiziki muayene ile yetkili sağlık kurulu/ATK tarafından düzenleneceğini belirt.',
+            'akademik'
+        ],
+        'maluliyet' => [
+            'Maluliyet, Engellilik & Özürlülük Değerlendirmesi (Balthazard, EİEDHY, ÇÖZGER, SGK, Trafik/İş Kazası)',
+            'synax-med-scholar', true, 'academic',
+            'Türkiye maluliyet ve engellilik mevzuatı (kaza/olay tarihindeki yürürlükteki yönetmelik ilkesi: 2008 Çalışma Gücü & Meslekte Kazanma Gücü Kaybı, 2013 Maluliyet Tespiti, 2019 EİEDHY & ÇÖZGER, 2021 Maluliyet ve Çalışma Gücü Kaybı Tespiti Yönetmeliği; 5510 sayılı SSGSSK m. 13 & 25; KTK m. 90) çerçevesinde değerlendirme yap: kaza/olay tarihine göre doğru yönetmelik seçimi, Balthazard formülü ile birleştirme, geçici/sürekli iş göremezlik, kaza öncesi mevcut kronik hastalık ayrımı (illiyet bağı), bakıcı ihtiyacı ve gerekli tıbbi belgeler. Resmi kesin oranın yetkili sağlık kurulu/ATK muayenesi ile belirleneceğini belirt.',
+            'akademik'
+        ],
         'meta' => [
             'Veriye dayalı meta-analiz ve biyoistatistik desteği',
             'synax-biostat-lyapunov', true, 'academic',

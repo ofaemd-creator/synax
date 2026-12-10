@@ -176,6 +176,13 @@ class TestSovereignLLMGateway(unittest.TestCase):
         self.assertIn("</svg>", svg)
         self.assertIn("SYNAX Core 2.0", svg)
 
+    def test_zero_error_balthazard_calculator(self):
+        # 40% + 20% -> 40 + 20*(1 - 0.40) = 52.00%
+        res = gw.verify_balthazard_in_prompt("Balthazard formülü ile %40 ve %20 engellilik oranını birleştir")
+        self.assertIsNotNone(res)
+        self.assertIn("%52.00", res)
+        self.assertIsNone(gw.verify_balthazard_in_prompt("Bugün hava güzel"))
+
 
 if __name__ == "__main__":
     unittest.main()
