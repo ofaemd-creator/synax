@@ -374,12 +374,31 @@ async function runAgentTask({
   const startedAt = Date.now();
   onStatus(agent.id, 'thinking', `Görev alındı: ${goal.slice(0, 64)}`);
 
-  const wsSnapshot = workspaceRoot
-    ? (() => {
-        const listing = listWorkspaceFiles(workspaceRoot, '.', 2, 60);
-        return listing.ok ? listing.files.join(', ') : '(çalışma alanı okunamadı)';
-      })()
-    : '(açık klasör yok)';
+  const wsListing = workspaceRoot ? listWorkspaceFiles(workspaceRoot, '.', 3, 100) : { ok: false, files: [] };
+  const wsSnapshot = wsListing.ok ? wsListing.files.slice(0, 60).join(', ') : '(açık klasör yok)';
+
+  // Auto-ground any workspace file explicitly referenced in the goal (or small-repo key files)
+  // so agents ALWAYS see verbatim real disk contents and never hallucinate unseen code.
+  const toolsUsed = [];
+  const preloadedBlocks = [];
+  if (workspaceRoot && wsListing.ok) {
+    const fileCandidates = wsListing.files.filter((f) => !f.endsWith('/'));
+    const goalLow = String(goal || '').toLowerCase();
+    const mentioned = fileCandidates.filter((f) => {
+      const base = path.basename(f).toLowerCase();
+      return goalLow.includes(f.toLowerCase()) || (base.length >= 3 && goalLow.includes(base));
+    });
+    const toRead = (mentioned.length > 0 ? mentioned : fileCandidates.length <= 5 ? fileCandidates : []).slice(0, 4);
+    for (const rel of toRead) {
+      onStatus(agent.id, 'reading', `read_file(${rel})`);
+      const rf = readWorkspaceFile(workspaceRoot, rel, 1, 200);
+      if (rf.ok) {
+        toolsUsed.push({ tool: 'read_file', args: { path: rel }, ok: true });
+        onLog(agent.id, `✅ read_file(${rel}) [${rf.totalLines} satır]`);
+        preloadedBlocks.push(`--- GERÇEK DOSYA: ${rel} (${rf.totalLines} satır) ---\n${rf.content}`);
+      }
+    }
+  }
 
   const messages = [
     {
@@ -388,14 +407,16 @@ async function runAgentTask({
         `[SYNAX AGENT OFFICE — ${agent.name.toUpperCase()} (${agent.enName})]\n` +
         `${agent.rolePrompt}\n\n` +
         `${TOOL_PROTOCOL_GUIDE}\n\n` +
-        `Çalışma Alanı Kök Dosyaları: ${wsSnapshot}\n` +
+        `Çalışma Alanı Dosyaları: ${wsSnapshot}\n` +
+        (preloadedBlocks.length > 0
+          ? `\nGERÇEK ÇALIŞMA ALANI DOSYA İÇERİKLERİ (Sadece bu gerçek içeriğe dayan, asla olmayan satır uydurma):\n${preloadedBlocks.join('\n\n').slice(0, 9000)}\n`
+          : '') +
         (sharedContext ? `\nEkip Ortak Panosu (Önceki Ajan Çıktıları):\n${sharedContext.slice(0, 4500)}\n` : '') +
         `\nGÖREV:\n${goal}`
     }
   ];
 
   let finalReport = '';
-  const toolsUsed = [];
 
   for (let round = 1; round <= maxRounds; round++) {
     if (isCancelled()) {
