@@ -681,54 +681,82 @@
                 </span>
                 <span id="heroActiveModelPill" class="hidden">SYNAX Studio</span>
               </div>
-              <h1 class="font-display text-[28px] sm:text-[40px] font-bold tracking-[-0.04em] leading-[1.15] sx-ink">
+              <h1 class="font-display text-[28px] sm:text-[38px] font-bold tracking-[-0.04em] leading-[1.15] sx-ink">
                 Bugün ne üzerinde çalışalım?
               </h1>
-              <p class="text-[14px] sm:text-[15px] sx-muted leading-relaxed">
-                Bir soru sorun, bir dosya ekleyin ya da fikrinizi birlikte geliştirelim.
+              <p class="text-[13.5px] sm:text-[14.5px] sx-muted leading-relaxed">
+                Akademik yayıncılık, tıbbi bilirkişilik, maluliyet analizi, kodlama ve görsel/video üretimi tek profesyonel çalışma alanında.
               </p>
             </div>
           </div>
 
-          <!-- 3 Calm Suggestion Cards (Exact Prototype Palette & Proportions) -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
-            <button onclick="sendStarterPrompt('Bir literatür araştırması veya sistematik derleme planlamak istiyorum. Önce benden çalışma konumu ve hedef kitlemi iste, ardından PICO çerçevesiyle arama stratejimi oluşturmama yardım et.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-8 h-8 rounded-[9px] bg-[#EAF0F5] text-[#4D6E8A] flex items-center justify-center shrink-0 sm:mb-3.5">
+          <!-- 4 Calm Executive Workspace Cards (SYNAX 2.0) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+            <button type="button" onclick="prefillChatCommand('/trdizin ')" class="sx-card p-4 rounded-[13px] text-left flex items-start gap-3.5 transition">
+              <div class="w-9 h-9 rounded-[10px] bg-[#E5F4F3] text-[#087F83] flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4"><use href="#sx-book"/></svg>
               </div>
-              <div>
-                <div class="text-[13px] font-semibold sx-ink mb-1">Literatürü araştır</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Bir sorudan kaynaklı bir araştırma planına.</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="text-[13px] font-semibold sx-ink">Akademik &amp; TR Dizin Editör</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent">/trdizin</span>
+                </div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">Elsevier, Scopus, PubMed, DOAJ ve TR Dizin kurallarına göre tam denetim ve Q1 yazım.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('/kod Temiz, çalışan bir araç veya etkileşimli bileşen geliştirmek istiyorum. Önce gereksinimleri netleştirelim.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-8 h-8 rounded-[9px] bg-[#E8F3EF] text-[#40846F] flex items-center justify-center shrink-0 sm:mb-3.5">
-                <svg class="w-4 h-4"><use href="#sx-code"/></svg>
+            <button type="button" onclick="prefillChatCommand('/maluliyet ')" class="sx-card p-4 rounded-[13px] text-left flex items-start gap-3.5 transition">
+              <div class="w-9 h-9 rounded-[10px] bg-[#EAF0F5] text-[#2F5D7C] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4"><use href="#sx-shield"/></svg>
               </div>
-              <div>
-                <div class="text-[13px] font-semibold sx-ink mb-1">Birlikte kod yaz</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Fikrini çalışan bir çözüme dönüştür.</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="text-[13px] font-semibold sx-ink">Tıbbi Bilirkişilik &amp; Maluliyet</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent">/maluliyet</span>
+                </div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">TCK 86-89, 2019 Yaralama Rehberi, EİEDHY/ÇÖZGER ve sıfır-hata Balthazard hesabı.</div>
               </div>
             </button>
-            <button onclick="sendStarterPrompt('Veri setimi analiz etmek istiyorum. Uygun istatistiksel yöntemi seçmeme ve görselleştirmeme yardım et.')" class="sx-card p-4 rounded-[12px] text-left flex sm:flex-col items-start gap-3 sm:gap-0">
-              <div class="w-8 h-8 rounded-[9px] bg-[#EFEDF7] text-[#8071A6] flex items-center justify-center shrink-0 sm:mb-3.5">
+            <button type="button" onclick="prefillChatCommand('/hakem ')" class="sx-card p-4 rounded-[13px] text-left flex items-start gap-3.5 transition">
+              <div class="w-9 h-9 rounded-[10px] bg-[#EFEDF7] text-[#6B5B95] flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4"><use href="#sx-chart"/></svg>
               </div>
-              <div>
-                <div class="text-[13px] font-semibold sx-ink mb-1">Veriyi anlamlandır</div>
-                <div class="text-[11.5px] sx-muted leading-relaxed">Analiz et, görselleştir ve bulgularını yorumla.</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="text-[13px] font-semibold sx-ink">3-Hakemli Q1 Simülasyonu</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent">/hakem</span>
+                </div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">CONSORT, STROBE, PRISMA 2020 ve ICMJE/COPE uyumlu hakem raporu &amp; yanıt mektubu.</div>
+              </div>
+            </button>
+            <button type="button" onclick="prefillChatCommand('/video ')" class="sx-card p-4 rounded-[13px] text-left flex items-start gap-3.5 transition">
+              <div class="w-9 h-9 rounded-[10px] bg-[#E8F3EF] text-[#2B7A63] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4"><use href="#sx-code"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <span class="text-[13px] font-semibold sx-ink">Yaratıcı Stüdyo &amp; Kod</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent">/video</span>
+                </div>
+                <div class="text-[11.5px] sx-muted leading-relaxed">İndirilebilir .WebM video, 8 slaytlık sunum (PDF/HTML), görsel veya üretim kodu.</div>
               </div>
             </button>
           </div>
 
-          <div class="pt-1 flex items-center gap-3 text-[11px] sx-muted">
-            <span class="shrink-0">Hızlı araçlar</span>
-            <span class="h-px bg-[var(--line)] flex-1"></span>
-            <button type="button" onclick="toggleCanvasDrawer()" class="hover:sx-accent font-medium transition">Canvas</button>
-            <span class="opacity-40">·</span>
-            <button type="button" onclick="openLocalMemoryModal()" class="hover:sx-accent font-medium transition">Bellek</button>
-            <span class="opacity-40">·</span>
-            <button type="button" onclick="openSkillHubModal()" class="hover:sx-accent font-medium transition">600+ Yetkinlik (⌘/)</button>
+          <div class="pt-1 flex items-center justify-between gap-2 flex-wrap text-[11px] sx-muted">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="prefillChatCommand('/bilirkisi ')" class="px-2 py-0.5 rounded-md border border-[var(--line)] hover:border-[var(--accent)] hover:sx-accent font-mono transition">/bilirkisi</button>
+              <button type="button" onclick="prefillChatCommand('/q1 ')" class="px-2 py-0.5 rounded-md border border-[var(--line)] hover:border-[var(--accent)] hover:sx-accent font-mono transition">/q1</button>
+              <button type="button" onclick="prefillChatCommand('/sunum ')" class="px-2 py-0.5 rounded-md border border-[var(--line)] hover:border-[var(--accent)] hover:sx-accent font-mono transition">/sunum</button>
+              <button type="button" onclick="prefillChatCommand('/resim ')" class="px-2 py-0.5 rounded-md border border-[var(--line)] hover:border-[var(--accent)] hover:sx-accent font-mono transition">/resim</button>
+              <button type="button" onclick="prefillChatCommand('/ses ')" class="px-2 py-0.5 rounded-md border border-[var(--line)] hover:border-[var(--accent)] hover:sx-accent font-mono transition">/ses</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleCanvasDrawer()" class="hover:sx-accent font-medium transition">Canvas</button>
+              <span class="opacity-40">·</span>
+              <button type="button" onclick="openLocalMemoryModal()" class="hover:sx-accent font-medium transition">Bellek</button>
+              <span class="opacity-40">·</span>
+              <button type="button" onclick="openSkillHubModal()" class="hover:sx-accent font-medium transition">Yetkinlikler (⌘/)</button>
+            </div>
           </div>
         </div>
 
@@ -3994,6 +4022,15 @@
       renderMermaidInContainer(list);
       const sc = document.getElementById('mainScrollArea');
       sc.scrollTop = sc.scrollHeight;
+    }
+
+    function prefillChatCommand(prefix) {
+      const inp = document.getElementById('chatInputBox');
+      if (!inp) return;
+      inp.value = prefix || '';
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+      handleComposerInput(inp);
     }
 
     function sendStarterPrompt(txt) {
