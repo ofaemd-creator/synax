@@ -3104,11 +3104,38 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     if ($img_topic === '') $img_topic = 'SYNAX Core 2.0 Mimari';
     $svg_out = '';
     $png_b64_out = '';
+    $img_mime_out = 'image/png';
     $visual_engine_label = 'SYNAX-Core 2.0 Visual';
+    $is_diagram_req = (bool)preg_match('/\b(diyagram|şema|akış\s*şeması|flowchart|architecture|mimari\s*şema|grafik|tablo)\b/iu', $img_topic);
 
-    // 0. Photorealistic GPU Diffusion (SYNAX Core 3.0 VPS) OR HuggingFace Flux.1-schnell if configured in Vault
+    // 0. 100% FREE Zero-Key Photorealistic FLUX Engine (Primary for photos, scenes, art, /resim)
+    if (!$is_diagram_req) {
+        $flux_seed = random_int(1000, 999999);
+        $flux_prompt = $img_topic . ', high detail, cinematic lighting, 8k';
+        $flux_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
+            . '?width=1024&height=1024&model=flux&nologo=true&seed=' . $flux_seed;
+        $ch_fl = curl_init($flux_url);
+        curl_setopt_array($ch_fl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 6,
+            CURLOPT_TIMEOUT => 26,
+            CURLOPT_HTTPHEADER => ['User-Agent: SYNAX-Visual-Engine/2.0', 'Accept: image/jpeg,image/png,image/*'],
+        ]);
+        $fl_raw = curl_exec($ch_fl);
+        $fl_code = curl_getinfo($ch_fl, CURLINFO_HTTP_CODE);
+        $fl_ct = strtolower((string)curl_getinfo($ch_fl, CURLINFO_CONTENT_TYPE));
+        curl_close($ch_fl);
+        if ($fl_code === 200 && is_string($fl_raw) && strlen($fl_raw) > 5000 && strpos($fl_ct, 'image/') !== false) {
+            $png_b64_out = base64_encode($fl_raw);
+            $img_mime_out = (strpos($fl_ct, 'png') !== false) ? 'image/png' : 'image/jpeg';
+            $visual_engine_label = 'SYNAX 2.0 Free Flux Photorealistic';
+        }
+    }
+
+    // 0b. Optional HuggingFace Flux.1-schnell if configured in Vault
     $hf_key = trim((string)($providers_vault['hf_api_key'] ?? (getenv('SYNAX_HF_API_KEY') ?: '')));
-    if ($hf_key !== '' && ($cmd_name === 'resim' || preg_match('/(fotoğraf|fotogerçekçi|gerçekçi|portre|sinematik|photo|realistic)/iu', $img_topic))) {
+    if ($png_b64_out === '' && $hf_key !== '' && !$is_diagram_req) {
         $ch_hf = curl_init('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
         curl_setopt_array($ch_hf, [
             CURLOPT_POST => true,
@@ -3196,7 +3223,7 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
     if ($png_b64_out !== '') {
-        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:image/png;base64,{$png_b64_out})\n\n*Yüksek çözünürlüklü PNG görsel hazır. Sağ üstteki indirme düğmesiyle kaydedebilirsin.*";
+        $vis_reply = "### SYNAX 2.0 Fotogerçekçi Görsel Üretildi\n\n![{$img_topic}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 ücretsiz fotogerçekçi görsel hazır. Sağ üstteki indirme düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
     } else {
         if ($svg_out === '') {
             $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
@@ -3222,10 +3249,10 @@ $is_sunum_cmd = ($cmd_name === 'sunum') || (bool)preg_match('/^\/sunum\b/iu', $r
 $is_ses_cmd = ($cmd_name === 'ses') || (bool)preg_match('/^\/ses\b/iu', $raw_prompt_trim);
 
 if ($is_video_cmd) {
-    $system_prompt .= "\n\nSYNAX 2.0 VİDEO & REELS STÜDYOSU PROTOKOLÜ:\n"
-        . "Kullanıcının konusunu 5 sahneli etkileyici bir video/reels projesine dönüştür. Yanıtının EN BAŞINA mutlaka geçerli bir JSON içeren şu kod bloğunu koy:\n"
-        . "```synax-video\n{\"title\":\"Video Başlığı\",\"accent\":\"#087F83\",\"scenes\":[{\"headline\":\"Sahne Başlığı\",\"body\":\"Kısa, vurucu 1-2 cümle\",\"metric\":\"Anahtar İstatistik veya Vurgu\",\"duration\":4,\"narration\":\"Türkçe seslendirme metni\"}]}\n```\n"
-        . "Tam 5 sahne yaz. JSON geçerli olsun, ardından 2 cümlelik kısa bir özet ekle.";
+    $system_prompt .= "\n\nSYNAX 2.0 SİNEMATİK AI VİDEO & REELS STÜDYOSU PROTOKOLÜ:\n"
+        . "Kullanıcının konusunu 5 sahneli etkileyici, fotogerçekçi arka planlı bir video/reels projesine dönüştür. Yanıtının EN BAŞINA mutlaka geçerli bir JSON içeren şu kod bloğunu koy:\n"
+        . "```synax-video\n{\"title\":\"Video Başlığı\",\"accent\":\"#087F83\",\"scenes\":[{\"headline\":\"Sahne Başlığı\",\"body\":\"Kısa, vurucu 1-2 cümle\",\"metric\":\"Anahtar İstatistik veya Vurgu\",\"duration\":4,\"narration\":\"Türkçe seslendirme metni\",\"visual_prompt\":\"concise English photorealistic cinematic scene description, 8k lighting\"}]}\n```\n"
+        . "Her sahne için mutlaka özgün bir İngilizce `visual_prompt` yaz (SYNAX ücretsiz Flux motoru her sahneye gerçek sinematik arka plan üretecektir). Tam 5 sahne yaz, ardından 2 cümlelik kısa bir özet ekle.";
 } elseif ($is_sunum_cmd) {
     $system_prompt .= "\n\nSYNAX 2.0 SUNUM STÜDYOSU PROTOKOLÜ:\n"
         . "Kullanıcının konusunu 8 slaytlık kongre/yönetici kalitesinde sunuma dönüştür. Yanıtının EN BAŞINA mutlaka geçerli JSON içeren şu kod bloğunu koy:\n"
