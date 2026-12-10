@@ -24,6 +24,7 @@ jobs:
   verify-matrix:
     name: Verify (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -143,6 +144,9 @@ jobs:
 
       - name: Run Telegram Bot Skill Suite (All OSes)
         run: python tests/test_telegram_bot.py
+
+      - name: Run Sovereign Gateway, Mevzuat/SUT RAG & 923-Skill Router Suite (All OSes)
+        run: python -m unittest tests/test_sovereign_llm_gateway.py -v
 
       - name: Build VS Code VSIX package (All OSes)
         run: python scripts/build_vsix.py

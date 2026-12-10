@@ -197,15 +197,21 @@ int main(int argc, char** argv) {
             src_f.write_text(cpp_prog, encoding="utf-8")
 
             rpath_flag = f"-Wl,-rpath,{self.lib_path.parent}"
-            subprocess.run(
-                [
-                    "clang++", "-std=c++17", "-Wall", "-Werror",
-                    f"-I{self.include_dir}",
-                    str(src_f), str(self.lib_path), rpath_flag,
-                    "-o", str(bin_f),
-                ],
-                check=True,
-            )
+            cxx_cmd = ["clang++", "-std=c++17", "-Wall", "-Werror"]
+            if sys.platform == "darwin":
+                sdk_res = subprocess.run(["xcrun", "--show-sdk-path"], capture_output=True, text=True)
+                sdk_path = sdk_res.stdout.strip()
+                if sdk_res.returncode == 0 and sdk_path:
+                    cxx_cmd.extend(["-isysroot", sdk_path])
+                    cxx_inc = Path(sdk_path) / "usr" / "include" / "c++" / "v1"
+                    if cxx_inc.is_dir():
+                        cxx_cmd.extend(["-isystem", str(cxx_inc)])
+            cxx_cmd.extend([
+                f"-I{self.include_dir}",
+                str(src_f), str(self.lib_path), rpath_flag,
+                "-o", str(bin_f),
+            ])
+            subprocess.run(cxx_cmd, check=True)
             run_res = subprocess.run(
                 [str(bin_f), str(self.comp.baseline_o1_dylib_path), str(self.comp.winner_dylib_path)],
                 capture_output=True,
