@@ -1,0 +1,116 @@
+{
+  "name": "synax-agent-office",
+  "displayName": "SYNAX Agent Office",
+  "description": "Gerçek çalışan çoklu-ajan ofisi (Mimar, Kodlayıcı, Testçi, Güvenlik, Araştırmacı) — canlı çalışma alanı dosya okuma, cerrahi diff düzenleme, terminal test çalıştırma ve SYNAX Core 2.0 orkestrasyonu.",
+  "version": "1.0.0",
+  "publisher": "synaxcode",
+  "author": {
+    "name": "Dr. Ömer Faruk Aydın",
+    "email": "dev@synaxcode.com",
+    "url": "https://synaxcode.com"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://synaxcode.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ofaemd-creator/synax.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:synaxOffice.sidebarView",
+    "onCommand:synaxOffice.openOffice",
+    "onCommand:synaxOffice.runTeamMission"
+  ],
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "keywords": [
+    "synax",
+    "agent-office",
+    "multi-agent",
+    "ai-agents",
+    "autonomous-coding",
+    "vscode"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "synax-office-container",
+          "title": "SYNAX Agent Office",
+          "icon": "media/office-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "synax-office-container": [
+        {
+          "type": "webview",
+          "id": "synaxOffice.sidebarView",
+          "name": "Agent Office",
+          "icon": "media/office-icon.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "synaxOffice.openOffice",
+        "title": "SYNAX Agent Office: Tam Ekran Ofisi Aç",
+        "category": "SYNAX Office"
+      },
+      {
+        "command": "synaxOffice.runTeamMission",
+        "title": "SYNAX Agent Office: Yeni Takım Görevi Başlat",
+        "category": "SYNAX Office"
+      },
+      {
+        "command": "synaxOffice.stopAllAgents",
+        "title": "SYNAX Agent Office: Tüm Ajanları Durdur",
+        "category": "SYNAX Office"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "synaxOffice.openOffice",
+        "key": "ctrl+shift+alt+o",
+        "mac": "cmd+shift+alt+o"
+      }
+    ],
+    "configuration": {
+      "title": "SYNAX Agent Office",
+      "properties": {
+        "synaxOffice.apiUrl": {
+          "type": "string",
+          "default": "https://chat.synaxcode.com/api.php",
+          "description": "SYNAX Core 2.0 API uç noktası."
+        },
+        "synaxOffice.model": {
+          "type": "string",
+          "default": "synax-omni-ultra",
+          "enum": [
+            "synax-omni-ultra",
+            "synax-silicon-code",
+            "synax-med-scholar"
+          ],
+          "description": "Ajanların kullanacağı varsayılan SYNAX modeli."
+        },
+        "synaxOffice.autoApproveReadOnly": {
+          "type": "boolean",
+          "default": true,
+          "description": "Salt okunur araçları (list_files, read_file, search_text) otomatik onayla."
+        },
+        "synaxOffice.autoApproveWrites": {
+          "type": "boolean",
+          "default": false,
+          "description": "Dosya yazma/düzenleme ve terminal komutlarını onay sormadan çalıştır (varsayılan: false, güvenli onay modu)."
+        }
+      }
+    }
+  }
+}
