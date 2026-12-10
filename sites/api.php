@@ -3130,6 +3130,10 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             $png_b64_out = base64_encode($fl_raw);
             $img_mime_out = (strpos($fl_ct, 'png') !== false) ? 'image/png' : 'image/jpeg';
             $visual_engine_label = 'SYNAX 2.0 Free Flux Photorealistic';
+        } else {
+            // Direct client-side Free Flux URL (bypasses shared hosting IP throttling; browser loads directly)
+            $direct_flux_url = $flux_url;
+            $visual_engine_label = 'SYNAX 2.0 Free Flux Photorealistic';
         }
     }
 
@@ -3155,8 +3159,8 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
-    // 1. Primary: AI-crafted custom detailed vector SVG illustration matching the exact user scene/diagram
-    if ($png_b64_out === '' && $active_key) {
+    // 1. Primary for Diagrams or fallback: AI-crafted custom detailed vector SVG illustration
+    if ($png_b64_out === '' && empty($direct_flux_url) && $active_key) {
         $svg_sys = "Sen uzman bir vektörel grafik ve illüstrasyon tasarımcısısın. Kullanıcının istediği sahneyi, nesneyi veya diyagramı doğrudan zengin, estetik, katmanlı bir SVG olarak çiz.\n"
             . "KURALLAR:\n"
             . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; öncesinde veya sonrasında hiçbir açıklama veya markdown ``` ekleme.\n"
@@ -3224,6 +3228,8 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     }
     if ($png_b64_out !== '') {
         $vis_reply = "### SYNAX 2.0 Fotogerçekçi Görsel Üretildi\n\n![{$img_topic}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 ücretsiz fotogerçekçi görsel hazır. Sağ üstteki indirme düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
+    } elseif (!empty($direct_flux_url)) {
+        $vis_reply = "### SYNAX 2.0 Fotogerçekçi Görsel Üretildi\n\n![{$img_topic}]({$direct_flux_url})\n\n*1024×1024 ücretsiz FLUX fotogerçekçi görsel hazır. Sağ tıklayarak veya indirme düğmesiyle kaydedebilir, farklı stil/sahne isteyebilirsin.*";
     } else {
         if ($svg_out === '') {
             $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
