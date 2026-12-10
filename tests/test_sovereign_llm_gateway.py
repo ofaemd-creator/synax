@@ -189,6 +189,22 @@ class TestSovereignLLMGateway(unittest.TestCase):
         self.assertIn("31275", res_65)
         self.assertIsNone(gw.verify_balthazard_in_prompt("Bugün hava güzel"))
 
+    def test_mevzuat_and_sut_rag_retrieval(self):
+        # 1. Mevzuat 31275 Ek-2 lookup
+        hits_31275 = gw.search_mevzuat_index("31275 trafik kazası 65 yaş Balthazard Ek-4")
+        self.assertTrue(len(hits_31275) >= 1)
+        self.assertTrue(any("31275" in h for h in hits_31275))
+        # 2. SUT 17229 lookup
+        hits_sut = gw.search_mevzuat_index("SUT Sağlık Uygulama Tebliği trafik kazası acil yoğun bakım ilave ücret")
+        self.assertTrue(len(hits_sut) >= 1)
+        self.assertTrue(any("17229" in h for h in hits_sut))
+        # 3. 2008 İş Kazası 12511 A-E Cetvelleri lookup
+        hits_12511 = gw.search_mevzuat_index("iş kazası 12511 D cetveli meslekte kazanma gücü kaybı")
+        self.assertTrue(len(hits_12511) >= 1)
+        self.assertTrue(any("12511" in h for h in hits_12511))
+        # 4. Non-medicolegal query returns empty
+        self.assertEqual(gw.search_mevzuat_index("Bugün İstanbul'da hava nasıl?"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

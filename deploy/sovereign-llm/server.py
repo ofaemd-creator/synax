@@ -156,6 +156,120 @@ def save_calibration_entry(topic: str, rule: str) -> Dict[str, Any]:
     return entry
 
 
+_MEVZUAT_INDEX_CACHE: List[Dict[str, Any]] | None = None
+_MEVZUAT_LOCK = threading.Lock()
+MEVZUAT_INDEX_FILE = Path(os.getenv("SYNAX_MEVZUAT_INDEX", "/opt/synax-llm/mevzuat_index.jsonl"))
+_LOCAL_MEVZUAT_FALLBACK = Path(__file__).resolve().parent.parent.parent / "data" / "mevzuat_index.jsonl"
+_TR_FOLD_MAP = str.maketrans("ÇĞİIÖŞÜçğıiöşü", "cgiiosucgiiosu")
+_TR_STOPWORDS = {
+    "bir", "ve", "ile", "icin", "bu", "su", "da", "de", "mi", "mu", "ne", "nedir",
+    "nasil", "hangi", "kac", "gore", "olarak", "olan", "veya", "ya", "en", "cok",
+    "ise", "kadar", "sonra", "once", "gibi", "uzere", "her", "tum", "hepsi",
+}
+_MEDICOLEGAL_SUT_RE = re.compile(
+    r"\b(bilirki|malul|ozurlul|engellil|balthazard|baltazar|adli\s*tip|btm|ytsd|"
+    r"is\s*kazas|trafik\s*kazas|cozger|eiedhy|calisma\s*gucu|meslekte\s*kazanma|mkgk|"
+    r"31275|31274|12511|38968|17229|cetvel|sut|saglik\s*uygulama|sgk|medula|ek-?2|ek-?3|ek-?4|"
+    r"katilim\s*pay|ilave\s*ucret|yogun\s*bakim|protez|ortez|ktk\s*98|rucu|meslek\s*hastalig|"
+    r"amputasyon|skolyoz|epilepsi|isitme\s*kayb|gorme\s*kayb|disk\s*herni|kirik|sekel)\w*",
+    re.IGNORECASE,
+)
+
+
+def _fold_tr(text: str) -> str:
+    return text.translate(_TR_FOLD_MAP).lower()
+
+
+def _load_mevzuat_index() -> List[Dict[str, Any]]:
+    global _MEVZUAT_INDEX_CACHE
+    with _MEVZUAT_LOCK:
+        if _MEVZUAT_INDEX_CACHE is not None:
+            return _MEVZUAT_INDEX_CACHE
+        src = MEVZUAT_INDEX_FILE if MEVZUAT_INDEX_FILE.exists() else _LOCAL_MEVZUAT_FALLBACK
+        rows: List[Dict[str, Any]] = []
+        if src.exists():
+            try:
+                for ln in src.read_text(encoding="utf-8", errors="replace").splitlines():
+                    ln = ln.strip()
+                    if not ln:
+                        continue
+                    obj = json.loads(ln)
+                    obj["_folded"] = _fold_tr(
+                        f"{obj.get('mevzuat_no', '')} {obj.get('title', '')} {obj.get('section', '')} {obj.get('text', '')}"
+                    )
+                    rows.append(obj)
+            except Exception:
+                rows = []
+        _MEVZUAT_INDEX_CACHE = rows
+        return rows
+
+
+def search_mevzuat_index(prompt_text: str, top_k: int = 4) -> List[str]:
+    """Deterministic, zero-dependency retrieval over official mevzuat.gov.tr 31275, 31274, 12511, 38968, and 17229 SUT."""
+    if not prompt_text:
+        return []
+    folded_q = _fold_tr(prompt_text)
+    if not _MEDICOLEGAL_SUT_RE.search(folded_q):
+        return []
+    rows = _load_mevzuat_index()
+    if not rows:
+        return []
+
+    tokens = [
+        t for t in re.findall(r"[a-z0-9/-]{3,}", folded_q)
+        if t not in _TR_STOPWORDS
+    ]
+    if not tokens:
+        return []
+    uniq_tokens = list(dict.fromkeys(tokens))[:14]
+
+    # Category boost map based on query intent
+    boosts: Dict[str, float] = {}
+    if any(k in folded_q for k in ("sut", "saglik uygulama", "ek-2/b", "ek-2/c", "ek-4/a", "medula", "katilim pay", "ilave ucret", "yogun bakim", "protez", "ortez", "fatura", "ktk 98", "17229")):
+        boosts["sut_17229"] = 4.0
+    if any(k in folded_q for k in ("trafik", "31275", "engellilik", "ozurluluk", "ek-4", "balthazard")):
+        boosts["trafik_31275"] = 3.5
+        boosts["trafik_31275_ek2"] = 3.5
+    if any(k in folded_q for k in ("cozger", "cocuk", "31274", "okgv", "ogv")):
+        boosts["cozger_31274"] = 4.0
+        boosts["cozger_31274_ek2"] = 4.0
+    if any(k in folded_q for k in ("is kazas", "mkgk", "meslek hastalig", "12511", "2008", "cetvel", "meslek grub")):
+        boosts["is_kazasi_12511"] = 4.0
+        boosts["is_kazasi_12511_ek2"] = 3.8
+        boosts["is_kazasi_12511_cetvel"] = 4.2
+    if any(k in folded_q for k in ("malulen emekli", "38968", "2021", "%60", "calisma gucu")):
+        boosts["maluliyet_38968"] = 3.5
+        boosts["maluliyet_38968_ek1"] = 3.5
+
+    scored: List[Tuple[float, Dict[str, Any]]] = []
+    for row in rows:
+        hay = row["_folded"]
+        score = 0.0
+        matched = 0
+        for tok in uniq_tokens:
+            if tok in hay:
+                matched += 1
+                score += 2.2 if len(tok) >= 6 else 1.4
+        if matched == 0:
+            continue
+        score += boosts.get(row.get("cat", ""), 0.0)
+        if matched >= 2:
+            score += matched * 0.6
+        scored.append((score, row))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    out: List[str] = []
+    seen_ids = set()
+    for _, row in scored[:top_k]:
+        cid = row.get("id", "")
+        if cid in seen_ids:
+            continue
+        seen_ids.add(cid)
+        excerpt = row.get("text", "")[:720].replace("\n", " ")
+        out.append(f"[Mevzuat {row.get('mevzuat_no')} | {row.get('section')}]: {excerpt}")
+    return out
+
+
 def generate_sovereign_svg(title: str, subtitle: str = "", style: str = "card") -> str:
     """Zero-API, <15ms sovereign SVG visual generator in SYNAX brand palette."""
     t_esc = (title or "SYNAX AI").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")[:80]
@@ -294,6 +408,12 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
     cal_hints = load_calibrated_hints(last_user_text)
     if cal_hints:
         aug_notes.append("[CALIBRATED_KNOWLEDGE: " + " | ".join(cal_hints) + "]")
+    mevzuat_hits = search_mevzuat_index(last_user_text, top_k=4)
+    if mevzuat_hits:
+        aug_notes.append(
+            "[RESMİ MEVZUAT.GOV.TR KAYITLARI — DOĞRUDAN ALINTI (bu resmi maddeleri ve cetvelleri esas al, asla uydurma)]:\n"
+            + "\n".join(mevzuat_hits)
+        )
     if aug_notes:
         clean_msgs.insert(0, {"role": "system", "content": "\n".join(aug_notes)})
 

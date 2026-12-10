@@ -20,3 +20,4 @@ releases/DASHBOARD_AND_BEACON_UPDATE.zip
 .build/
 *.build
 
+data/mevzuat_raw/

@@ -2876,7 +2876,7 @@ if ($is_self_evolve_intent) {
 $is_academic_publishing_intent = in_array($cmd_name, ['q1', 'trdizin', 'hakem', 'prisma', 'meta'], true)
     || (bool)preg_match('/\b(elsevier|tr\s*dizin|scopus|pubmed|medline|doaj|web\s+of\s+science|scie|ssci|esci|icmje|cope|equator|consort|strobe|prisma|stard|tripod|hakem|editör|dergipark|q1\s*makale|bilimsel\s*makale|tıbbi\s*makale|etik\s*kurul)\b/iu', $prompt);
 $is_medicolegal_intent = in_array($cmd_name, ['bilirkisi', 'maluliyet'], true)
-    || (bool)preg_match('/\b(bilirkişi\w*|maluliyet\w*|özürlülük|engellilik|balthazard|baltazar|adli\s*tıp|btm\b|basit\s*tıbbi\s*müdahale|ytsd|yaşamı\s*tehlike|kemik\s*kırığı\s*derece|iş\s*kazası|trafik\s*kazası|çözger|eiedhy|çalışma\s*gücü\s*kaybı|meslekte\s*kazanma|illiyet\s*bağı|geçici\s*iş\s*göremezlik|sürekli\s*maluliyet|bakıcı\s*ihtiyacı|tck\s*86|tck\s*87|tck\s*89|6754)\b/iu', $prompt);
+    || (bool)preg_match('/\b(bilirkişi\w*|maluliyet\w*|özürlülük|engellilik|balthazard|baltazar|adli\s*tıp|btm\b|basit\s*tıbbi\s*müdahale|ytsd|yaşamı\s*tehlike|kemik\s*kırığı\s*derece|iş\s*kazası|trafik\s*kazası|çözger|eiedhy|çalışma\s*gücü\s*kaybı|meslekte\s*kazanma|mkgk|illiyet\s*bağı|geçici\s*iş\s*göremezlik|sürekli\s*maluliyet|bakıcı\s*ihtiyacı|tck\s*86|tck\s*87|tck\s*89|6754|31275|31274|12511|38968|17229|sut\b|sağlık\s*uygulama\s*tebliği|medula|katılım\s*payı|ilave\s*ücret|ek-?2\/?[bcg]?|ek-?3|ek-?4\/?a?|ktk\s*98|cetvel\w*|meslek\s*hastalığ\w*|protez|ortez|yoğun\s*bakım\s*fatura|rücu)\b/iu', $prompt);
 
 if ($is_academic_publishing_intent) {
     $system_prompt .= "\n\nSYNAX 2.0 DÜNYA STANDARTLARINDA AKADEMİK YAYINCILIK, DİZİN & EDİTÖRYAL UZMANLIK PROTOKOLÜ:\n"
@@ -2913,7 +2913,77 @@ if ($is_medicolegal_intent) {
             }
         }
     }
-    $system_prompt .= "\n\nSYNAX 2.0 TÜRKİYE MEVZUATINA (mevzuat.gov.tr) UYGUN TIBBİ BİLİRKİŞİLİK, ENGELLİLİK (TRAFİK) & MALULİYET (İŞ KAZASI/SGK) UZMANLIK PROTOKOLÜ:\n"
+    // Official mevzuat.gov.tr RAG Lookup (31275 Ek-2/3/4, 31274 ÇÖZGER, 12511 2008 A-E Cetvelleri, 38968 Ek-1, 17229 SUT)
+    $mevzuat_rag_note = '';
+    $mevzuat_idx_path = __DIR__ . '/mevzuat_index.jsonl';
+    if (is_file($mevzuat_idx_path)) {
+        $tr_from = ['Ç','Ğ','İ','I','Ö','Ş','Ü','ç','ğ','ı','i','ö','ş','ü'];
+        $tr_to   = ['c','g','i','i','o','s','u','c','g','i','i','o','s','u'];
+        $q_fold = strtolower(str_replace($tr_from, $tr_to, $prompt));
+        preg_match_all('/[a-z0-9\/-]{3,}/', $q_fold, $qm);
+        $stop = ['bir'=>1,'ve'=>1,'ile'=>1,'icin'=>1,'bu'=>1,'su'=>1,'da'=>1,'de'=>1,'mi'=>1,'mu'=>1,'nedir'=>1,'nasil'=>1,'hangi'=>1,'kac'=>1,'gore'=>1,'olarak'=>1,'olan'=>1,'veya'=>1,'cok'=>1,'ise'=>1,'kadar'=>1,'sonra'=>1,'once'=>1,'gibi'=>1,'tum'=>1];
+        $tokens = [];
+        foreach ($qm[0] as $t) {
+            if (!isset($stop[$t])) $tokens[$t] = true;
+        }
+        $tokens = array_slice(array_keys($tokens), 0, 14);
+        if (!empty($tokens)) {
+            $boosts = [];
+            if (preg_match('/(sut|saglik uygulama|ek-2\/b|ek-2\/c|ek-4\/a|medula|katilim pay|ilave ucret|yogun bakim|protez|ortez|fatura|ktk 98|17229)/', $q_fold)) {
+                $boosts['sut_17229'] = 4.0;
+            }
+            if (preg_match('/(trafik|31275|engellilik|ozurluluk|ek-4|balthazard)/', $q_fold)) {
+                $boosts['trafik_31275'] = 3.5;
+                $boosts['trafik_31275_ek2'] = 3.5;
+            }
+            if (preg_match('/(cozger|cocuk|31274|okgv|ogv)/', $q_fold)) {
+                $boosts['cozger_31274'] = 4.0;
+                $boosts['cozger_31274_ek2'] = 4.0;
+            }
+            if (preg_match('/(is kazas|mkgk|meslek hastalig|12511|2008|cetvel|meslek grub)/', $q_fold)) {
+                $boosts['is_kazasi_12511'] = 4.0;
+                $boosts['is_kazasi_12511_ek2'] = 3.8;
+                $boosts['is_kazasi_12511_cetvel'] = 4.2;
+            }
+            if (preg_match('/(malulen emekli|38968|2021|%60|calisma gucu)/', $q_fold)) {
+                $boosts['maluliyet_38968'] = 3.5;
+                $boosts['maluliyet_38968_ek1'] = 3.5;
+            }
+            $scored = [];
+            $fh = @fopen($mevzuat_idx_path, 'r');
+            if ($fh) {
+                while (($line = fgets($fh)) !== false) {
+                    $obj = json_decode($line, true);
+                    if (!is_array($obj)) continue;
+                    $hay = strtolower(str_replace($tr_from, $tr_to, ($obj['mevzuat_no'] ?? '') . ' ' . ($obj['section'] ?? '') . ' ' . ($obj['text'] ?? '')));
+                    $sc = 0.0;
+                    $hit = 0;
+                    foreach ($tokens as $tok) {
+                        if (strpos($hay, $tok) !== false) {
+                            $hit++;
+                            $sc += (strlen($tok) >= 6) ? 2.2 : 1.4;
+                        }
+                    }
+                    if ($hit === 0) continue;
+                    $sc += $boosts[$obj['cat'] ?? ''] ?? 0.0;
+                    if ($hit >= 2) $sc += $hit * 0.6;
+                    $scored[] = [$sc, $obj];
+                }
+                fclose($fh);
+            }
+            usort($scored, function($a, $b) { return $b[0] <=> $a[0]; });
+            $top_hits = [];
+            foreach (array_slice($scored, 0, 4) as $pair) {
+                $o = $pair[1];
+                $ex = preg_replace('/\s+/', ' ', mb_substr($o['text'] ?? '', 0, 700, 'UTF-8'));
+                $top_hits[] = "[Mevzuat " . ($o['mevzuat_no'] ?? '') . " | " . ($o['section'] ?? '') . "]: " . $ex;
+            }
+            if (!empty($top_hits)) {
+                $mevzuat_rag_note = "\n\n[RESMİ MEVZUAT.GOV.TR KAYITLARI — DOĞRUDAN ALINTI (bu resmi maddeleri, cetvelleri ve SUT hükümlerini esas al, asla uydurma)]:\n" . implode("\n", $top_hits);
+            }
+        }
+    }
+    $system_prompt .= "\n\nSYNAX 2.0 TÜRKİYE MEVZUATINA (mevzuat.gov.tr) UYGUN TIBBİ BİLİRKİŞİLİK, ENGELLİLİK (TRAFİK), MALULİYET (İŞ KAZASI/SGK) & SUT UZMANLIK PROTOKOLÜ:\n"
         . "- KRİTİK AYRIM (ASLA KARIŞTIRMA):\n"
         . "  1) TRAFİK KAZASI (TBK m. 49-55, KTK m. 90 & AYM iptalleri, Yargıtay 4. HD & HGK Kaza Tarihi İlkesi): Kaza tarihinde yürürlükteki ENGELLİLİK/ÖZÜRLÜLÜK yönetmeliği uygulanır:\n"
         . "     • 20.02.2019 sonrası (18+ yaş): Erişkinler İçin Engellilik Değerlendirmesi Hakkında Yönetmelik (Mevzuat No: 31275, RG: 20.02.2019/30692 — Ek-2 Engel Alanları Kılavuzu, Ek-3 Balthazard; 65 yaş ve üzeri için m.10/4 gereği Balthazard ile ek %10 ilavesi).\n"
@@ -2923,7 +2993,8 @@ if ($is_medicolegal_intent) {
         . "  3) GENEL MALULİYET / MALULEN EMEKLİLİK (%60 Çalışma Gücü Kaybı — 5510 SK m. 25, SGK): 28.09.2021 tarihli 31612 sayılı RG Maluliyet ve Çalışma Gücü Kaybı Tespiti İşlemleri Yönetmeliği (Ek-1 Hastalık Listesi) uygulanır.\n"
         . "  4) TRAFİK İŞ KAZASI (Kesişim): Hem SGK iş kazası (2008 A-E Cetvelleri MKGK) hem trafik/haksız fiil (Mevzuat 31275 Engellilik) rejimleri ayrı ayrı değerlendirilir; SGK Peşin Sermaye Değeri (PSD) tazminattan mahsup edilir.\n"
         . "- ADLİ TIP KURUMU İHTİSAS KURULLARI (Adalet Bakanlığı — 4 sayılı CBK m. 17): 3. İhtisas Kurulu (TÜM maluliyet, trafik kazası engellilik/sürekli iş göremezlik, iş kazası MKGK, meslek hastalığı ve sürekli hastalık/infaz erteleme değerlendirmeleri — hem trafik hem iş kazası maluliyet/engellilik oranı için 3. İhtisas Kurulu yetkilidir!), 2. İhtisas Kurulu (yalnızca ceza davalarındaki vücut dokunulmazlığına karşı suçlar: TCK m. 86-89 & 2019 Adli Tıp Yaralama Rehberi — BTM, YTSD, kemik kırığı 1-6 & çoklu kırık formülü, yüzde sabit iz), 7. İhtisas Kurulu (ölümle sonuçlanmayan tıbbi uygulama hatası / malpraktis), 8. İhtisas Kurulu (ölümle sonuçlanan tıbbi uygulama hatası / ölümlü malpraktis).\n"
-        . "- BİLİRKİŞİLİK ETİĞİ (6754 SK, HMK m. 266-287, CMK m. 62-70): Tarafsız, bilimsel gerekçeli tıbbi tespit yap; illiyet bağı, geçici iş göremezlik, kronik hastalık ayrımı ve bakıcı ihtiyacını incele; hukuki hüküm kurma ve kesin resmi oranın bizzat fiziki muayene ile yetkili Sağlık Kurulu / SGK / ATK raporuyla belirleneceğini vurgula." . $balth_note;
+        . "- SGK SAĞLIK UYGULAMA TEBLİĞİ (SUT — Mevzuat No: 17229, RG: 24.03.2013/28597, tüm güncel değişiklikler işlenmiş): Trafik kazası sağlık giderleri (2918 sayılı KTK m. 98 — SGK sorumluluğu ve SUT kapsamı), iş kazası/meslek hastalığı tedavi giderleri, acil hal, yoğun bakım basamakları, katılım payı muafiyetleri, ilave ücret sınırları, EK-2/B hizmet başı işlem puanları, EK-2/C tanıya dayalı işlemler, EK-4/A ilaç listeleri ve protez/ortez/tıbbi malzeme ödeme kurallarında yalnızca resmi SUT hükümlerini esas al.\n"
+        . "- BİLİRKİŞİLİK ETİĞİ (6754 SK, HMK m. 266-287, CMK m. 62-70): Tarafsız, bilimsel gerekçeli tıbbi tespit yap; illiyet bağı, geçici iş göremezlik, kronik hastalık ayrımı (Mevzuat 31275 m.9/3) ve bakıcı ihtiyacını incele; hukuki hüküm kurma ve kesin resmi oranın bizzat fiziki muayene ile yetkili Sağlık Kurulu / SGK / ATK raporuyla belirleneceğini vurgula." . $balth_note . $mevzuat_rag_note;
 }
 
 // SYNAX 2.0 SHARP HUMOR & WIT ENGINE (Zero Cringe Dad-Jokes, Observational Timing, High-Creativity Temp)
