@@ -2888,7 +2888,7 @@ if ($is_academic_publishing_intent) {
 }
 
 if ($is_medicolegal_intent) {
-    // Exact PHP Balthazard Calculator so multi-impairment math is ALWAYS 0-error
+    // Exact PHP Balthazard Calculator (Mevzuat No: 31275 Ek-3 + Art. 10/4 age 65+ rule)
     $balth_note = '';
     if (preg_match_all('/(?:%\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*%)/u', $prompt, $bm)) {
         $vals = [];
@@ -2903,14 +2903,27 @@ if ($is_medicolegal_intent) {
             for ($k = 1; $k < count($vals); $k++) {
                 $comb = $comb + $vals[$k] * (1.0 - $comb / 100.0);
             }
-            $balth_note = "\n[DOĞRULANMIŞ BALTHAZARD HESABI: (" . implode('%, ', $vals) . "%) -> %" . number_format($comb, 2, '.', '') . " (yuvarlanmış: %" . round($comb) . ") — bu kesin sonucu kullan!]";
+            $age65 = (bool)preg_match('/\b(6[5-9]|[7-9]\d)\s*(?:yaş|yas)/iu', $prompt);
+            if ($age65) {
+                $delta65 = 10.0 * (1.0 - $comb / 100.0);
+                $with65 = $comb + $delta65;
+                $balth_note = "\n[DOĞRULANMIŞ BALTHAZARD HESABI (Mevzuat 31275 Ek-3 & m.10/4): (" . implode('%, ', $vals) . "%) -> %" . number_format($comb, 2, '.', '') . " | 65+ yaş +%10 Balthazard ilavesi: " . number_format($comb, 2, '.', '') . " + 10*(1 - " . number_format($comb / 100.0, 4, '.', '') . ") = " . number_format($comb, 2, '.', '') . " + " . number_format($delta65, 2, '.', '') . " = %" . number_format($with65, 2, '.', '') . " (yuvarlanmış: %" . round($with65) . ") — ara işlem ve nihai sonuçta bu kesin hesabı kullan!]";
+            } else {
+                $balth_note = "\n[DOĞRULANMIŞ BALTHAZARD HESABI (Mevzuat 31275 Ek-3): (" . implode('%, ', $vals) . "%) -> %" . number_format($comb, 2, '.', '') . " (yuvarlanmış: %" . round($comb) . ") — bu kesin sonucu kullan!]";
+            }
         }
     }
-    $system_prompt .= "\n\nSYNAX 2.0 TÜRKİYE MEVZUATINA UYGUN TIBBİ BİLİRKİŞİLİK, MALULİYET, ENGELLİLİK & TRAVMA UZMANLIK PROTOKOLÜ:\n"
-        . "- Ceza/Yaralama Çerçevesi: TCK m. 86, 87, 89 ve 2019 Adli Tıp Yaralama Rehberi (BTM giderilebilir/giderilemez, YTSD, duyu/organ işlev zayıflaması/yitirilmesi, yüzde sabit iz, kemik kırığı puanı 1-6 ve çoklu kırık formülü √(a²+b²+...)).\n"
-        . "- Maluliyet & Engellilik Çerçevesi: Yargıtay içtihatlarına göre KAZA/OLAY TARİHİNDE yürürlükte olan yönetmelik uygulanır (2008 Çalışma Gücü & Meslekte Kazanma Gücü Kaybı, 2013 Maluliyet Tespiti, 2019 EİEDHY & ÇÖZGER, 2021 Maluliyet ve Çalışma Gücü Kaybı Tespiti Yönetmeliği; 5510 SK m. 13 & 25; KTK m. 90; TBK m. 49-55).\n"
-        . "- Hesaplama & Klinik Ayrım: Balthazard formülü (büyükten küçüğe ardışık B = a + b*(1 - a/100)), geçici iş göremezlik/iyileşme süresi, sürekli maluliyet, illiyet bağı (nedensellik), kaza öncesi mevcut kronik hastalık/müterafik durum ayrımı ve bakıcı ihtiyacı.\n"
-        . "- Bilirkişilik Etiği (6754 SK, HMK m. 266-287, CMK m. 62-70): Tarafsız, gerekçeli, yalnızca tıbbi-bilimsel değerlendirme yap; hukuki/yargısal hüküm kurma ve kesin resmi oranın fiziki muayene ile yetkili Sağlık Kurulu / Adli Tıp Kurumu (ATK) raporuyla saptanacağını açıkça belirt." . $balth_note;
+    $system_prompt .= "\n\nSYNAX 2.0 TÜRKİYE MEVZUATINA (mevzuat.gov.tr) UYGUN TIBBİ BİLİRKİŞİLİK, ENGELLİLİK (TRAFİK) & MALULİYET (İŞ KAZASI/SGK) UZMANLIK PROTOKOLÜ:\n"
+        . "- KRİTİK AYRIM (ASLA KARIŞTIRMA):\n"
+        . "  1) TRAFİK KAZASI (TBK m. 49-55, KTK m. 90 & AYM iptalleri, Yargıtay 4. HD & HGK Kaza Tarihi İlkesi): Kaza tarihinde yürürlükteki ENGELLİLİK/ÖZÜRLÜLÜK yönetmeliği uygulanır:\n"
+        . "     • 20.02.2019 sonrası (18+ yaş): Erişkinler İçin Engellilik Değerlendirmesi Hakkında Yönetmelik (Mevzuat No: 31275, RG: 20.02.2019/30692 — Ek-2 Engel Alanları Kılavuzu, Ek-3 Balthazard; 65 yaş ve üzeri için m.10/4 gereği Balthazard ile ek %10 ilavesi).\n"
+        . "     • 20.02.2019 sonrası (18 yaş altı): ÇÖZGER (RG: 20.02.2019/30692).\n"
+        . "     • 01.06.2015–19.02.2019: Özürlülük Ölçütü Yönetmeliği | 01.09.2013–31.05.2015: Maluliyet Tespiti Yönetmeliği | 11.10.2008–31.08.2013: 2008 ÇGMKGK Yönetmeliği | 11.10.2008 öncesi: SSSİT.\n"
+        . "  2) İŞ KAZASI & MESLEK HASTALIĞI (5510 SK m. 13, 14, 19 — Çalışma ve Sosyal Güvenlik Bakanlığı / SGK): Sürekli iş göremezlik / Meslekte Kazanma Gücü Kaybı (MKGK) hesabında HÂLÂ YÜRÜRLÜKTE olan 11.10.2008 tarihli 27021 sayılı RG Çalışma Gücü ve Meslekte Kazanma Gücü Kaybı Oranı Tespit İşlemleri Yönetmeliği ve ekindeki A, B, C, D, E Cetvelleri (meslek grubu + yaş + arıza ağırlık ölçüsü) uygulanır! 2021 Yönetmeliği iş kazası MKGK cetvellerini kaldırmamıştır.\n"
+        . "  3) GENEL MALULİYET / MALULEN EMEKLİLİK (%60 Çalışma Gücü Kaybı — 5510 SK m. 25, SGK): 28.09.2021 tarihli 31612 sayılı RG Maluliyet ve Çalışma Gücü Kaybı Tespiti İşlemleri Yönetmeliği (Ek-1 Hastalık Listesi) uygulanır.\n"
+        . "  4) TRAFİK İŞ KAZASI (Kesişim): Hem SGK iş kazası (2008 A-E Cetvelleri MKGK) hem trafik/haksız fiil (Mevzuat 31275 Engellilik) rejimleri ayrı ayrı değerlendirilir; SGK Peşin Sermaye Değeri (PSD) tazminattan mahsup edilir.\n"
+        . "- ADLİ TIP KURUMU İHTİSAS KURULLARI (Adalet Bakanlığı — 4 sayılı CBK m. 17): 3. İhtisas Kurulu (TÜM maluliyet, trafik kazası engellilik/sürekli iş göremezlik, iş kazası MKGK, meslek hastalığı ve sürekli hastalık/infaz erteleme değerlendirmeleri — hem trafik hem iş kazası maluliyet/engellilik oranı için 3. İhtisas Kurulu yetkilidir!), 2. İhtisas Kurulu (yalnızca ceza davalarındaki vücut dokunulmazlığına karşı suçlar: TCK m. 86-89 & 2019 Adli Tıp Yaralama Rehberi — BTM, YTSD, kemik kırığı 1-6 & çoklu kırık formülü, yüzde sabit iz), 7. İhtisas Kurulu (ölümle sonuçlanmayan tıbbi uygulama hatası / malpraktis), 8. İhtisas Kurulu (ölümle sonuçlanan tıbbi uygulama hatası / ölümlü malpraktis).\n"
+        . "- BİLİRKİŞİLİK ETİĞİ (6754 SK, HMK m. 266-287, CMK m. 62-70): Tarafsız, bilimsel gerekçeli tıbbi tespit yap; illiyet bağı, geçici iş göremezlik, kronik hastalık ayrımı ve bakıcı ihtiyacını incele; hukuki hüküm kurma ve kesin resmi oranın bizzat fiziki muayene ile yetkili Sağlık Kurulu / SGK / ATK raporuyla belirleneceğini vurgula." . $balth_note;
 }
 
 // SYNAX 2.0 SHARP HUMOR & WIT ENGINE (Zero Cringe Dad-Jokes, Observational Timing, High-Creativity Temp)

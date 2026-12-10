@@ -181,6 +181,12 @@ class TestSovereignLLMGateway(unittest.TestCase):
         res = gw.verify_balthazard_in_prompt("Balthazard formülü ile %40 ve %20 engellilik oranını birleştir")
         self.assertIsNotNone(res)
         self.assertIn("%52.00", res)
+        # Mevzuat No: 31275 Madde 10/4: age 65+ adds 10% via Balthazard -> 52 + 10*(1 - 0.52) = 56.80% (~%57)
+        res_65 = gw.verify_balthazard_in_prompt("68 yaşında trafik kazası geçiren hastada %40 ve %20 engellilik oranı Balthazard hesabı")
+        self.assertIsNotNone(res_65)
+        self.assertIn("%52.00", res_65)
+        self.assertIn("%56.80", res_65)
+        self.assertIn("31275", res_65)
         self.assertIsNone(gw.verify_balthazard_in_prompt("Bugün hava güzel"))
 
 

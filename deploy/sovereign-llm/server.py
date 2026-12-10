@@ -119,7 +119,7 @@ def load_calibrated_hints(query: str, max_items: int = 3) -> List[str]:
 
 
 def verify_balthazard_in_prompt(text: str) -> Optional[str]:
-    """Exact zero-error Balthazard formula calculator for Turkish disability/maluliyet prompts."""
+    """Exact zero-error Balthazard formula calculator (Mevzuat No: 31275 Ek-3 + Art. 10/4 age 65+ rule)."""
     low = (text or "").lower()
     if not any(k in low for k in ("balthazard", "baltazar", "maluliyet", "engellilik", "özürlülük", "engel oran")):
         return None
@@ -131,6 +131,13 @@ def verify_balthazard_in_prompt(text: str) -> Optional[str]:
     for r in valid[1:]:
         combined = combined + r * (1.0 - combined / 100.0)
     rates_str = ", ".join(f"%{v:g}" for v in valid)
+    age_match = re.search(r"\b(6[5-9]|[7-9]\d)\s*(?:yaş|yas)", low)
+    if age_match:
+        with_age = combined + 10.0 * (1.0 - combined / 100.0)
+        return (
+            f"Balthazard({rates_str}) = %{combined:.2f}; "
+            f"65+ yaş ilavesi (Mevzuat 31275 m.10/4, +%10 Balthazard) = %{with_age:.2f} (yuvarlanmış: %{round(with_age)})"
+        )
     return f"Balthazard({rates_str}) = %{combined:.2f} (yuvarlanmış: %{round(combined)})"
 
 

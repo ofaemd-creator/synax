@@ -97,15 +97,15 @@ function synax_skill_catalog(): array {
             'akademik'
         ],
         'bilirkisi' => [
-            'Tıbbi Bilirkişilik & Adli Tıp Değerlendirmesi (TCK 86-89, 2019 Yaralama Rehberi, 6754 SK)',
+            'Tıbbi Bilirkişilik & Adli Tıp (ATK 2/3/7/8. Kurullar, TCK 86-89, 2019 Yaralama Rehberi, 6754 SK)',
             'synax-med-scholar', true, 'academic',
-            'Türkiye mevzuatı (TCK m. 86, 87, 89; 2019 Adli Tıp Yaralama Rehberi; 6754 sayılı Bilirkişilik Kanunu; HMK m. 266-287; CMK m. 62-70; TBK m. 49-55) çerçevesinde tıbbi bilirkişilik ön değerlendirmesi yap: BTM (Basit Tıbbi Müdahale) ayrımı, yaşamı tehlikeye sokan durum (YTSD), duyular/organlar işlev zayıflaması veya yitirilmesi, yüzde sabit iz, kemik kırığı derecelendirmesi (1-6 ve çoklu kırık formülü), illiyet bağı ve iyileşme süresi. Hukuki niteleme yapmadan yalnızca nesnel tıbbi-bilimsel tespit sun ve kesin resmi raporun fiziki muayene ile yetkili sağlık kurulu/ATK tarafından düzenleneceğini belirt.',
+            'Türkiye mevzuatı ve Adli Tıp Kurumu (4 sayılı CBK m. 17: 2. İhtisas Kurulu yaralama/TCK 86-89, 3. İhtisas Kurulu maluliyet/MKGK/infaz erteleme, 7. İhtisas Kurulu ölümsüz malpraktis, 8. İhtisas Kurulu ölümlü malpraktis), 2019 Adli Tıp Yaralama Rehberi (BTM, YTSD, duyu/organ işlev zayıflaması/yitirilmesi, yüzde sabit iz, kemik kırığı 1-6 ve çoklu kırık formülü), 6754 SK, HMK m. 266-287, CMK m. 62-70 çerçevesinde nesnel tıbbi bilirkişilik ön değerlendirmesi yap. Hukuki hüküm kurma; kesin raporun fiziki muayene ve yetkili kurul/ATK tarafından düzenleneceğini belirt.',
             'akademik'
         ],
         'maluliyet' => [
-            'Maluliyet, Engellilik & Özürlülük Değerlendirmesi (Balthazard, EİEDHY, ÇÖZGER, SGK, Trafik/İş Kazası)',
+            'Trafik Kazası (Mevzuat 31275 Engellilik/ÇÖZGER) vs İş Kazası (2008 A-E MKGK) & Genel Maluliyet (2021)',
             'synax-med-scholar', true, 'academic',
-            'Türkiye maluliyet ve engellilik mevzuatı (kaza/olay tarihindeki yürürlükteki yönetmelik ilkesi: 2008 Çalışma Gücü & Meslekte Kazanma Gücü Kaybı, 2013 Maluliyet Tespiti, 2019 EİEDHY & ÇÖZGER, 2021 Maluliyet ve Çalışma Gücü Kaybı Tespiti Yönetmeliği; 5510 sayılı SSGSSK m. 13 & 25; KTK m. 90) çerçevesinde değerlendirme yap: kaza/olay tarihine göre doğru yönetmelik seçimi, Balthazard formülü ile birleştirme, geçici/sürekli iş göremezlik, kaza öncesi mevcut kronik hastalık ayrımı (illiyet bağı), bakıcı ihtiyacı ve gerekli tıbbi belgeler. Resmi kesin oranın yetkili sağlık kurulu/ATK muayenesi ile belirleneceğini belirt.',
+            'ÖNCE OLAY TÜRÜNÜ VE KAZA TARİHİNİ KESİN AYIR: (1) TRAFİK KAZASI (TBK m.49-55, KTK m.90, Yargıtay 4.HD/HGK): 20.02.2019 sonrası 18+ yaş için Erişkinler İçin Engellilik Değerlendirmesi Hakkında Yönetmelik (Mevzuat No: 31275, RG: 20.02.2019/30692, Ek-2 Kılavuz, Ek-3 Balthazard, 65+ yaş için m.10/4 +%10 Balthazard), 18 yaş altı ÇÖZGER; 01.06.2015-19.02.2019 Özürlülük Ölçütü Yönetmeliği; 01.09.2013-31.05.2015 Maluliyet Tespiti; 11.10.2008-31.08.2013 2008 ÇGMKGK; 11.10.2008 öncesi SSSİT. (2) İŞ KAZASI & MESLEK HASTALIĞI (5510 SK m.13-14-19, SGK): Hâlâ yürürlükteki 11.10.2008/27021 Çalışma Gücü ve Meslekte Kazanma Gücü Kaybı Oranı Tespit İşlemleri Yönetmeliği A, B, C, D, E Cetvelleri (MKGK). (3) GENEL MALULİYET / MALULEN EMEKLİLİK (%60, 5510 SK m.25): 28.09.2021/31612 Maluliyet ve Çalışma Gücü Kaybı Tespiti İşlemleri Yönetmeliği (Ek-1). (4) TRAFİK İŞ KAZASI: İki rejim ayrı değerlendirilir (SGK PSD mahsubu). Balthazard, illiyet bağı, geçici iş göremezlik, kronik hastalık ayrımı ve ATK 3. İhtisas Kurulu yetkisini belirt.',
             'akademik'
         ],
         'meta' => [
