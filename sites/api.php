@@ -3111,9 +3111,9 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     // 0. 100% FREE Zero-Key Photorealistic FLUX Engine (Primary for photos, scenes, art, /resim)
     if (!$is_diagram_req) {
         $flux_seed = random_int(1000, 999999);
-        $flux_prompt = $img_topic . ', high detail, cinematic lighting, 8k';
+        $flux_prompt = $img_topic . ', ultra detailed, cinematic lighting, 8k, clean frame, no watermark, no logo, no text, no signature';
         $flux_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
-            . '?width=1024&height=1024&model=flux&nologo=true&seed=' . $flux_seed;
+            . '?width=1024&height=1024&model=flux&nologo=true&enhance=false&seed=' . $flux_seed;
         $ch_fl = curl_init($flux_url);
         curl_setopt_array($ch_fl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -3129,11 +3129,11 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         if ($fl_code === 200 && is_string($fl_raw) && strlen($fl_raw) > 5000 && strpos($fl_ct, 'image/') !== false) {
             $png_b64_out = base64_encode($fl_raw);
             $img_mime_out = (strpos($fl_ct, 'png') !== false) ? 'image/png' : 'image/jpeg';
-            $visual_engine_label = 'SYNAX 2.0 Free Flux Photorealistic';
+            $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
         } else {
-            // Direct client-side Free Flux URL (bypasses shared hosting IP throttling; browser loads directly)
+            // Direct client-side image URL (cropped & branded exclusively with SYNAX 2.0 on canvas)
             $direct_flux_url = $flux_url;
-            $visual_engine_label = 'SYNAX 2.0 Free Flux Photorealistic';
+            $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
         }
     }
 
@@ -3227,9 +3227,9 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
     if ($png_b64_out !== '') {
-        $vis_reply = "### SYNAX 2.0 Fotogerçekçi Görsel Üretildi\n\n![{$img_topic}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 ücretsiz fotogerçekçi görsel hazır. Sağ üstteki indirme düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
+        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
     } elseif (!empty($direct_flux_url)) {
-        $vis_reply = "### SYNAX 2.0 Fotogerçekçi Görsel Üretildi\n\n![{$img_topic}]({$direct_flux_url})\n\n*1024×1024 ücretsiz FLUX fotogerçekçi görsel hazır. Sağ tıklayarak veya indirme düğmesiyle kaydedebilir, farklı stil/sahne isteyebilirsin.*";
+        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}]({$direct_flux_url})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
     } else {
         if ($svg_out === '') {
             $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');

@@ -3682,7 +3682,10 @@
                 </div>
                 <div class="p-3 bg-[#07131C] flex flex-col items-center gap-2">
                   <canvas id="${vidId}_canvas" width="960" height="540" class="w-full max-w-[680px] rounded-xl border border-white/10 bg-[#071921]"></canvas>
-                  <div id="${vidId}_status" class="text-[11px] font-mono text-cyan-200/80">Oynat veya .WebM İndir butonuna tıklayın (5 sahne · 30 FPS · Türkçe seslendirme).</div>
+                  <div class="w-full max-w-[680px] h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div id="${vidId}_progbar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-150" style="width:0%"></div>
+                  </div>
+                  <div id="${vidId}_status" class="text-[11px] font-mono text-cyan-200/90">Oynat veya .WebM İndir butonuna tıklayın (5 sahne · 30 FPS · SYNAX 2.0 · %0 / Kalan %100).</div>
                 </div>
               </div>
             `;
@@ -3781,15 +3784,24 @@
           const href = typeof hrefObj === 'object' ? (hrefObj.href || '') : String(hrefObj || '');
           const alt = typeof hrefObj === 'object' ? (hrefObj.text || '') : String(textArg || '');
           const isDataImg = href.startsWith('data:image/');
-          const dlBar = isDataImg ? `
+          const isGenImg = isDataImg || href.includes('pollinations.ai/prompt/');
+          const isSvg = href.includes('svg');
+          const imgId = 'sximg_' + Math.random().toString(36).slice(2, 9);
+          const safeBase = escapeHtml((alt || 'synax_20_gorsel').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+          const dlBar = isGenImg ? `
             <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
-              <span class="truncate sx-muted">${escapeHtml(alt || 'SYNAX 2.0 Görsel')}</span>
+              <span class="truncate sx-muted">✦ SYNAX 2.0 · ${escapeHtml(alt || 'Görsel')}</span>
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${escapeHtml((alt || 'synax_gorsel').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32))}')" class="px-2 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
-                <a href="${href}" download="synax_gorsel.${href.includes('svg') ? 'svg' : 'png'}" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)]">⬇ Orijinal</a>
+                <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
               </div>
             </div>` : '';
-          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm"><img src="${href}" alt="${escapeHtml(alt)}" class="w-full h-auto block" />${dlBar}</div>`;
+          const loadOverlay = (isGenImg && !isDataImg) ? `
+            <div id="${imgId}_loader" class="px-3.5 py-3 bg-[#07131C] text-[11px] font-mono text-cyan-200 space-y-1.5">
+              <div class="flex justify-between"><span>🎨 SYNAX 2.0 görsel işleniyor &amp; markalanıyor…</span><span id="${imgId}_pct">%18 · Kalan %82</span></div>
+              <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="${imgId}_bar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-300" style="width:18%"></div></div>
+            </div>` : '';
+          const onloadAttr = (isGenImg && !isSvg) ? ` crossorigin="anonymous" onload="sxApplySynaxWatermark(this, '${imgId}')"` : '';
+          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">${loadOverlay}<img id="${imgId}" src="${href}" alt="${escapeHtml(alt)}" class="w-full h-auto block"${onloadAttr} />${dlBar}</div>`;
         };
         marked.setOptions({ gfm: true, breaks: true, renderer });
         let html = marked.parse(raw);
@@ -4178,21 +4190,35 @@
       const selectedModelKey = selEl.value;
       const selectedModelName = selEl.options[selEl.selectedIndex].text.split('(')[0].trim();
 
+      const isMediaGenReq = /^\/(resim|gorsel|görsel|video)\b/i.test(text)
+        || /(görsel\w*\s*(üret|oluştur|çiz|tasarla|yap)|resim\w*\s*(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s*(üret|oluştur|yap)|video\s*(üret|oluştur|hazırla|yap)|reels\s*(üret|oluştur|hazırla))/i.test(text);
+      const isVidReq = /^\/video\b/i.test(text) || /(video|reels)\s*(üret|oluştur|hazırla|yap)/i.test(text);
+
       loadingDiv.innerHTML = `
         <div class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] flex items-center justify-center font-display font-extrabold text-[12px] shrink-0">SX</div>
         <div id="liveStreamCard" class="sx-paper rounded-2xl px-4 py-3 space-y-2 text-xs shadow-sm w-full max-w-2xl">
           <div id="liveStreamHeader" class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
-              <span class="font-semibold sx-ink">${deepThinkEnabled ? 'Derin muhakeme sürüyor…' : 'SYNAX yanıt hazırlıyor…'}</span>
+              <span class="font-semibold sx-ink">${isVidReq ? 'SYNAX Video Stüdyosu hazırlanıyor…' : (isMediaGenReq ? 'SYNAX Görsel Motoru üretiyor…' : (deepThinkEnabled ? 'Derin muhakeme sürüyor…' : 'SYNAX yanıt hazırlıyor…'))}</span>
             </div>
             <span id="liveElapsedTimer" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--soft)] sx-accent font-semibold">0.0s</span>
           </div>
+          ${isMediaGenReq ? `
+          <div id="liveMediaProgressWrap" class="space-y-1 pt-0.5">
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span id="liveMediaStage" class="sx-accent font-semibold">${isVidReq ? '🎬 5 sahneli sinematik senaryo oluşturuluyor…' : '🎨 Yüksek çözünürlüklü sahne sentezleniyor…'}</span>
+              <span id="liveMediaPct" class="sx-ink font-bold">%5 · Kalan %95</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--soft)] overflow-hidden">
+              <div id="liveMediaBar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-200" style="width:5%"></div>
+            </div>
+          </div>` : ''}
           <div id="liveStreamBody" class="hidden prose-msg text-[14.5px] leading-relaxed whitespace-pre-wrap break-words"></div>
           <div id="liveAgentSteps" class="space-y-1 text-[11px] font-mono sx-muted pl-2 border-l-2 border-[var(--accent)]/40">
             <div class="sx-accent">✓ 1. Bağlam, proje ve bellek yüklendi</div>
-            <div id="liveStep2">◌ 2. ${webRagEnabled ? 'Canlı kaynaklar ve model sorgulanıyor…' : 'Çıkarım yürütülüyor…'}</div>
-            <div id="liveStep3" class="opacity-50">◌ 3. Yanıt canlı akışla oluşturuluyor</div>
+            <div id="liveStep2">◌ 2. ${isMediaGenReq ? 'SYNAX medya motoru & filigran koruması devrede…' : (webRagEnabled ? 'Canlı kaynaklar ve model sorgulanıyor…' : 'Çıkarım yürütülüyor…')}</div>
+            <div id="liveStep3" class="opacity-50">◌ 3. ${isMediaGenReq ? 'SYNAX 2.0 markalama ve teslim hazırlanıyor' : 'Yanıt canlı akışla oluşturuluyor'}</div>
           </div>
         </div>
       `;
@@ -4203,9 +4229,26 @@
       const genStartedAt = Date.now();
       const elapsedInterval = setInterval(() => {
         const el = document.getElementById('liveElapsedTimer');
-        const secs = ((Date.now() - genStartedAt) / 1000).toFixed(1);
+        const elapsedMs = Date.now() - genStartedAt;
+        const secs = (elapsedMs / 1000).toFixed(1);
         if (el) el.textContent = `${secs}s`;
-        if (Date.now() - genStartedAt > 1800) {
+        if (isMediaGenReq) {
+          // Smooth asymptotic progress 5% -> 94% with explicit remaining %
+          const estTotalMs = isVidReq ? 14000 : 11000;
+          const pct = Math.min(94, Math.max(5, Math.round(5 + 89 * (1 - Math.exp(-elapsedMs / (estTotalMs * 0.55))))));
+          const rem = 100 - pct;
+          const bar = document.getElementById('liveMediaBar');
+          const pctEl = document.getElementById('liveMediaPct');
+          const stgEl = document.getElementById('liveMediaStage');
+          if (bar) bar.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `%${pct} · Kalan %${rem}`;
+          if (stgEl) {
+            if (pct < 35) stgEl.textContent = isVidReq ? '🎬 Sahne kurgusu ve görsel komutlar yazılıyor…' : '🎨 Sahne kompozisyonu sentezleniyor…';
+            else if (pct < 72) stgEl.textContent = isVidReq ? '🎞️ 30 FPS sinematik akış ve seslendirme hazırlanıyor…' : '✨ 1024×1024 yüksek çözünürlük işleniyor…';
+            else stgEl.textContent = '🛡️ Filigran temizliği & SYNAX 2.0 markalama tamamlanıyor…';
+          }
+        }
+        if (elapsedMs > 1800) {
           const s2 = document.getElementById('liveStep2');
           const s3 = document.getElementById('liveStep3');
           if (s2) { s2.textContent = '✓ 2. Model yanıtı alınıyor'; s2.className = 'sx-accent'; }
@@ -4509,20 +4552,75 @@
     }
     document.addEventListener('DOMContentLoaded', syncVoiceSpeakUi);
 
-    /* ===== SYNAX 2.0 CREATIVE STUDIOS: PNG RASTERIZER, VIDEO (.WEBM), SLIDES (HTML/PDF), AUDIO ===== */
+    /* ===== SYNAX 2.0 CREATIVE STUDIOS: ZERO-WATERMARK SYNAX BRANDING, PNG RASTERIZER, VIDEO (.WEBM), SLIDES, AUDIO ===== */
+    function sxStampSynaxBadge(ctx, W, H) {
+      const label = 'SYNAX 2.0 · synaxcode.com';
+      const fontSize = Math.max(12, Math.round(W * 0.015));
+      ctx.save();
+      ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const padX = Math.round(fontSize * 0.75);
+      const boxW = tw + padX * 2;
+      const boxH = Math.round(fontSize * 1.9);
+      const bx = W - boxW - Math.round(W * 0.022);
+      const by = H - boxH - Math.round(H * 0.022);
+      ctx.fillStyle = 'rgba(7, 25, 33, 0.76)';
+      ctx.strokeStyle = 'rgba(142, 226, 219, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 8);
+      else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#8EE2DB';
+      ctx.fillText(label, bx + padX, by + Math.round(boxH * 0.68));
+      ctx.restore();
+    }
+
+    function sxApplySynaxWatermark(imgEl, imgId) {
+      if (!imgEl || imgEl.dataset.sxBranded === '1') return;
+      imgEl.dataset.sxBranded = '1';
+      const loader = document.getElementById(imgId + '_loader');
+      if (loader) loader.remove();
+      try {
+        const nw = imgEl.naturalWidth || 1024;
+        const nh = imgEl.naturalHeight || 1024;
+        // Crop bottom 6% safety margin to eliminate any upstream corner watermark completely
+        const cropH = Math.round(nh * 0.94);
+        const c = document.createElement('canvas');
+        c.width = nw;
+        c.height = cropH;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, nw, cropH, 0, 0, nw, cropH);
+        sxStampSynaxBadge(ctx, nw, cropH);
+        const cleanPng = c.toDataURL('image/png');
+        if (cleanPng && cleanPng.startsWith('data:image/png')) {
+          imgEl.src = cleanPng;
+        }
+      } catch (_) {
+        // If canvas readback is blocked, keep displayed image cleanly
+      }
+    }
+
     function sxDownloadImageAsPng(dataUrl, baseName) {
       const img = new Image();
+      img.crossOrigin = 'anonymous';
       img.onload = () => {
         const c = document.createElement('canvas');
-        c.width = img.naturalWidth || 1920;
-        c.height = img.naturalHeight || 1080;
+        const nw = img.naturalWidth || 1024;
+        const nh = img.naturalHeight || 1024;
+        const isAlreadyData = String(dataUrl || '').startsWith('data:image/png');
+        const cropH = isAlreadyData ? nh : Math.round(nh * 0.94);
+        c.width = nw;
+        c.height = cropH;
         const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, nw, cropH, 0, 0, nw, cropH);
+        if (!isAlreadyData) sxStampSynaxBadge(ctx, nw, cropH);
         const a = document.createElement('a');
         a.href = c.toDataURL('image/png');
         a.download = (baseName || 'synax_20_visual') + '.png';
         a.click();
-        showToast('✓ Yüksek çözünürlüklü PNG indirildi');
+        showToast('✓ SYNAX 2.0 PNG indirildi');
       };
       img.src = dataUrl;
     }
@@ -4594,6 +4692,7 @@
       const data = window._sxStudioData && window._sxStudioData[vidId];
       const canvas = document.getElementById(vidId + '_canvas');
       const statusEl = document.getElementById(vidId + '_status');
+      const progBarEl = document.getElementById(vidId + '_progbar');
       if (!data || !canvas) return;
       const scenes = (data.scenes && data.scenes.length) ? data.scenes : [{ headline: data.title || 'SYNAX 2.0', body: '', metric: '', duration: 4 }];
       canvas.width = aspect === '9:16' ? 540 : 960;
@@ -4627,8 +4726,9 @@
       const totalMs = scenes.reduce((acc, s) => acc + Math.max(2500, (s.duration || 4) * 1000), 0);
       let lastSpokenIdx = -1;
 
-      // Preload 100% Free Photorealistic Flux AI backgrounds for each scene (non-blocking graceful fallback)
+      // Preload 100% Free AI backgrounds (bottom 6% cropped so zero external watermark ever appears)
       const sceneImgs = new Array(scenes.length).fill(null);
+      let loadedScenes = 0;
       const imgW = aspect === '9:16' ? 540 : 960;
       const imgH = aspect === '9:16' ? 960 : 540;
       scenes.forEach((sc, idx) => {
@@ -4636,9 +4736,9 @@
         if (!vp) return;
         const im = new Image();
         im.crossOrigin = 'anonymous';
-        im.onload = () => { sceneImgs[idx] = im; };
-        im.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(vp + ', cinematic film still, photorealistic, dramatic lighting')
-          + `?width=${imgW}&height=${imgH}&model=flux&nologo=true&seed=${100 + idx * 37}`;
+        im.onload = () => { sceneImgs[idx] = im; loadedScenes++; };
+        im.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(vp + ', cinematic film still, photorealistic, dramatic lighting, no watermark, no text, no logo')
+          + `?width=${imgW}&height=${imgH}&model=flux&nologo=true&enhance=false&seed=${100 + idx * 37}`;
       });
       const tStart = performance.now();
 
@@ -4678,12 +4778,14 @@
         const scPct = Math.min(1, Math.max(0, (elapsed - acc) / scDur));
         const bgImg = sceneImgs[sIdx];
         if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-          // Cinematic Ken Burns slow zoom + pan
+          // Crop bottom 6% of source image to guarantee zero external watermark + Ken Burns slow zoom/pan
+          const srcW = bgImg.naturalWidth;
+          const srcH = Math.round(bgImg.naturalHeight * 0.94);
           const zoom = (sIdx % 2 === 0) ? (1.0 + scPct * 0.10) : (1.10 - scPct * 0.10);
           const panX = ((sIdx % 2 === 0) ? -1 : 1) * scPct * 18;
           const dw = W * zoom, dh = H * zoom;
           const dx = (W - dw) / 2 + panX, dy = (H - dh) / 2;
-          ctx.drawImage(bgImg, dx, dy, dw, dh);
+          ctx.drawImage(bgImg, 0, 0, srcW, srcH, dx, dy, dw, dh);
           // Dark cinematic readability vignette
           const vig = ctx.createLinearGradient(0, 0, 0, H);
           vig.addColorStop(0, 'rgba(5, 14, 20, 0.55)');
@@ -4738,13 +4840,18 @@
           ctx.fillText('◆ ' + sc.metric, pad, H * 0.76);
         }
 
-        // Progress bar
+        // Progress bar + exclusive SYNAX 2.0 watermark badge
         ctx.fillStyle = 'rgba(255,255,255,0.16)';
         ctx.fillRect(pad, H - 24, W - pad * 2, 5);
         ctx.fillStyle = '#2EE6D6';
         ctx.fillRect(pad, H - 24, (W - pad * 2) * pct, 5);
+        sxStampSynaxBadge(ctx, W, H - 16);
 
-        if (statusEl) statusEl.textContent = `${recordWebm ? '⏺ Kaydediliyor' : '▶ Oynatılıyor'}: Sahne ${sIdx + 1}/${scenes.length} (${Math.round(pct * 100)}%)`;
+        const donePct = Math.round(pct * 100);
+        const remPct = Math.max(0, 100 - donePct);
+        const remSec = Math.max(0, Math.ceil((totalMs - elapsed) / 1000));
+        if (progBarEl) progBarEl.style.width = `${donePct}%`;
+        if (statusEl) statusEl.textContent = `${recordWebm ? '⏺ Kaydediliyor' : '▶ Oynatılıyor'} · Sahne ${sIdx + 1}/${scenes.length} · %${donePct} tamamlandı · Kalan: %${remPct} (~${remSec} sn)`;
         if (elapsed < totalMs) {
           requestAnimationFrame(frame);
         } else {
