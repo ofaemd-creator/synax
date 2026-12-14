@@ -3158,7 +3158,7 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $flux_seed = random_int(1000, 999999);
         $flux_prompt = $img_topic . ', ultra detailed, cinematic lighting, 8k, clean full-bleed composition, no watermark, no logo, no text, no signature';
         $flux_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
-            . '?width=1024&height=1180&model=flux&nologo=true&enhance=false&seed=' . $flux_seed;
+            . '?width=1024&height=1024&model=flux&nologo=true&enhance=false&seed=' . $flux_seed;
         $ch_fl = curl_init($flux_url);
         curl_setopt_array($ch_fl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -3172,16 +3172,17 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $fl_ct = strtolower((string)curl_getinfo($ch_fl, CURLINFO_CONTENT_TYPE));
         curl_close($ch_fl);
         if ($fl_code === 200 && is_string($fl_raw) && strlen($fl_raw) > 5000 && strpos($fl_ct, 'image/') !== false) {
-            // MANDATORY SERVER-SIDE WATERMARK STRIP: crop off bottom 15% (where third-party logos appear) and deliver clean 1024x1024 JPEG!
-            $clean_bytes = $fl_raw;
+            // MANDATORY SERVER-SIDE WATERMARK STRIP: crop off bottom 18% & right 4% so NO third-party mark can ever survive!
+            $clean_bytes = '';
             if (function_exists('imagecreatefromstring') && function_exists('imagecreatetruecolor')) {
                 $src_im = @imagecreatefromstring($fl_raw);
                 if ($src_im !== false) {
                     $sw = imagesx($src_im);
                     $sh = imagesy($src_im);
-                    $crop_h = max(64, (int)round($sh * 0.84)); // permanently removes bottom 16%
+                    $crop_w = max(64, (int)round($sw * 0.96));
+                    $crop_h = max(64, (int)round($sh * 0.80)); // permanently removes bottom 20% watermark zone
                     $dst_im = imagecreatetruecolor(1024, 1024);
-                    imagecopyresampled($dst_im, $src_im, 0, 0, 0, 0, 1024, 1024, $sw, $crop_h);
+                    imagecopyresampled($dst_im, $src_im, 0, 0, 0, 0, 1024, 1024, $crop_w, $crop_h);
                     ob_start();
                     imagejpeg($dst_im, null, 92);
                     $gd_out = ob_get_clean();
@@ -3193,11 +3194,10 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
                     }
                 }
             }
-            $png_b64_out = base64_encode($clean_bytes);
-            if ($img_mime_out === '') {
-                $img_mime_out = (strpos($fl_ct, 'png') !== false) ? 'image/png' : 'image/jpeg';
+            if ($clean_bytes !== '') {
+                $png_b64_out = base64_encode($clean_bytes);
+                $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
             }
-            $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
         }
     }
 
