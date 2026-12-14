@@ -3153,12 +3153,12 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     $visual_engine_label = 'SYNAX-Core 2.0 Visual';
     $is_diagram_req = (bool)preg_match('/\b(diyagram|şema|akış\s*şeması|flowchart|architecture|mimari\s*şema|grafik|tablo)\b/iu', $img_topic);
 
-    // 0. 100% FREE Zero-Key Photorealistic FLUX Engine (Primary for photos, scenes, art, /resim)
+    // 0. 100% FREE Photorealistic FLUX Engine (Server-side cropped to remove ANY third-party bottom watermark; NEVER leaks external URL!)
     if (!$is_diagram_req) {
         $flux_seed = random_int(1000, 999999);
-        $flux_prompt = $img_topic . ', ultra detailed, cinematic lighting, 8k, clean frame, no watermark, no logo, no text, no signature';
+        $flux_prompt = $img_topic . ', ultra detailed, cinematic lighting, 8k, clean full-bleed composition, no watermark, no logo, no text, no signature';
         $flux_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
-            . '?width=1024&height=1024&model=flux&nologo=true&enhance=false&seed=' . $flux_seed;
+            . '?width=1024&height=1180&model=flux&nologo=true&enhance=false&seed=' . $flux_seed;
         $ch_fl = curl_init($flux_url);
         curl_setopt_array($ch_fl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -3172,12 +3172,31 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $fl_ct = strtolower((string)curl_getinfo($ch_fl, CURLINFO_CONTENT_TYPE));
         curl_close($ch_fl);
         if ($fl_code === 200 && is_string($fl_raw) && strlen($fl_raw) > 5000 && strpos($fl_ct, 'image/') !== false) {
-            $png_b64_out = base64_encode($fl_raw);
-            $img_mime_out = (strpos($fl_ct, 'png') !== false) ? 'image/png' : 'image/jpeg';
-            $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
-        } else {
-            // Direct client-side image URL (cropped & branded exclusively with SYNAX 2.0 on canvas)
-            $direct_flux_url = $flux_url;
+            // MANDATORY SERVER-SIDE WATERMARK STRIP: crop off bottom 15% (where third-party logos appear) and deliver clean 1024x1024 JPEG!
+            $clean_bytes = $fl_raw;
+            if (function_exists('imagecreatefromstring') && function_exists('imagecreatetruecolor')) {
+                $src_im = @imagecreatefromstring($fl_raw);
+                if ($src_im !== false) {
+                    $sw = imagesx($src_im);
+                    $sh = imagesy($src_im);
+                    $crop_h = max(64, (int)round($sh * 0.84)); // permanently removes bottom 16%
+                    $dst_im = imagecreatetruecolor(1024, 1024);
+                    imagecopyresampled($dst_im, $src_im, 0, 0, 0, 0, 1024, 1024, $sw, $crop_h);
+                    ob_start();
+                    imagejpeg($dst_im, null, 92);
+                    $gd_out = ob_get_clean();
+                    imagedestroy($src_im);
+                    imagedestroy($dst_im);
+                    if (is_string($gd_out) && strlen($gd_out) > 4000) {
+                        $clean_bytes = $gd_out;
+                        $img_mime_out = 'image/jpeg';
+                    }
+                }
+            }
+            $png_b64_out = base64_encode($clean_bytes);
+            if ($img_mime_out === '') {
+                $img_mime_out = (strpos($fl_ct, 'png') !== false) ? 'image/png' : 'image/jpeg';
+            }
             $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
         }
     }
