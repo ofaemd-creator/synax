@@ -3692,6 +3692,43 @@
               </div>
             `;
           }
+          if (cleanLang === 'SYNAX-MP4') {
+            let mv = { title: 'SYNAX Sovereign Reels', narration: '', duration: 6, aspect: '9:16', b64_mp4: '' };
+            try { mv = JSON.parse(codeStr.trim()); } catch (_) {}
+            const safeBase = escapeHtml((mv.title || 'synax_reels').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+            const srcUrl = mv.b64_mp4 ? `data:video/mp4;base64,${mv.b64_mp4}` : '';
+            const maxW = mv.aspect === '9:16' ? 'max-w-[340px]' : 'max-w-[680px]';
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">🎬 SYNAX SOVEREIGN REELS · ${escapeHtml(mv.title || 'MP4')} (${escapeHtml(String(mv.duration || 6))}s · ${escapeHtml(mv.aspect || '9:16')})</span>
+                  <a href="${srcUrl}" download="${safeBase}.mp4" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">⬇ MP4 İndir</a>
+                </div>
+                <div class="p-3 bg-[#07131C] flex flex-col items-center gap-2">
+                  <video controls playsinline preload="metadata" class="w-full ${maxW} rounded-xl border border-white/10 bg-black" src="${srcUrl}"></video>
+                  ${mv.narration ? `<div class="text-xs text-cyan-100/90 max-w-[640px] text-center leading-relaxed px-2">🎙️ ${escapeHtml(mv.narration)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }
+          if (cleanLang === 'SYNAX-TTS') {
+            let tt = { title: 'SYNAX Türkçe Ses', script: '', duration: 4, b64_audio: '' };
+            try { tt = JSON.parse(codeStr.trim()); } catch (_) {}
+            const safeBase = escapeHtml((tt.title || 'synax_ses').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+            const srcUrl = tt.b64_audio ? `data:audio/mpeg;base64,${tt.b64_audio}` : '';
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">🎙️ SYNAX SOVEREIGN SES · ${escapeHtml(tt.title || 'Türkçe MP3')} (${escapeHtml(String(tt.duration || 4))}s)</span>
+                  <a href="${srcUrl}" download="${safeBase}.mp3" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">⬇ MP3 İndir</a>
+                </div>
+                <div class="p-3.5 space-y-2.5">
+                  <audio controls class="w-full" src="${srcUrl}"></audio>
+                  ${tt.script ? `<div class="text-xs leading-relaxed sx-ink whitespace-pre-wrap">${escapeHtml(tt.script)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }
           if (cleanLang === 'SYNAX-IMAGE') {
             const imId = 'sximgc_' + Math.random().toString(36).slice(2, 9);
             window._sxStudioData = window._sxStudioData || {};

@@ -66,6 +66,12 @@ function synax_skill_catalog(): array {
             'SYNAX Sovereign Vision 2.0 yerel difüzyon motoru ile yüksek kaliteli gerçek görsel oluştur.',
             'üretim'
         ],
+        'reels' => [
+            'SYNAX Sovereign Reels Stüdyosu — Yerel Difüzyon + Piper Türkçe Ses + FFmpeg H.264 MP4 Video',
+            'synax-omni-ultra', false, 'all',
+            'SYNAX Sovereign Reels motoru ile doğrudan indirilebilir sesli .mp4 video üret.',
+            'üretim'
+        ],
         'video' => [
             'SYNAX 2.0 Video & Reels Stüdyosu (indirilebilir .webm video + seslendirme)',
             'synax-omni-ultra', false, 'all',
@@ -79,9 +85,9 @@ function synax_skill_catalog(): array {
             'üretim'
         ],
         'ses' => [
-            'SYNAX 2.0 Sesli Anlatım & Podcast Stüdyosu (Türkçe/İngilizce ses oynatıcı)',
+            'SYNAX Sovereign Türkçe Ses Stüdyosu — Yerel Piper TTS ile Doğrudan İndirilebilir MP3',
             'synax-omni-ultra', false, 'all',
-            'Konuyu akıcı, doğal, konuşma dilinde sesli anlatım/podcast metnine dönüştür ve ```synax-audio``` JSON bloğu üret.',
+            'SYNAX yerel Türkçe ses motoru ile doğrudan indirilebilir MP3 seslendirme üret.',
             'üretim'
         ],
         'analiz' => [

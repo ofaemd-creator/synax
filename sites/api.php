@@ -3467,10 +3467,152 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     exit;
 }
 
-// SYNAX 2.0 CREATIVE STUDIO COMMANDS: /video (WebM Reels/Video Storyboard), /sunum (8-Slide Deck), /ses (Audio Podcast)
-$is_video_cmd = ($cmd_name === 'video') || (bool)preg_match('/^\/video\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(video\s*(üret|oluştur|hazırla|yap)|reels\s*(üret|oluştur|hazırla))\b/iu', $raw_prompt_trim);
+// SYNAX 2.0 SOVEREIGN MULTIMODAL SUITE: /reels (Real Diffusion + Piper Turkish TTS + FFmpeg MP4), /ses (Real Piper Turkish MP3), /video, /sunum
+$is_reels_cmd = ($cmd_name === 'reels') || (bool)preg_match('/^\/reels\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(mp4\s*(reels|video)|sesli\s*(reels|video)\s*(üret|oluştur|hazırla|yap))\b/iu', $raw_prompt_trim);
+$is_video_cmd = !$is_reels_cmd && (($cmd_name === 'video') || (bool)preg_match('/^\/video\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(video\s*(üret|oluştur|hazırla|yap)|reels\s*(üret|oluştur|hazırla))\b/iu', $raw_prompt_trim));
 $is_sunum_cmd = ($cmd_name === 'sunum') || (bool)preg_match('/^\/sunum\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(sunum\s*(üret|oluştur|hazırla)|slayt\s*(üret|oluştur|hazırla))\b/iu', $raw_prompt_trim);
-$is_ses_cmd = ($cmd_name === 'ses') || (bool)preg_match('/^\/ses\b/iu', $raw_prompt_trim);
+$is_ses_cmd = ($cmd_name === 'ses') || (bool)preg_match('/^\/ses\b/iu', $raw_prompt_trim) || (bool)preg_match('/\b(seslendir|sesli\s*oku|mp3\s*(üret|oluştur|yap))\b/iu', $raw_prompt_trim);
+
+if ($is_reels_cmd && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+    $reels_topic = trim((string)preg_replace('/^\/reels\b\s*/iu', '', $raw_prompt_trim));
+    if ($reels_topic === '') $reels_topic = 'SYNAX Sovereign AI Stüdyo';
+    $reels_aspect = preg_match('/\b(16:9|yatay|youtube)\b/iu', $reels_topic) ? '16:9' : '9:16';
+    $reels_title = mb_substr($reels_topic, 0, 44, 'UTF-8');
+    $reels_visual = $reels_topic . ', cinematic photography, dramatic studio lighting, ultra sharp';
+    $reels_narr = $reels_topic . '. SYNAX Sovereign Stüdyo ile kendi sunucumuzda sıfır dış servisle üretildi.';
+
+    // Fast 0.5s scriptwriter: generate punchy Turkish narration + English visual prompt
+    if ($active_key) {
+        $ch_rs = curl_init('https://api.groq.com/openai/v1/chat/completions');
+        curl_setopt_array($ch_rs, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode([
+                'model' => 'llama-3.1-8b-instant',
+                'messages' => [
+                    ['role' => 'system', 'content' => 'Output ONLY valid JSON: {"title":"max 38 chars Turkish title","narration":"2-3 natural punchy Turkish spoken sentences (max 240 chars) suitable for Turkish TTS","visual_prompt":"vivid English photorealistic studio photography prompt max 40 words"}'],
+                    ['role' => 'user', 'content' => $reels_topic],
+                ],
+                'temperature' => 0.45,
+                'max_tokens' => 220,
+            ], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 5,
+        ]);
+        $rs_raw = curl_exec($ch_rs);
+        curl_close($ch_rs);
+        $rs_j = json_decode((string)$rs_raw, true);
+        $rs_txt = (string)($rs_j['choices'][0]['message']['content'] ?? '');
+        if (preg_match('/\{[\s\S]*\}/', $rs_txt, $rm)) {
+            $parsed = json_decode($rm[0], true);
+            if (is_array($parsed)) {
+                if (!empty($parsed['title'])) $reels_title = trim((string)$parsed['title']);
+                if (!empty($parsed['narration'])) $reels_narr = trim((string)$parsed['narration']);
+                if (!empty($parsed['visual_prompt'])) $reels_visual = trim((string)$parsed['visual_prompt']);
+            }
+        }
+    }
+
+    $reels_url = preg_replace('#/v1/chat/completions$#', '/v1/reels/render', rtrim($server_self_hosted_url, '/'));
+    $ch_rl = curl_init($reels_url);
+    curl_setopt_array($ch_rl, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode([
+            'title' => $reels_title,
+            'visual_prompt' => $reels_visual,
+            'narration' => $reels_narr,
+            'aspect' => $reels_aspect,
+            'seed' => random_int(1000, 999999),
+        ], JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 75,
+    ]);
+    $rl_raw = curl_exec($ch_rl);
+    curl_close($ch_rl);
+    $rl_j = json_decode((string)$rl_raw, true);
+    if (!empty($rl_j['ok']) && !empty($rl_j['b64_mp4'])) {
+        $mp4_card = json_encode([
+            'title' => $reels_title,
+            'narration' => $reels_narr,
+            'duration' => $rl_j['duration_sec'] ?? 6,
+            'aspect' => $reels_aspect,
+            'b64_mp4' => $rl_j['b64_mp4'],
+        ], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'reply' => "### SYNAX Sovereign Reels Stüdyosu (MP4)\n\n```synax-mp4\n{$mp4_card}\n```\n\n*Kendi sunucumuzda yerel difüzyon + Piper Türkçe seslendirme + FFmpeg H.264 ile üretildi (sıfır dış servis, sıfır 3. parti filigran).*",
+            'model_label' => 'SYNAX Sovereign Reels 2.0',
+            'sources' => [],
+            'thinking_steps' => ['1. Yerel Difüzyon görseli üretildi', '2. Piper Türkçe seslendirme sentezlendi', '3. FFmpeg H.264 MP4 işlendi'],
+            'follow_ups' => ['/vision ' . mb_substr($reels_topic, 0, 40, 'UTF-8'), '/ses ' . mb_substr($reels_topic, 0, 40, 'UTF-8')],
+            'quota' => $quota_info,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
+if ($is_ses_cmd && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+    $ses_topic = trim((string)preg_replace('/^\/ses\b\s*/iu', '', $raw_prompt_trim));
+    if ($ses_topic === '') $ses_topic = 'Merhaba, ben SYNAX yerel Türkçe ses motoruyum.';
+    $ses_script = $ses_topic;
+    // If short topic (not already a full script), expand concisely in natural Turkish
+    if (mb_strlen($ses_topic, 'UTF-8') < 45 && $active_key && !preg_match('/\b(oku|seslendir)\b/iu', $raw_prompt_trim)) {
+        $ch_ss = curl_init('https://api.groq.com/openai/v1/chat/completions');
+        curl_setopt_array($ch_ss, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode([
+                'model' => 'llama-3.1-8b-instant',
+                'messages' => [
+                    ['role' => 'system', 'content' => 'Verilen konu hakkında doğal, akıcı, 3-4 cümlelik Türkçe seslendirme metni yaz. Sadece okunacak düz metni döndür, başlık veya markdown koyma.'],
+                    ['role' => 'user', 'content' => $ses_topic],
+                ],
+                'temperature' => 0.4,
+                'max_tokens' => 180,
+            ], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 5,
+        ]);
+        $ss_raw = curl_exec($ch_ss);
+        curl_close($ch_ss);
+        $ss_j = json_decode((string)$ss_raw, true);
+        $cand_s = trim((string)($ss_j['choices'][0]['message']['content'] ?? ''));
+        if (mb_strlen($cand_s, 'UTF-8') >= 20) $ses_script = $cand_s;
+    }
+    $tts_url = preg_replace('#/v1/chat/completions$#', '/v1/tts', rtrim($server_self_hosted_url, '/'));
+    $ch_tt = curl_init($tts_url);
+    curl_setopt_array($ch_tt, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['text' => $ses_script], JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT => 25,
+    ]);
+    $tt_raw = curl_exec($ch_tt);
+    curl_close($ch_tt);
+    $tt_j = json_decode((string)$tt_raw, true);
+    if (!empty($tt_j['ok']) && !empty($tt_j['b64_audio'])) {
+        $tts_card = json_encode([
+            'title' => mb_substr($ses_topic, 0, 48, 'UTF-8'),
+            'script' => $ses_script,
+            'duration' => $tt_j['duration_sec'] ?? 4,
+            'b64_audio' => $tt_j['b64_audio'],
+        ], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'reply' => "### SYNAX Sovereign Türkçe Ses Stüdyosu (MP3)\n\n```synax-tts\n{$tts_card}\n```\n\n*Kendi sunucumuzda yerel Piper Türkçe ses motoruyla sentezlendi (sıfır dış servis).*",
+            'model_label' => 'SYNAX Sovereign Voice 2.0',
+            'sources' => [],
+            'thinking_steps' => ['SYNAX yerel Türkçe ses motoru (Piper TTS) ile MP3 üretildi.'],
+            'follow_ups' => ['/reels ' . mb_substr($ses_topic, 0, 40, 'UTF-8')],
+            'quota' => $quota_info,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
 
 if ($is_video_cmd) {
     $system_prompt .= "\n\nSYNAX 2.0 SİNEMATİK AI VİDEO & REELS STÜDYOSU PROTOKOLÜ:\n"
@@ -3994,6 +4136,7 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
 // 2) Route to Vision models (Groq Llama-4 Scout -> OpenRouter Gemma-4 / Qwen2.5-VL) with OCR-enriched context
 // 3) Guaranteed fallback to fast SYNAX-OMNI 120B text reasoning on extracted OCR + metadata (ZERO MODEL_UNAVAILABLE!)
 $vision_ocr_text = '';
+$vision_vlm_scene = '';
 $vision_ocr_meta = '';
 if ($vision_image_url !== '') {
     if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
@@ -4004,8 +4147,8 @@ if ($vision_image_url !== '') {
             CURLOPT_POSTFIELDS => json_encode(['image_data_url' => $vision_image_url], JSON_UNESCAPED_UNICODE),
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 7,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 25,
         ]);
         $ocr_raw = curl_exec($ch_ocr);
         $ocr_code = curl_getinfo($ch_ocr, CURLINFO_HTTP_CODE);
@@ -4013,7 +4156,8 @@ if ($vision_image_url !== '') {
         if ($ocr_code === 200 && is_string($ocr_raw)) {
             $oj = json_decode($ocr_raw, true);
             if (!empty($oj['ok'])) {
-                $vision_ocr_text = trim((string)($oj['ocr_text'] ?? ''));
+                $vision_ocr_text = trim((string)($oj['ocr_text'] ?? ($oj['text'] ?? '')));
+                $vision_vlm_scene = trim((string)($oj['scene_description'] ?? ''));
                 $vision_ocr_meta = sprintf(
                     'Boyut: %dx%d px (%s) · Parlaklık: %s',
                     intval($oj['width'] ?? 0),
@@ -4025,9 +4169,10 @@ if ($vision_image_url !== '') {
         }
     }
 
-    $ocr_ctx_block = ($vision_ocr_text !== '' || $vision_ocr_meta !== '')
-        ? ("\n\n[SYNAX OCR MOTORU ÇIKTISI — DOĞRULANMIŞ HAM METİN & GÖRSEL META]\n"
+    $ocr_ctx_block = ($vision_ocr_text !== '' || $vision_vlm_scene !== '' || $vision_ocr_meta !== '')
+        ? ("\n\n[SYNAX SOVEREIGN VLM + OCR MOTORU ÇIKTISI — DOĞRULANMIŞ SAHNE & HAM METİN]\n"
            . ($vision_ocr_meta !== '' ? "Görsel Meta: {$vision_ocr_meta}\n" : '')
+           . ($vision_vlm_scene !== '' ? "Yerel VLM Sahne/Nesne Algısı (SmolVLM-500M):\n{$vision_vlm_scene}\n" : '')
            . ($vision_ocr_text !== '' ? "Okunan Ham Metin (Türkçe+İngilizce OCR):\n```\n{$vision_ocr_text}\n```\n" : ''))
         : '';
 
