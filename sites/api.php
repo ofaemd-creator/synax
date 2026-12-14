@@ -2813,6 +2813,7 @@ $is_short_or_ambiguous = !$is_greeting
     && empty($data['_command'])
     && !$is_specialist_agent
     && !$has_explicit_domain_cue
+    && trim((string)($data['image_data_url'] ?? '')) === ''
     && $prompt_word_count <= 14;
 
 $triage_hint = $is_short_or_ambiguous
@@ -3140,7 +3141,7 @@ $raw_prompt_trim = trim($prompt);
 $raw_img_check = trim((string)($data['image_data_url'] ?? ''));
 $is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel', 'resim'], true) || (bool)preg_match('/^\/(gorsel|görsel|resim)\b/iu', $raw_prompt_trim);
 $is_natural_img_gen = ($raw_img_check === '') && empty($attached_context) && (bool)preg_match(
-    '/(görsel\w*\s*(üret|oluştur|çiz|tasarla|yap)|resim\w*\s*(üret|oluştur|çiz|tasarla|yap)|resmi\w*\s*(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s*(üret|oluştur|yap)|illüstrasyon\w*\s*(üret|oluştur|çiz)|diyagram\w*\s*(çiz|üret|oluştur)|şema\w*\s*(çiz|üret|oluştur)|generate\s+(an?\s+)?(image|picture|illustration|diagram)|create\s+(an?\s+)?(image|picture|illustration|diagram)|draw\s+(me\s+)?(an?\s+)?(image|picture|illustration|diagram))/iu',
+    '/(görsel\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|çiz|tasarla|yap)|resim\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|çiz|tasarla|yap)|resmi\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|yap)|illüstrasyon\w*\s+(?:de\s+|da\s+){0,1}(üret|oluştur|çiz)|diyagram\w*\s+(?:de\s+|da\s+){0,1}(çiz|üret|oluştur)|şema\w*\s+(?:de\s+|da\s+){0,1}(çiz|üret|oluştur)|generate\s+(an?\s+)?(image|picture|illustration|diagram)|create\s+(an?\s+)?(image|picture|illustration|diagram)|draw\s+(me\s+)?(an?\s+)?(image|picture|illustration|diagram))/iu',
     $raw_prompt_trim
 );
 if ($is_gorsel_cmd || $is_natural_img_gen) {
@@ -3371,10 +3372,10 @@ if ($is_kalibre_cmd) {
     exit;
 }
 
-// Validate optional Multimodal Vision image_data_url (SYNAX 2.0 Vision)
+// Validate optional Multimodal Vision image_data_url (SYNAX 2.0 Vision OCR + Detail Analysis)
 $vision_image_url = '';
 $raw_img_in = trim((string)($data['image_data_url'] ?? ''));
-if ($raw_img_in !== '' && strlen($raw_img_in) <= 3200000 && preg_match('#^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$#', $raw_img_in)) {
+if ($raw_img_in !== '' && strlen($raw_img_in) <= 6500000 && preg_match('#^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$#', $raw_img_in)) {
     $vision_image_url = $raw_img_in;
 }
 
@@ -3841,7 +3842,7 @@ $llm_messages = [
         [
             'role' => 'user',
             'content' => [
-                ['type' => 'text', 'text' => "Sen SYNAX-Core 2.0 görsel analiz uzmanısın. Görseli dikkatle incele ve kullanıcının dilinde net, doğru cevap ver.\n\n" . $last_user_payload],
+                ['type' => 'text', 'text' => "Sen SYNAX 2.0 Görsel Okuma (OCR) ve İnce Detay Analizi uzmanısın.\nKURALLAR:\n1) Görseldeki TÜM metinleri, sayıları, birimleri, tarihleri, başlıkları, etiketleri ve küçük dipnotları eksiksiz ve birebir oku (uydurma yok; okunamayan yer varsa [okunamıyor] yaz).\n2) Görselin türünü (belge, ekran görüntüsü, EKG, tahlil, grafik, fotoğraf, arayüz) ve kritik görsel detayları/anormallikleri net biçimde analiz et.\n3) Kullanıcının dilinde sade, düzenli ve yüksek doğruluklu cevap ver.\n\nKULLANICI İSTEĞİ:\n" . $last_user_payload],
                 ['type' => 'image_url', 'image_url' => ['url' => $vision_image_url]],
             ],
         ],
@@ -3849,8 +3850,8 @@ $llm_messages = [
     $race_wave_1 = [];
     $race_wave_2 = [];
     if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2048];
-        $race_wave_1[] = ['tier' => 'Groq Vision Maverick', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-maverick-17b-128e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2048];
+        $race_wave_1[] = ['tier' => 'Groq Vision Maverick', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-maverick-17b-128e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2400];
+        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2400];
     }
     if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
         $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
