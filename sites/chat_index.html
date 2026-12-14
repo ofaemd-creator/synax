@@ -4190,9 +4190,10 @@
       const selectedModelKey = selEl.value;
       const selectedModelName = selEl.options[selEl.selectedIndex].text.split('(')[0].trim();
 
-      const isMediaGenReq = /^\/(resim|gorsel|görsel|video)\b/i.test(text)
-        || /(görsel\w*\s*(üret|oluştur|çiz|tasarla|yap)|resim\w*\s*(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s*(üret|oluştur|yap)|video\s*(üret|oluştur|hazırla|yap)|reels\s*(üret|oluştur|hazırla))/i.test(text);
-      const isVidReq = /^\/video\b/i.test(text) || /(video|reels)\s*(üret|oluştur|hazırla|yap)/i.test(text);
+      const _mediaProbe = String(userVisibleText || prompt || '').trim();
+      const isMediaGenReq = /^\/(resim|gorsel|görsel|video)\b/i.test(_mediaProbe)
+        || /(görsel\w*\s*(üret|oluştur|çiz|tasarla|yap)|resim\w*\s*(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s*(üret|oluştur|yap)|video\s*(üret|oluştur|hazırla|yap)|reels\s*(üret|oluştur|hazırla))/i.test(_mediaProbe);
+      const isVidReq = /^\/video\b/i.test(_mediaProbe) || /(video|reels)\s*(üret|oluştur|hazırla|yap)/i.test(_mediaProbe);
 
       loadingDiv.innerHTML = `
         <div class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] flex items-center justify-center font-display font-extrabold text-[12px] shrink-0">SX</div>
