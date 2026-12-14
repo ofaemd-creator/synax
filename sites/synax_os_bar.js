@@ -51,8 +51,8 @@
 
     var host = document.createElement("div");
     host.id = "synax-os-bar-host";
-    host.style.cssText = "position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:40px!important;z-index:2147483647!important;margin:0!important;padding:0!important;display:block!important;";
-    document.documentElement.appendChild(host);
+    host.style.cssText = "position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:40px!important;z-index:2147483647!important;margin:0!important;padding:0!important;display:block!important;pointer-events:auto!important;";
+    document.body.insertBefore(host, document.body.firstChild);
 
     var shadow = host.attachShadow({ mode: "open" });
     var activeId = detectActive();
