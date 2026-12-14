@@ -3193,54 +3193,124 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
 
         $flux_seed = random_int(1000, 999999);
-        $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio color grading, high dynamic range, clean frame, no watermark, no logo, no signature';
-        $flux_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
-            . '?width=1280&height=1280&model=flux&nologo=true&enhance=true&seed=' . $flux_seed;
-        $ch_fl = curl_init($flux_url);
-        curl_setopt_array($ch_fl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_CONNECTTIMEOUT => 6,
-            CURLOPT_TIMEOUT => 26,
-            CURLOPT_HTTPHEADER => ['User-Agent: SYNAX-Visual-Engine/2.0', 'Accept: image/jpeg,image/png,image/*'],
-        ]);
-        $fl_raw = curl_exec($ch_fl);
-        $fl_code = curl_getinfo($ch_fl, CURLINFO_HTTP_CODE);
-        $fl_ct = strtolower((string)curl_getinfo($ch_fl, CURLINFO_CONTENT_TYPE));
-        curl_close($ch_fl);
-        if ($fl_code === 200 && is_string($fl_raw) && strlen($fl_raw) > 5000 && strpos($fl_ct, 'image/') !== false) {
-            // MANDATORY SERVER-SIDE WATERMARK STRIP with EXACT 1:1 ASPECT PRESERVATION (zero stretching!) + subtle sharpening
-            $clean_bytes = '';
-            if (function_exists('imagecreatefromstring') && function_exists('imagecreatetruecolor')) {
-                $src_im = @imagecreatefromstring($fl_raw);
-                if ($src_im !== false) {
-                    $sw = imagesx($src_im);
-                    $sh = imagesy($src_im);
-                    // Preserve true 1:1 square proportions while removing bottom 18% watermark strip!
-                    $crop_side = max(64, min($sw, (int)round($sh * 0.82)));
-                    $src_x = max(0, (int)floor(($sw - $crop_side) / 2));
-                    $out_size = min(1024, max(768, $crop_side));
-                    $dst_im = imagecreatetruecolor($out_size, $out_size);
-                    imagecopyresampled($dst_im, $src_im, 0, 0, $src_x, 0, $out_size, $out_size, $crop_side, $crop_side);
-                    // Subtle photographic unsharp mask for crisp edges
-                    if (function_exists('imageconvolution')) {
-                        $sharpen = [[0.0, -0.5, 0.0], [-0.5, 3.0, -0.5], [0.0, -0.5, 0.0]];
-                        @imageconvolution($dst_im, $sharpen, 1.0, 0.0);
-                    }
-                    ob_start();
-                    imagejpeg($dst_im, null, 95);
-                    $gd_out = ob_get_clean();
-                    imagedestroy($src_im);
-                    imagedestroy($dst_im);
-                    if (is_string($gd_out) && strlen($gd_out) > 4000) {
-                        $clean_bytes = $gd_out;
-                        $img_mime_out = 'image/jpeg';
+        $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio color grading, high dynamic range, clean composition';
+
+        // 0b. Tier 1 (Primary): NVIDIA NIM FLUX.1-schnell / SD3-Medium (1024x1024 photorealistic, ZERO watermark)
+        if ($png_b64_out === '' && !empty($server_nvidia_key)) {
+            $nim_endpoints = [
+                [
+                    'url' => 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell',
+                    'payload' => ['prompt' => $flux_prompt, 'width' => 1024, 'height' => 1024, 'seed' => $flux_seed, 'steps' => 4],
+                    'label' => 'SYNAX 2.0 Studio Visual HD',
+                ],
+                [
+                    'url' => 'https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium',
+                    'payload' => ['prompt' => $flux_prompt, 'cfg_scale' => 5, 'aspect_ratio' => '1:1', 'seed' => $flux_seed, 'steps' => 28, 'negative_prompt' => 'watermark, logo, text, signature, blurry, low quality'],
+                    'label' => 'SYNAX 2.0 Studio Visual HD',
+                ],
+            ];
+            foreach ($nim_endpoints as $ne) {
+                if ($png_b64_out !== '') break;
+                $ch_nim = curl_init($ne['url']);
+                curl_setopt_array($ch_nim, [
+                    CURLOPT_POST => true,
+                    CURLOPT_POSTFIELDS => json_encode($ne['payload'], JSON_UNESCAPED_UNICODE),
+                    CURLOPT_HTTPHEADER => [
+                        'Content-Type: application/json',
+                        'Accept: application/json',
+                        'Authorization: Bearer ' . $server_nvidia_key,
+                    ],
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 22,
+                ]);
+                $nim_raw = curl_exec($ch_nim);
+                $nim_code = curl_getinfo($ch_nim, CURLINFO_HTTP_CODE);
+                curl_close($ch_nim);
+                if ($nim_code === 200 && is_string($nim_raw)) {
+                    $nj = json_decode($nim_raw, true);
+                    $b64_cand = (string)($nj['artifacts'][0]['base64'] ?? ($nj['image'] ?? ''));
+                    if (strlen($b64_cand) > 4000) {
+                        $png_b64_out = $b64_cand;
+                        $img_mime_out = (strpos($b64_cand, 'iVBOR') === 0) ? 'image/png' : 'image/jpeg';
+                        $visual_engine_label = $ne['label'];
                     }
                 }
             }
-            if ($clean_bytes !== '') {
-                $png_b64_out = base64_encode($clean_bytes);
-                $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+        }
+
+        // 0c. Tier 2 (100% Free Official Black Forest Labs FLUX.1-schnell ZeroGPU Spaces, ZERO watermark)
+        if ($png_b64_out === '') {
+            $hf_spaces = [
+                'https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',
+                'https://multimodalart-flux-1-merged.hf.space/gradio_api/call/infer',
+            ];
+            foreach ($hf_spaces as $sp_url) {
+                if ($png_b64_out !== '') break;
+                $ch_sp1 = curl_init($sp_url);
+                curl_setopt_array($ch_sp1, [
+                    CURLOPT_POST => true,
+                    CURLOPT_POSTFIELDS => json_encode([
+                        'data' => [$flux_prompt, $flux_seed, false, 1024, 1024, 4],
+                    ], JSON_UNESCAPED_UNICODE),
+                    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'User-Agent: SYNAX-Visual/2.0'],
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 10,
+                ]);
+                $sp1_raw = curl_exec($ch_sp1);
+                $sp1_code = curl_getinfo($ch_sp1, CURLINFO_HTTP_CODE);
+                curl_close($ch_sp1);
+                if ($sp1_code !== 200 || !is_string($sp1_raw)) continue;
+                $sp1_j = json_decode($sp1_raw, true);
+                $ev_id = trim((string)($sp1_j['event_id'] ?? ''));
+                if ($ev_id === '') continue;
+
+                $ch_sp2 = curl_init($sp_url . '/' . rawurlencode($ev_id));
+                curl_setopt_array($ch_sp2, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 28,
+                    CURLOPT_HTTPHEADER => ['Accept: text/event-stream', 'User-Agent: SYNAX-Visual/2.0'],
+                ]);
+                $sp2_raw = curl_exec($ch_sp2);
+                $sp2_code = curl_getinfo($ch_sp2, CURLINFO_HTTP_CODE);
+                curl_close($ch_sp2);
+                if ($sp2_code !== 200 || !is_string($sp2_raw)) continue;
+
+                $img_file_url = '';
+                if (preg_match('/event:\s*complete\s*\r?\ndata:\s*(\[.*?\])(?:\r?\n|$)/s', $sp2_raw, $m_sp)) {
+                    $sp_data = json_decode($m_sp[1], true);
+                    if (is_array($sp_data) && isset($sp_data[0]['url']) && is_string($sp_data[0]['url'])) {
+                        $img_file_url = $sp_data[0]['url'];
+                    }
+                }
+                if ($img_file_url === '' || strpos($img_file_url, 'https://') !== 0) continue;
+
+                $ch_dl = curl_init($img_file_url);
+                curl_setopt_array($ch_dl, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 15,
+                    CURLOPT_HTTPHEADER => ['User-Agent: SYNAX-Visual/2.0', 'Accept: image/webp,image/png,image/jpeg,image/*'],
+                ]);
+                $dl_raw = curl_exec($ch_dl);
+                $dl_code = curl_getinfo($ch_dl, CURLINFO_HTTP_CODE);
+                $dl_ct = strtolower((string)curl_getinfo($ch_dl, CURLINFO_CONTENT_TYPE));
+                curl_close($ch_dl);
+                if ($dl_code === 200 && is_string($dl_raw) && strlen($dl_raw) > 5000) {
+                    $png_b64_out = base64_encode($dl_raw);
+                    if (strpos($dl_ct, 'webp') !== false || substr($dl_raw, 0, 4) === 'RIFF') {
+                        $img_mime_out = 'image/webp';
+                    } elseif (strpos($dl_ct, 'png') !== false || substr($dl_raw, 0, 4) === "\x89PNG") {
+                        $img_mime_out = 'image/png';
+                    } else {
+                        $img_mime_out = 'image/jpeg';
+                    }
+                    $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+                }
             }
         }
     }

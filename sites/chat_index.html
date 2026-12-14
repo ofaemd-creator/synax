@@ -4588,8 +4588,9 @@
       try {
         const nw = imgEl.naturalWidth || 1024;
         const nh = imgEl.naturalHeight || 1024;
-        // Crop bottom 6% safety margin to eliminate any upstream corner watermark completely
-        const cropH = Math.round(nh * 0.94);
+        // Clean server-generated FLUX images have zero upstream watermark — keep full 100% frame!
+        const isCleanServerImg = String(imgEl.src || '').startsWith('data:image/');
+        const cropH = isCleanServerImg ? nh : Math.round(nh * 0.94);
         const c = document.createElement('canvas');
         c.width = nw;
         c.height = cropH;
