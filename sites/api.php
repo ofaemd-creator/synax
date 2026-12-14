@@ -2119,7 +2119,7 @@ $is_followup_or_personal = (bool)preg_match(
     $prompt
 );
 $is_person_or_entity_research = (bool)preg_match(
-    '/\b(kimdir|hakkında|araştır|bul|incele|tara|profil|profili|profilleri|hesap|hesabı|hesapları|hesabını|sosyal\s*medya|instagram|linkedin|twitter|youtube|tiktok|facebook|github|orcid|scholar|biyografi|özgeçmiş|kurucu|şirket|doktor|prof\.?|doç\.?|akademisyen|yazar|sanatçı|siyasetçi|iş\s*insanı|nerede\s*çalışıyor|who\s+is|find\s+out|research|profile|account|social\s+media|biography|website|web\s*sitesi)\b/iu',
+    '/\b(kimdir|hakkında|araştır|bul|incele|tara|profil|profili|profilleri|hesap|hesabı|hesapları|hesabını|sosyal\s*medya|instagram|linkedin|twitter|youtube|tiktok|facebook|github|orcid|scholar|biyografi|özgeçmiş|kurucu|şirket|doktor|prof\.?|doç\.?|akademisyen|yazar|sanatçı|siyasetçi|iş\s*insanı|nerede\s*çalışıyor|who\s+is|find\s+out|research|profile|account|social\s+media|biography)\b/iu',
     $prompt
 );
 $needs_live_web = $is_person_or_entity_research || (bool)preg_match(
@@ -2134,9 +2134,9 @@ $is_tech_or_code = in_array($cmd_name, ['kod', 'hata', 'tdd', 'mimari', 'review'
     || (bool)preg_match('/\b(python|javascript|typescript|php|react|vue|next\.?js|rust|golang|docker|kubernetes|sql|github|api|sdk|kütüphane|framework|hata kodu|error|bug)\b/iu', $prompt);
 
 $is_meta_planning_only = (bool)preg_match(
-    '/(planlamak\s+istiyorum|yapılandırmama\s+yardım\s+et|seçmeme\s+ve\s+görselleştirmeme\s+yardım|gereksinimleri\s+netleştirelim|nasıl\s+başlamalıyım)/iu',
+    '/(planlamak\s+istiyorum|yapılandırmama\s+yardım\s+et|seçmeme\s+ve\s+görselleştirmeme\s+yardım|gereksinimleri\s+netleştirelim|nasıl\s+başlamalıyım|yapabilir\s*misin|edebilir\s*misin|yazar\s*mısın|oluşturabilir\s*misin|tasarlayabilir\s*misin|kurabilir\s*misin|neler\s*yapabilirsin|hangi\s*becerilerin)/iu',
     $prompt
-) && mb_strlen($prompt, 'UTF-8') < 180;
+) && !$has_url_in_prompt && mb_strlen($prompt, 'UTF-8') < 180;
 
 if (!$enable_web_rag || $is_greeting || $is_meta_planning_only) {
     $should_run_rag = false;
