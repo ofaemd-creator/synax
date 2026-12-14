@@ -3101,6 +3101,25 @@ if ($is_humor_or_wit) {
 }
 
 // Build multi-turn messages array for the LLM (up to 24 clean turns for deep conversational coherence)
+// Inject compact verified Daily Freshness Digest (PubMed 2026 + TR News + Mevzuat) on current-events / medical-guideline queries
+$daily_digest_file = __DIR__ . '/synax_daily_digest.json';
+if (!$is_short_or_ambiguous && is_file($daily_digest_file) && ($needs_live_web || $is_medical_or_academic)) {
+    $dd = json_decode((string)@file_get_contents($daily_digest_file), true);
+    if (is_array($dd) && !empty($dd['generated_at_utc'])) {
+        $dd_lines = ["\nSYNAX GÜNLÜK DOĞRULANMIŞ 2026 BİLGİ ÖZETİ ({$dd['generated_at_utc']}):"];
+        foreach (array_slice($dd['pubmed_latest'] ?? [], 0, 3) as $pm) {
+            $dd_lines[] = "- [PubMed PMID:{$pm['pmid']}] {$pm['title']} ({$pm['pubdate']})";
+        }
+        foreach (array_slice($dd['tr_news'] ?? [], 0, 3) as $nw) {
+            $dd_lines[] = "- [Güncel Haber] {$nw['title']} ({$nw['source']})";
+        }
+        if (!empty($dd['mevzuat_checked'])) {
+            $dd_lines[] = "- [Mevzuat.gov.tr] 31275 Engellilik, 17229 SUT, 38968 Maluliyet doğrulama tarihi: {$dd['generated_at_utc']}";
+        }
+        $system_prompt .= implode("\n", $dd_lines) . "\n";
+    }
+}
+
 $llm_messages = [
     ['role' => 'system', 'content' => $system_prompt],
 ];
@@ -3538,13 +3557,11 @@ $wave2_stream_timeout = $is_long_form ? 80 : 45;
 $race_wave_1 = [];
 $race_wave_2 = [];
 
-// Strict Quality Order with Per-Model TPM-Safe Budgets (prevents Groq HTTP 413/429 pre-flight rejections!):
+// Strict 2025-2026 Freshness & Quality Order with Per-Model TPM-Safe Budgets:
 if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
     $race_wave_1[] = ['tier' => 'Groq LPU 120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
-    if ($preferred_backbone !== 'llama-3.3-70b-versatile') {
-        $race_wave_1[] = ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.3-70b-versatile', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => min(3500, $target_max_tokens)];
-    }
-    // Llama-4 Scout has a massive 30,000 TPM bucket on Groq — immune to back-to-back Q1 TPM exhaustion!
+    // Promote 2025 Llama-4 Maverick & Scout + Qwen3 ahead of older 2024 Llama-3.3
+    $race_wave_1[] = ['tier' => 'Groq LPU Maverick', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-maverick-17b-128e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
     $race_wave_1[] = ['tier' => 'Groq LPU Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
     $race_wave_1[] = ['tier' => 'Groq LPU Qwen32B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'qwen/qwen3-32b', 'headers' => [], 'no_think' => false, 'compact_sys' => 2400, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => 2400];
 }
@@ -3556,8 +3573,11 @@ if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
     $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 
-// Secondary Emergency Fallbacks (Pollinations REMOVED permanently for privacy & quality!)
+// Secondary Emergency Fallbacks (2024 Llama-3.3 moved here as reliable fallback)
 if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+    if ($preferred_backbone !== 'llama-3.3-70b-versatile') {
+        $race_wave_2[] = ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.3-70b-versatile', 'headers' => [], 'no_think' => false, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => min(3500, $target_max_tokens)];
+    }
     $race_wave_2[] = ['tier' => 'Groq LPU Fast', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.1-8b-instant', 'headers' => [], 'no_think' => false, 'compact_sys' => 2000, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => 2048];
 }
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
@@ -3789,7 +3809,26 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
 // If a Multimodal Vision image is attached, route strictly to Vision-capable models (Groq Llama-4 Vision -> OpenRouter Gemma-4 Vision -> SYNAX Core 2.0 Native Vision)
 if ($vision_image_url !== '') {
     // Keep vision payload clean & compatible across all OpenAI-compatible vision endpoints
-    $llm_messages = [
+    // Inject compact verified Daily Freshness Digest (PubMed 2026 + TR News + Mevzuat) on current-events / medical-guideline queries
+$daily_digest_file = __DIR__ . '/synax_daily_digest.json';
+if (!$is_short_or_ambiguous && is_file($daily_digest_file) && ($needs_live_web || $is_medical_or_academic)) {
+    $dd = json_decode((string)@file_get_contents($daily_digest_file), true);
+    if (is_array($dd) && !empty($dd['generated_at_utc'])) {
+        $dd_lines = ["\nSYNAX GÜNLÜK DOĞRULANMIŞ 2026 BİLGİ ÖZETİ ({$dd['generated_at_utc']}):"];
+        foreach (array_slice($dd['pubmed_latest'] ?? [], 0, 3) as $pm) {
+            $dd_lines[] = "- [PubMed PMID:{$pm['pmid']}] {$pm['title']} ({$pm['pubdate']})";
+        }
+        foreach (array_slice($dd['tr_news'] ?? [], 0, 3) as $nw) {
+            $dd_lines[] = "- [Güncel Haber] {$nw['title']} ({$nw['source']})";
+        }
+        if (!empty($dd['mevzuat_checked'])) {
+            $dd_lines[] = "- [Mevzuat.gov.tr] 31275 Engellilik, 17229 SUT, 38968 Maluliyet doğrulama tarihi: {$dd['generated_at_utc']}";
+        }
+        $system_prompt .= implode("\n", $dd_lines) . "\n";
+    }
+}
+
+$llm_messages = [
         [
             'role' => 'user',
             'content' => [
