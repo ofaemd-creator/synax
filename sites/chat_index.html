@@ -419,6 +419,37 @@
   </script>
 </head>
   <body class="h-[100dvh] flex overflow-hidden">
+<style id="synax-unified-theme">
+.synax-suite-bar{
+  position:sticky!important;top:0!important;z-index:9999!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex-wrap:nowrap!important;gap:12px!important;height:52px!important;padding:0 20px!important;
+  background:rgba(255,255,255,0.94)!important;border-bottom:1px solid #e2e8f0!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif!important;
+  font-size:12.5px!important;overflow-x:auto!important;width:100%!important;box-sizing:border-box!important;
+}
+.synax-suite-bar .sb-brand{
+  display:inline-flex!important;align-items:center!important;gap:8px!important;
+  color:#0f172a!important;font-weight:800!important;font-size:14px!important;
+  text-decoration:none!important;letter-spacing:-0.02em!important;white-space:nowrap!important;flex-shrink:0!important;
+}
+.synax-suite-bar .sb-mark{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:26px!important;height:26px!important;border-radius:7px!important;
+  background:#0f766e!important;color:#ffffff!important;font-size:11px!important;font-weight:800!important;
+}
+.synax-suite-bar .sb-links{display:flex!important;align-items:center!important;gap:4px!important;flex-wrap:nowrap!important;}
+.synax-suite-bar .sb-links a{
+  color:#475569!important;text-decoration:none!important;padding:6px 11px!important;
+  border-radius:999px!important;border:1px solid transparent!important;font-weight:600!important;
+  white-space:nowrap!important;transition:background .15s,color .15s!important;
+}
+.synax-suite-bar .sb-links a:hover{color:#0f172a!important;background:#f1f5f9!important;}
+.synax-suite-bar .sb-links a.active{color:#0f766e!important;background:rgba(13,148,136,0.12)!important;border-color:rgba(13,148,136,0.22)!important;}
+</style>
+<nav class="synax-suite-bar" aria-label="SYNAX Suite Navigation"><a class="sb-brand" href="https://synaxcode.com"><span class="sb-mark">SX</span><span>SYNAX</span></a><div class="sb-links"><a href="https://synaxcode.com">Ana Portal</a><a href="https://chat.synaxcode.com" class="active">Chat 2.0</a><a href="https://code.synaxcode.com">Web IDE</a><a href="https://social.synaxcode.com">Social Studio</a><a href="https://synaxcode.org">Akademik</a><a href="https://synaxcode.com/benchmarks.html">Benchmarks</a><a href="https://synaxcode.com/news.html">Haberler</a><a href="https://synaxcode.com/legal.html">Lisans & KVKK</a></div></nav>
+
   <!-- Crisp Minimal SVG Icon Sprite (Prototype-Faithful 1.7px Stroke) -->
   <svg style="display:none" aria-hidden="true"><defs>
     <symbol id="sx-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
