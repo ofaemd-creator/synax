@@ -3570,7 +3570,16 @@ if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
     $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
+    if ($enable_deep_think || $is_long_form) {
+        $race_wave_1[] = ['tier' => 'NVIDIA NIM Qwen3-235B', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'qwen/qwen3-235b-a22b', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+        $race_wave_1[] = ['tier' => 'NVIDIA NIM DeepSeek-R1', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'deepseek-ai/deepseek-r1', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
     $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+}
+if ($server_openrouter_key && ($enable_deep_think || $is_long_form) && in_array($provider_pref, ['auto', 'openrouter'], true)) {
+    $or_headers_dt = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
+    $race_wave_1[] = ['tier' => 'OpenRouter Qwen3-235B', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'qwen/qwen3-235b-a22b:free', 'headers' => $or_headers_dt, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    $race_wave_1[] = ['tier' => 'OpenRouter DeepSeek-R1', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'deepseek/deepseek-r1-0528:free', 'headers' => $or_headers_dt, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 
 // Secondary Emergency Fallbacks (2024 Llama-3.3 moved here as reliable fallback)
