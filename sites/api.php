@@ -2134,7 +2134,7 @@ $is_tech_or_code = in_array($cmd_name, ['kod', 'hata', 'tdd', 'mimari', 'review'
     || (bool)preg_match('/\b(python|javascript|typescript|php|react|vue|next\.?js|rust|golang|docker|kubernetes|sql|github|api|sdk|kütüphane|framework|hata kodu|error|bug)\b/iu', $prompt);
 
 $is_meta_planning_only = (bool)preg_match(
-    '/(planlamak\s+istiyorum|yapılandırmama\s+yardım\s+et|seçmeme\s+ve\s+görselleştirmeme\s+yardım|gereksinimleri\s+netleştirelim|nasıl\s+başlamalıyım|yapabilir\s*misin|edebilir\s*misin|yazar\s*mısın|oluşturabilir\s*misin|tasarlayabilir\s*misin|kurabilir\s*misin|neler\s*yapabilirsin|hangi\s*becerilerin)/iu',
+    '/(planlamak\s+istiyorum|yapılandırmama\s+yardım\s+et|seçmeme\s+ve\s+görselleştirmeme\s+yardım|gereksinimleri\s+netleştirelim|nasıl\s+başlamalıyım|yapabilir\s*misin|edebilir\s*misin|yazar\s*mısın|oluşturabilir\s*misin|tasarlayabilir\s*misin|kurabilir\s*misin|neler\s*yapabilirsin|hangi\s*becerilerin|bilgilerin\s+güncel\s+mi|son\s+tarih\s+nedir|bilgi\s+kesim|hangi\s+yıldayız|bugün\s+(?:tarih|gün)\s+ne)/iu',
     $prompt
 ) && !$has_url_in_prompt && mb_strlen($prompt, 'UTF-8') < 180;
 
@@ -3679,9 +3679,10 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
         CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_HTTPHEADER => $headers,
         CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_LOW_SPEED_LIMIT => 1,
-        CURLOPT_LOW_SPEED_TIME => intval($route['low_speed_time'] ?? 24),
-        CURLOPT_TIMEOUT => $route['stream_timeout'] ?? ($route['timeout'] ?? 65),
+        CURLOPT_LOW_SPEED_TIME => min(10, intval($route['low_speed_time'] ?? 8)),
+        CURLOPT_TIMEOUT => min(38, intval($route['stream_timeout'] ?? ($route['timeout'] ?? 35))),
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$err_body, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
             if (strlen($err_body) < 400) $err_body .= $chunk;
