@@ -1,8 +1,8 @@
 {
   "name": "synax-lang",
   "displayName": "SYNAX Chat 2.0",
-  "description": "Clean SYNAX 2.0 AI Chat tab for Visual Studio Code with surgical edit_file diffs, Local Computer Access, and Multimodal Vision.",
-  "version": "7.3.0",
+  "description": "SYNAX Sovereign 2.0 AI Chat for VS Code: 100% self-hosted Diffusion (/vision), SmolVLM+OCR, Piper Turkish MP3 (/ses), FFmpeg MP4 Reels (/reels), surgical edit_file diffs, and Local Computer Access.",
+  "version": "7.4.0",
   "publisher": "synaxcode",
   "icon": "media/synax-logo.png",
   "author": {
@@ -117,6 +117,21 @@
       {
         "command": "synax.runTokenShield",
         "title": "SYNAX Shield: Claude / Codex / Antigravity Token Kalkanı (/shield)",
+        "category": "SYNAX"
+      },
+      {
+        "command": "synax.sovereignVision",
+        "title": "SYNAX Sovereign Vision: Yerel 1024×1024 Görsel Üret (/vision)",
+        "category": "SYNAX"
+      },
+      {
+        "command": "synax.sovereignVoice",
+        "title": "SYNAX Sovereign Voice: Yerel Türkçe MP3 Seslendir (/ses)",
+        "category": "SYNAX"
+      },
+      {
+        "command": "synax.sovereignReels",
+        "title": "SYNAX Sovereign Reels: Yerel Difüzyon + Ses + MP4 Video (/reels)",
         "category": "SYNAX"
       },
       {

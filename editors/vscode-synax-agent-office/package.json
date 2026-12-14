@@ -1,8 +1,8 @@
 {
   "name": "synax-agent-office",
   "displayName": "SYNAX Agent Office",
-  "description": "Gerçek çalışan 8 ajanlık çoklu-ajan ofisi (Mimar, Kodlayıcı, Testçi, Güvenlik, Araştırmacı, Görsel/Video, Mevzuat/SUT, Akademik Q1) — otomatik 503 yeniden deneme, cerrahi diff, terminal test ve SYNAX Core 2.0 orkestrasyonu.",
-  "version": "1.1.0",
+  "description": "Gerçek çalışan 8 ajanlık çoklu-ajan ofisi (Mimar, Kodlayıcı, Testçi, Güvenlik, Araştırmacı, Sovereign Vision/Reels/Ses, Mevzuat/SUT, Akademik Q1) — yerel difüzyon (/vision), SmolVLM+OCR, Piper Türkçe MP3 (/ses), FFmpeg MP4 Reels (/reels) ve SYNAX Core 2.0 orkestrasyonu.",
+  "version": "1.2.0",
   "publisher": "synaxcode",
   "author": {
     "name": "Dr. Ömer Faruk Aydın",

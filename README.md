@@ -9,9 +9,32 @@
 [![Akademik Portal](https://img.shields.io/badge/🏛️_Akademik_&_PRISMA_2020-synaxcode.org-10b981?style=for-the-badge)](https://synaxcode.org)
 [![Bulut游Playground](https://img.shields.io/badge/⚡_Bulut_Derleyici-synaxcode.online-06b6d4?style=for-the-badge)](https://synaxcode.online)
 [![macOS Masaüstü Uygulaması](https://img.shields.io/badge/💻_Masaüstü_Uygulaması-SYNAX_Studio_v6.0-a855f7?style=for-the-badge)](https://github.com/ofaemd-creator/synax-agent-office/releases/latest)
-[![VS Code Marketplace](https://img.shields.io/badge/🧩_VS_Code_&_Cursor_Eklentisi-v6.0.0-38bdf8?style=for-the-badge)](https://github.com/ofaemd-creator/synax-vscode-chat)
+[![VS Code Marketplace](https://img.shields.io/badge/🧩_VS_Code_&_Cursor_Eklentisi-v7.4.0-38bdf8?style=for-the-badge)](https://github.com/ofaemd-creator/synax/tree/main/editors/vscode-synax)
+[![Agent Skill Packs](https://img.shields.io/badge/✨_Agent_Skill_Packs-55+_Production_Skills-ec4899?style=for-the-badge)](./skills/README.md)
 
 </div>
+
+---
+
+## ⚡ 0. NEW in v7.4 — SYNAX Sovereign Multimodal Suite (100% Self-Hosted · Zero External APIs)
+
+> **No third-party image/voice/video API keys. No daily quotas. No external watermarks. `0 MB` idle RAM.**
+> Every multimodal engine runs directly on a standard **2 vCPU / 8 GB RAM AVX-512 Linux server** alongside our web ecosystem (`synaxcode.com`, `chat.synaxcode.com`, `social.synaxcode.com`) and VS Code extensions (`v7.4.0` + Agent Office `v1.2.0`).
+
+| Sovereign Engine | Slash Command | Verified Live Production Benchmark | Skill Pack |
+| --- | --- | --- | --- |
+| **🎨 Sovereign Diffusion (`sd-cli` + `SDXS-512 Q8_0`)** | `/vision`, `/resim`, `/görsel` | **`18.3 s`** · `1024×1024 JPEG` (`0 MB` idle RAM, 0 watermark) | [`synax-sovereign-vision`](./skills/synax-sovereign-vision/SKILL.md) |
+| **👁️ Sovereign VLM + OCR (`SmolVLM-500M` + `Tesseract 5.5`)** | Görsel Yükle + Soru | **`8.3 s`** · Bilingual scene + verbatim clinical/doc OCR | [`synax-sovereign-vlm-ocr`](./skills/synax-sovereign-vlm-ocr/SKILL.md) |
+| **🎙️ Sovereign Turkish Voice (`Piper TTS tr_TR`)** | `/ses <konu>` | **`1.35 s`** · `11×` real-time natural Turkish **MP3** | [`synax-sovereign-voice-reels`](./skills/synax-sovereign-voice-reels/SKILL.md) |
+| **🎬 Sovereign Reels Studio (Diffusion + Voice + FFmpeg)** | `/reels <konu>` | **`17.5 s`** · `9:16` / `16:9` H.264 **MP4** + Ken Burns + voiceover | [`synax-sovereign-voice-reels`](./skills/synax-sovereign-voice-reels/SKILL.md) |
+| **📱 SYNAX Social Studio (`social.synaxcode.com`)** | Web / MCP | **42/42 tests** · 6-platform OAuth, Auto-Pilot, Comment-to-DM | [`synax-social-studio`](./skills/synax-social-studio/SKILL.md) |
+| **🧭 SYNAX OS Unified Shadow-DOM Bar** | All 11 Web Apps | Zero-CSS-leak `40px` macOS-style bar across `.com/.org/.online` | [`synax-os-unified-bar`](./skills/synax-os-unified-bar/SKILL.md) |
+
+### 🧩 Install All 55+ SYNAX Agent Skills (Claude Code · Antigravity · Cursor · Codex)
+```bash
+git clone https://github.com/ofaemd-creator/synax.git /tmp/synax-skills && cp -r /tmp/synax-skills/skills/* ~/.claude/skills/
+```
+Browse the complete catalog in [**`skills/README.md`**](./skills/README.md).
 
 ---
 

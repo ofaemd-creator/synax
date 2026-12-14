@@ -292,6 +292,33 @@ function activate(context) {
             provider.openFullChatEditorPanel();
             await provider._handleUserMessage('/vault');
         }),
+        vscode.commands.registerCommand('synax.sovereignVision', async () => {
+            const topic = await vscode.window.showInputBox({
+                prompt: 'SYNAX Sovereign Vision 2.0 (Yerel 1024×1024 Görsel): Ne çizelim?',
+                placeHolder: 'örn: İstanbul boğazında gün batımı'
+            });
+            if (!topic) return;
+            provider.openFullChatEditorPanel();
+            await provider._handleUserMessage(`/vision ${topic}`);
+        }),
+        vscode.commands.registerCommand('synax.sovereignVoice', async () => {
+            const topic = await vscode.window.showInputBox({
+                prompt: 'SYNAX Sovereign Voice 2.0 (Yerel Türkçe MP3): Ne seslendirelim?',
+                placeHolder: 'örn: Acil serviste sepsis ilk 1 saat yaklaşımı'
+            });
+            if (!topic) return;
+            provider.openFullChatEditorPanel();
+            await provider._handleUserMessage(`/ses ${topic}`);
+        }),
+        vscode.commands.registerCommand('synax.sovereignReels', async () => {
+            const topic = await vscode.window.showInputBox({
+                prompt: 'SYNAX Sovereign Reels 2.0 (Yerel Görsel + Türkçe Ses + MP4): Konu nedir?',
+                placeHolder: 'örn: Acil tıpta yapay zeka'
+            });
+            if (!topic) return;
+            provider.openFullChatEditorPanel();
+            await provider._handleUserMessage(`/reels ${topic}`);
+        }),
         vscode.commands.registerCommand('synax.openStudio', () => {
             provider.openFullStudioPanel();
         })
