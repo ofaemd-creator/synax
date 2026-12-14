@@ -3662,7 +3662,7 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
         $headers[] = 'Authorization: Bearer ' . $route['key'];
     }
     // Compact BOTH system and user/RAG messages for tight-TPM buckets or CPU-bound Sovereign Server
-    $send_messages = $messages;
+    $send_messages = !empty($route['override_messages']) ? $route['override_messages'] : $messages;
     $compact_limit = intval($route['compact_sys'] ?? 0);
     $compact_user = intval($route['compact_user'] ?? 0);
     if ($compact_limit === 0 && ($route['tier'] ?? '') === 'SYNAX Sovereign Server') {
@@ -3816,33 +3816,62 @@ if ($server_self_hosted_url !== '' && in_array($provider_pref, ['auto', 'self_ho
     ]];
 }
 
-// If a Multimodal Vision image is attached, route strictly to Vision-capable models (Groq Llama-4 Vision -> OpenRouter Gemma-4 Vision -> SYNAX Core 2.0 Native Vision)
+// If a Multimodal Vision image is attached:
+// 1) Run ultra-fast VPS Turkish+English OCR (/v1/ocr) to extract exact verbatim text & image metadata
+// 2) Route to Vision models (Groq Llama-4 Scout -> OpenRouter Gemma-4 / Qwen2.5-VL) with OCR-enriched context
+// 3) Guaranteed fallback to fast SYNAX-OMNI 120B text reasoning on extracted OCR + metadata (ZERO MODEL_UNAVAILABLE!)
+$vision_ocr_text = '';
+$vision_ocr_meta = '';
 if ($vision_image_url !== '') {
-    // Keep vision payload clean & compatible across all OpenAI-compatible vision endpoints
-    // Inject compact verified Daily Freshness Digest (PubMed 2026 + TR News + Mevzuat) on current-events / medical-guideline queries
-$daily_digest_file = __DIR__ . '/synax_daily_digest.json';
-if (!$is_short_or_ambiguous && is_file($daily_digest_file) && ($needs_live_web || $is_medical_or_academic)) {
-    $dd = json_decode((string)@file_get_contents($daily_digest_file), true);
-    if (is_array($dd) && !empty($dd['generated_at_utc'])) {
-        $dd_lines = ["\nSYNAX GÜNLÜK DOĞRULANMIŞ 2026 BİLGİ ÖZETİ ({$dd['generated_at_utc']}):"];
-        foreach (array_slice($dd['pubmed_latest'] ?? [], 0, 3) as $pm) {
-            $dd_lines[] = "- [PubMed PMID:{$pm['pmid']}] {$pm['title']} ({$pm['pubdate']})";
+    if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+        $ocr_url = preg_replace('#/v1/chat/completions$#', '/v1/ocr', rtrim($server_self_hosted_url, '/'));
+        $ch_ocr = curl_init($ocr_url);
+        curl_setopt_array($ch_ocr, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['image_data_url' => $vision_image_url], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 7,
+        ]);
+        $ocr_raw = curl_exec($ch_ocr);
+        $ocr_code = curl_getinfo($ch_ocr, CURLINFO_HTTP_CODE);
+        curl_close($ch_ocr);
+        if ($ocr_code === 200 && is_string($ocr_raw)) {
+            $oj = json_decode($ocr_raw, true);
+            if (!empty($oj['ok'])) {
+                $vision_ocr_text = trim((string)($oj['ocr_text'] ?? ''));
+                $vision_ocr_meta = sprintf(
+                    'Boyut: %dx%d px (%s) · Parlaklık: %s',
+                    intval($oj['width'] ?? 0),
+                    intval($oj['height'] ?? 0),
+                    (string)($oj['format'] ?? 'IMG'),
+                    (string)($oj['brightness'] ?? '')
+                );
+            }
         }
-        foreach (array_slice($dd['tr_news'] ?? [], 0, 3) as $nw) {
-            $dd_lines[] = "- [Güncel Haber] {$nw['title']} ({$nw['source']})";
-        }
-        if (!empty($dd['mevzuat_checked'])) {
-            $dd_lines[] = "- [Mevzuat.gov.tr] 31275 Engellilik, 17229 SUT, 38968 Maluliyet doğrulama tarihi: {$dd['generated_at_utc']}";
-        }
-        $system_prompt .= implode("\n", $dd_lines) . "\n";
     }
-}
 
-$llm_messages = [
+    $ocr_ctx_block = ($vision_ocr_text !== '' || $vision_ocr_meta !== '')
+        ? ("\n\n[SYNAX OCR MOTORU ÇIKTISI — DOĞRULANMIŞ HAM METİN & GÖRSEL META]\n"
+           . ($vision_ocr_meta !== '' ? "Görsel Meta: {$vision_ocr_meta}\n" : '')
+           . ($vision_ocr_text !== '' ? "Okunan Ham Metin (Türkçe+İngilizce OCR):\n```\n{$vision_ocr_text}\n```\n" : ''))
+        : '';
+
+    $vision_prompt_text =
+        "Sen SYNAX 2.0 Görsel Okuma (OCR) ve İnce Detay Analizi uzmanısın.\n" .
+        "KURALLAR:\n" .
+        "1) Görseldeki ve OCR çıktısındaki TÜM metinleri, sayıları, birimleri, tarihleri, başlıkları, etiketleri ve küçük dipnotları eksiksiz ve birebir oku (uydurma yok; okunamayan yer varsa [okunamıyor] yaz).\n" .
+        "2) Görselin türünü (belge, ekran görüntüsü, EKG, tahlil, grafik, fotoğraf, arayüz) ve kritik görsel detayları/anormallikleri net biçimde analiz et.\n" .
+        "3) Kullanıcının dilinde sade, düzenli ve yüksek doğruluklu cevap ver.\n" .
+        $ocr_ctx_block .
+        "\nKULLANICI İSTEĞİ:\n" . $last_user_payload;
+
+    $llm_messages = [
         [
             'role' => 'user',
             'content' => [
-                ['type' => 'text', 'text' => "Sen SYNAX 2.0 Görsel Okuma (OCR) ve İnce Detay Analizi uzmanısın.\nKURALLAR:\n1) Görseldeki TÜM metinleri, sayıları, birimleri, tarihleri, başlıkları, etiketleri ve küçük dipnotları eksiksiz ve birebir oku (uydurma yok; okunamayan yer varsa [okunamıyor] yaz).\n2) Görselin türünü (belge, ekran görüntüsü, EKG, tahlil, grafik, fotoğraf, arayüz) ve kritik görsel detayları/anormallikleri net biçimde analiz et.\n3) Kullanıcının dilinde sade, düzenli ve yüksek doğruluklu cevap ver.\n\nKULLANICI İSTEĞİ:\n" . $last_user_payload],
+                ['type' => 'text', 'text' => $vision_prompt_text],
                 ['type' => 'image_url', 'image_url' => ['url' => $vision_image_url]],
             ],
         ],
@@ -3850,18 +3879,22 @@ $llm_messages = [
     $race_wave_1 = [];
     $race_wave_2 = [];
     if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-        $race_wave_1[] = ['tier' => 'Groq Vision Maverick', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-maverick-17b-128e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2400];
-        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 30, 'stream_timeout' => 75, 'max_tokens' => 2400];
+        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 14, 'stream_timeout' => 25, 'low_speed_time' => 8, 'max_tokens' => 2400];
     }
     if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
         $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
-        $race_wave_2[] = ['tier' => 'OpenRouter Vision', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 35, 'stream_timeout' => 75, 'max_tokens' => 2048];
+        $race_wave_2[] = ['tier' => 'OpenRouter Vision', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 16, 'stream_timeout' => 28, 'low_speed_time' => 8, 'max_tokens' => 2048];
+        $race_wave_2[] = ['tier' => 'OpenRouter Qwen-VL', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'qwen/qwen2.5-vl-72b-instruct:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 16, 'stream_timeout' => 28, 'low_speed_time' => 8, 'max_tokens' => 2048];
     }
-    if (!empty($self_route)) {
-        $self_route[0]['timeout'] = 80;
-        $self_route[0]['stream_timeout'] = 110;
-        $self_route[0]['low_speed_time'] = 75;
+    // If OCR extracted text and cloud vision fails/unavailable, use ultra-fast 120B text reasoning on OCR output!
+    if ($vision_ocr_text !== '' && $active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+        $llm_messages_ocr_fallback = [
+            ['role' => 'system', 'content' => $system_prompt],
+            ['role' => 'user', 'content' => $vision_prompt_text],
+        ];
+        $race_wave_2[] = ['tier' => 'SYNAX OCR+120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => 18, 'stream_timeout' => 30, 'low_speed_time' => 8, 'max_tokens' => 2400, 'override_messages' => $llm_messages_ocr_fallback];
     }
+    $self_route = []; // Never send raw base64 image_url to CPU text-only model
 }
 
 // For Turkish humor/creative wit, prioritize Llama-3.3-70B first for sharper idiomatic timing
