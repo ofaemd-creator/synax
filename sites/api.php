@@ -3139,7 +3139,8 @@ if (!empty($client_messages)) {
 // SYNAX 2.0 NATIVE VISUAL ENGINE: /gorsel OR Natural-Language Image Generation ("resim üret", "görsel oluştur", "diyagram çiz", "generate image")
 $raw_prompt_trim = trim($prompt);
 $raw_img_check = trim((string)($data['image_data_url'] ?? ''));
-$is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel', 'resim'], true) || (bool)preg_match('/^\/(gorsel|görsel|resim)\b/iu', $raw_prompt_trim);
+$is_gorsel_cmd = (in_array($cmd_name, ['gorsel', 'görsel', 'resim'], true) || (bool)preg_match('/^\/(gorsel|görsel|resim)\b/iu', $raw_prompt_trim))
+    || (($raw_img_check === '') && ($cmd_name === 'vision' || (bool)preg_match('/^\/vision\b/iu', $raw_prompt_trim)));
 $is_natural_img_gen = ($raw_img_check === '') && empty($attached_context) && (bool)preg_match(
     '/('
     . '(görsel\w*|resim\w*|resmi\w*|fotoğraf\w*|illüstrasyon\w*|portre\w*|karikatür\w*|afiş\w*|poster\w*|kapak\w*|logo\w*)\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+|lütfen\s+|gerçek\w*\s+){0,3}(üret\w*|oluştur\w*|çiz\w*|tasarla\w*|yap\w*|hazırla\w*|çek\w*|ver\w*|getir\w*)'
@@ -3151,7 +3152,7 @@ $is_natural_img_gen = ($raw_img_check === '') && empty($attached_context) && (bo
     $raw_prompt_trim
 );
 if ($is_gorsel_cmd || $is_natural_img_gen) {
-    $img_topic = trim((string)preg_replace('/^\/(gorsel|görsel|resim)\b\s*/iu', '', $raw_prompt_trim));
+    $img_topic = trim((string)preg_replace('/^\/(gorsel|görsel|resim|vision)\b\s*/iu', '', $raw_prompt_trim));
     if ($img_topic === '') $img_topic = 'SYNAX Core 2.0 Mimari';
     $svg_out = '';
     $png_b64_out = '';

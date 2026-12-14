@@ -42,10 +42,16 @@ function synax_skill_catalog(): array {
             'SYNAX Core 2.0 yerel görsel motoru ile vektörel görsel oluştur.',
             'üretim'
         ],
+        'vision' => [
+            'SYNAX Sovereign Vision 2.0 — Yerel Difüzyon Görsel Üretimi & Görsel Analiz/OCR Stüdyosu',
+            'synax-omni-ultra', false, 'all',
+            'SYNAX Sovereign Vision 2.0 motoru ile sıfır dış servis, sıfır filigran gerçek görsel üret veya yüklenen görseli analiz et.',
+            'üretim'
+        ],
         'görsel' => [
-            'SYNAX Core 2.0 sıfır-API vektörel görsel/diyagram üretimi',
-            'synax-core-1.5', false, 'all',
-            'SYNAX Core 2.0 yerel görsel motoru ile vektörel görsel oluştur.',
+            'SYNAX Sovereign Vision 2.0 — Yerel Difüzyon 1024×1024 Görsel Üretimi (Sıfır API, Sıfır Filigran)',
+            'synax-omni-ultra', false, 'all',
+            'SYNAX Sovereign Vision 2.0 yerel difüzyon motoru ile gerçek 1024×1024 görsel oluştur.',
             'üretim'
         ],
         'kalibre' => [
@@ -55,9 +61,9 @@ function synax_skill_catalog(): array {
             'sistem'
         ],
         'resim' => [
-            'SYNAX 2.0 fotogerçekçi / sanatsal görsel üretimi (PNG + SVG indirme)',
+            'SYNAX Sovereign Vision 2.0 — Yerel Difüzyon 1024×1024 Gerçek Fotoğraf & İllüstrasyon Üretimi',
             'synax-omni-ultra', false, 'all',
-            'SYNAX 2.0 görsel motoru ile yüksek kaliteli görsel oluştur.',
+            'SYNAX Sovereign Vision 2.0 yerel difüzyon motoru ile yüksek kaliteli gerçek görsel oluştur.',
             'üretim'
         ],
         'video' => [

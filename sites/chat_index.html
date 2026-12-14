@@ -4821,20 +4821,8 @@
       const totalMs = scenes.reduce((acc, s) => acc + Math.max(2500, (s.duration || 4) * 1000), 0);
       let lastSpokenIdx = -1;
 
-      // Preload 100% Free AI backgrounds (bottom 6% cropped so zero external watermark ever appears)
+      // 100% Sovereign SYNAX Studio Canvas Backdrops (zero third-party image URLs, zero external watermarks)
       const sceneImgs = new Array(scenes.length).fill(null);
-      let loadedScenes = 0;
-      const imgW = aspect === '9:16' ? 540 : 960;
-      const imgH = aspect === '9:16' ? 960 : 540;
-      scenes.forEach((sc, idx) => {
-        const vp = (sc.visual_prompt || sc.headline || data.title || '').trim();
-        if (!vp) return;
-        const im = new Image();
-        im.crossOrigin = 'anonymous';
-        im.onload = () => { sceneImgs[idx] = im; loadedScenes++; };
-        im.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(vp + ', cinematic film still, photorealistic, dramatic lighting, no watermark, no text, no logo')
-          + `?width=${imgW}&height=${imgH}&model=flux&nologo=true&enhance=false&seed=${100 + idx * 37}`;
-      });
       const tStart = performance.now();
 
       function wrapLines(text, maxW) {
