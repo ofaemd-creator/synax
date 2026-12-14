@@ -3153,12 +3153,49 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     $visual_engine_label = 'SYNAX-Core 2.0 Visual';
     $is_diagram_req = (bool)preg_match('/\b(diyagram|şema|akış\s*şeması|flowchart|architecture|mimari\s*şema|grafik|tablo)\b/iu', $img_topic);
 
-    // 0. 100% FREE Photorealistic FLUX Engine (Server-side cropped to remove ANY third-party bottom watermark; NEVER leaks external URL!)
+    // 0. 100% FREE Studio-Grade FLUX Engine with Fast AI Art-Director Prompt Translation + Aspect-Preserving Sharp Crop
     if (!$is_diagram_req) {
+        $clean_subject = trim((string)preg_replace('/\b(görsel\w*|resim\w*|resmi\w*|fotoğraf\w*|üret\w*|oluştur\w*|çiz\w*|tasarla\w*|yap\w*|bana|lütfen|bir|de|da|hemen)\b/iu', ' ', $img_topic));
+        $clean_subject = trim((string)preg_replace('/\s+/', ' ', $clean_subject));
+        if ($clean_subject === '') $clean_subject = $img_topic;
+
+        // 0a. Fast 0.5s AI Art-Director: convert Turkish/raw request into a rich English studio photography / illustration prompt
+        $art_prompt = $clean_subject;
+        if ($active_key) {
+            $ch_ad = curl_init('https://api.groq.com/openai/v1/chat/completions');
+            curl_setopt_array($ch_ad, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode([
+                    'model' => 'llama-3.1-8b-instant',
+                    'messages' => [
+                        ['role' => 'system', 'content' => 'You are an award-winning commercial art director and photographer. Rewrite the user image request into ONE vivid, photorealistic English FLUX image prompt (max 55 words). Specify subject details, lighting (soft studio/golden hour/volumetric), camera lens (e.g. 85mm f/1.8 shallow depth of field), rich textures, and clean composition. Never include words like watermark, logo, text, or UI unless the user explicitly asked for text. Output ONLY the English prompt.'],
+                        ['role' => 'user', 'content' => $clean_subject],
+                    ],
+                    'temperature' => 0.5,
+                    'max_tokens' => 110,
+                ], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 5,
+            ]);
+            $ad_raw = curl_exec($ch_ad);
+            $ad_code = curl_getinfo($ch_ad, CURLINFO_HTTP_CODE);
+            curl_close($ch_ad);
+            if ($ad_code === 200 && is_string($ad_raw)) {
+                $adj = json_decode($ad_raw, true);
+                $ad_txt = trim((string)($adj['choices'][0]['message']['content'] ?? ''));
+                $ad_txt = trim($ad_txt, "\"' \n\r");
+                if (strlen($ad_txt) >= 12 && strlen($ad_txt) <= 450) {
+                    $art_prompt = $ad_txt;
+                }
+            }
+        }
+
         $flux_seed = random_int(1000, 999999);
-        $flux_prompt = $img_topic . ', ultra detailed, cinematic lighting, 8k, clean full-bleed composition, no watermark, no logo, no text, no signature';
+        $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio color grading, high dynamic range, clean frame, no watermark, no logo, no signature';
         $flux_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
-            . '?width=1024&height=1024&model=flux&nologo=true&enhance=false&seed=' . $flux_seed;
+            . '?width=1280&height=1280&model=flux&nologo=true&enhance=true&seed=' . $flux_seed;
         $ch_fl = curl_init($flux_url);
         curl_setopt_array($ch_fl, [
             CURLOPT_RETURNTRANSFER => true,
@@ -3172,19 +3209,26 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $fl_ct = strtolower((string)curl_getinfo($ch_fl, CURLINFO_CONTENT_TYPE));
         curl_close($ch_fl);
         if ($fl_code === 200 && is_string($fl_raw) && strlen($fl_raw) > 5000 && strpos($fl_ct, 'image/') !== false) {
-            // MANDATORY SERVER-SIDE WATERMARK STRIP: crop off bottom 18% & right 4% so NO third-party mark can ever survive!
+            // MANDATORY SERVER-SIDE WATERMARK STRIP with EXACT 1:1 ASPECT PRESERVATION (zero stretching!) + subtle sharpening
             $clean_bytes = '';
             if (function_exists('imagecreatefromstring') && function_exists('imagecreatetruecolor')) {
                 $src_im = @imagecreatefromstring($fl_raw);
                 if ($src_im !== false) {
                     $sw = imagesx($src_im);
                     $sh = imagesy($src_im);
-                    $crop_w = max(64, (int)round($sw * 0.96));
-                    $crop_h = max(64, (int)round($sh * 0.80)); // permanently removes bottom 20% watermark zone
-                    $dst_im = imagecreatetruecolor(1024, 1024);
-                    imagecopyresampled($dst_im, $src_im, 0, 0, 0, 0, 1024, 1024, $crop_w, $crop_h);
+                    // Preserve true 1:1 square proportions while removing bottom 18% watermark strip!
+                    $crop_side = max(64, min($sw, (int)round($sh * 0.82)));
+                    $src_x = max(0, (int)floor(($sw - $crop_side) / 2));
+                    $out_size = min(1024, max(768, $crop_side));
+                    $dst_im = imagecreatetruecolor($out_size, $out_size);
+                    imagecopyresampled($dst_im, $src_im, 0, 0, $src_x, 0, $out_size, $out_size, $crop_side, $crop_side);
+                    // Subtle photographic unsharp mask for crisp edges
+                    if (function_exists('imageconvolution')) {
+                        $sharpen = [[0.0, -0.5, 0.0], [-0.5, 3.0, -0.5], [0.0, -0.5, 0.0]];
+                        @imageconvolution($dst_im, $sharpen, 1.0, 0.0);
+                    }
                     ob_start();
-                    imagejpeg($dst_im, null, 92);
+                    imagejpeg($dst_im, null, 95);
                     $gd_out = ob_get_clean();
                     imagedestroy($src_im);
                     imagedestroy($dst_im);
@@ -3196,7 +3240,7 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             }
             if ($clean_bytes !== '') {
                 $png_b64_out = base64_encode($clean_bytes);
-                $visual_engine_label = 'SYNAX 2.0 Görsel Motoru';
+                $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
             }
         }
     }
