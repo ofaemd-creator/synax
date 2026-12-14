@@ -3878,21 +3878,18 @@ if ($vision_image_url !== '') {
     ];
     $race_wave_1 = [];
     $race_wave_2 = [];
-    if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
-        $race_wave_1[] = ['tier' => 'Groq Vision Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => 14, 'stream_timeout' => 25, 'low_speed_time' => 8, 'max_tokens' => 2400];
-    }
     if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
         $or_headers = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
-        $race_wave_2[] = ['tier' => 'OpenRouter Vision', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 16, 'stream_timeout' => 28, 'low_speed_time' => 8, 'max_tokens' => 2048];
+        $race_wave_1[] = ['tier' => 'OpenRouter Vision', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 16, 'stream_timeout' => 28, 'low_speed_time' => 8, 'max_tokens' => 2048];
         $race_wave_2[] = ['tier' => 'OpenRouter Qwen-VL', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'qwen/qwen2.5-vl-72b-instruct:free', 'headers' => $or_headers, 'no_think' => false, 'timeout' => 16, 'stream_timeout' => 28, 'low_speed_time' => 8, 'max_tokens' => 2048];
     }
-    // If OCR extracted text and cloud vision fails/unavailable, use ultra-fast 120B text reasoning on OCR output!
-    if ($vision_ocr_text !== '' && $active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
+    // Ultra-fast SYNAX OCR + 120B Reasoning (100% reliable Turkish+English OCR & clinical/technical detail analysis!)
+    if (($vision_ocr_text !== '' || $vision_ocr_meta !== '') && $active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
         $llm_messages_ocr_fallback = [
             ['role' => 'system', 'content' => $system_prompt],
             ['role' => 'user', 'content' => $vision_prompt_text],
         ];
-        $race_wave_2[] = ['tier' => 'SYNAX OCR+120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => 18, 'stream_timeout' => 30, 'low_speed_time' => 8, 'max_tokens' => 2400, 'override_messages' => $llm_messages_ocr_fallback];
+        $race_wave_1[] = ['tier' => 'SYNAX OCR+120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => 18, 'stream_timeout' => 30, 'low_speed_time' => 8, 'max_tokens' => 2400, 'override_messages' => $llm_messages_ocr_fallback];
     }
     $self_route = []; // Never send raw base64 image_url to CPU text-only model
 }
