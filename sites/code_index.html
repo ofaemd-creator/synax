@@ -329,30 +329,15 @@
   <script src="https://synaxcode.com/synax_os_bar.js?v=1" defer></script>
 </head>
 <body>
-<style id="synax-suite-bar-css">
-.synax-suite-bar{position:sticky;top:0;z-index:99999;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 16px;background:rgba(8,16,22,0.94);backdrop-filter:blur(10px);border-bottom:1px solid rgba(142,226,219,0.18);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;font-size:12px;line-height:1.2}
-.synax-suite-bar .sb-brand{font-weight:800;color:#8ee2db;text-decoration:none;letter-spacing:.3px}
-.synax-suite-bar .sb-links{display:flex;flex-wrap:wrap;gap:5px}
-.synax-suite-bar .sb-links a{color:#cfe4ec;text-decoration:none;padding:4px 9px;border-radius:999px;border:1px solid transparent;font-weight:600;transition:all .15s ease}
-.synax-suite-bar .sb-links a:hover,.synax-suite-bar .sb-links a.active{color:#8ee2db;background:rgba(14,165,164,0.18);border-color:rgba(142,226,219,0.32)}
-</style>
 <div class="ide-shell">
-    <!-- TOP TITLEBAR -->
+    <!-- TOP TITLEBAR (OS Menu Bar handles cross-site navigation) -->
     <header class="ide-titlebar">
       <div class="brand-group">
-        <a href="https://synaxcode.com" class="brand-link">
+        <a href="https://code.synaxcode.com" class="brand-link">
           <span class="brand-badge">SX</span>
           <span class="brand-text">synax code</span>
         </a>
         <span class="ver-pill">IDE 2.0</span>
-        <nav class="eco-nav" aria-label="SynaxCode Ekosistemi">
-          <a href="https://chat.synaxcode.com">Chat</a>
-          <a href="https://office.synaxcode.com">Ofis</a>
-          <a href="https://terminal.synaxcode.com">Terminal</a>
-          <a href="https://synaxcode.online">Studio</a>
-          <a href="https://synaxcode.org">Akademik</a>
-          <a href="https://code.synaxcode.com" class="active">Code IDE</a>
-        </nav>
       </div>
 
       <button type="button" class="cmd-bar" onclick="openCommandPalette('')" title="Komut Paleti veya Dosya Ara">
