@@ -3199,10 +3199,31 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
 
         $flux_seed = random_int(1000, 999999);
-        $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio color grading, high dynamic range, clean composition';
+        $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio lighting, photorealistic, clean composition';
 
-        // 0b. Tier 1 (Primary — 100% Free Forever, ~150+ real 1024x1024 photos/day, 2-3s, ZERO watermark):
-        // Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell)
+        // 0b. Tier 0 (PRIMARY — 100% SOVEREIGN SYNAX OWN SERVER DIFFUSION ENGINE, ZERO THIRD-PARTY APIS/KEYS/QUOTAS/WATERMARKS)
+        if ($png_b64_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+            $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
+            $ch_sov = curl_init($gen_url);
+            curl_setopt_array($ch_sov, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode(['prompt' => $flux_prompt, 'seed' => $flux_seed, 'subtitle' => 'SYNAX Sovereign Vision 2.0'], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 55,
+            ]);
+            $sov_raw = curl_exec($ch_sov);
+            curl_close($ch_sov);
+            $sov_json = json_decode((string)$sov_raw, true);
+            if (!empty($sov_json['b64_png']) && strlen((string)$sov_json['b64_png']) > 4000) {
+                $png_b64_out = (string)$sov_json['b64_png'];
+                $img_mime_out = !empty($sov_json['format']) ? (string)$sov_json['format'] : 'image/jpeg';
+                $visual_engine_label = 'SYNAX Sovereign Vision 2.0';
+            }
+        }
+
+        // 0c. Optional Tier 1: Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) if configured in Vault
         $cf_account_id = trim((string)($providers_vault['cf_account_id'] ?? (getenv('CLOUDFLARE_ACCOUNT_ID') ?: '')));
         $cf_api_token  = trim((string)($providers_vault['cf_api_token']  ?? (getenv('CLOUDFLARE_API_TOKEN') ?: '')));
         if ($png_b64_out === '' && $cf_account_id !== '' && $cf_api_token !== '') {
