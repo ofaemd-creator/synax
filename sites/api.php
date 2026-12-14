@@ -3141,7 +3141,13 @@ $raw_prompt_trim = trim($prompt);
 $raw_img_check = trim((string)($data['image_data_url'] ?? ''));
 $is_gorsel_cmd = in_array($cmd_name, ['gorsel', 'görsel', 'resim'], true) || (bool)preg_match('/^\/(gorsel|görsel|resim)\b/iu', $raw_prompt_trim);
 $is_natural_img_gen = ($raw_img_check === '') && empty($attached_context) && (bool)preg_match(
-    '/(görsel\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|çiz|tasarla|yap)|resim\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|çiz|tasarla|yap)|resmi\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|çiz|tasarla|yap)|fotoğraf\w*\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+){0,2}(üret|oluştur|yap)|illüstrasyon\w*\s+(?:de\s+|da\s+){0,1}(üret|oluştur|çiz)|diyagram\w*\s+(?:de\s+|da\s+){0,1}(çiz|üret|oluştur)|şema\w*\s+(?:de\s+|da\s+){0,1}(çiz|üret|oluştur)|generate\s+(an?\s+)?(image|picture|illustration|diagram)|create\s+(an?\s+)?(image|picture|illustration|diagram)|draw\s+(me\s+)?(an?\s+)?(image|picture|illustration|diagram))/iu',
+    '/('
+    . '(görsel\w*|resim\w*|resmi\w*|fotoğraf\w*|illüstrasyon\w*|portre\w*|karikatür\w*|afiş\w*|poster\w*|kapak\w*|logo\w*)\s+(?:de\s+|da\s+|bir\s+|bana\s+|hemen\s+|lütfen\s+|gerçek\w*\s+){0,3}(üret\w*|oluştur\w*|çiz\w*|tasarla\w*|yap\w*|hazırla\w*|çek\w*|ver\w*|getir\w*)'
+    . '|(?:bana\s+|bir\s+|hemen\s+|lütfen\s+|gerçek\w*\s+)+(?:[\p{L}\p{N}_]+\s+){0,4}(?:çiz|çizer\s*misin|çizebilir\s*misin)\b'
+    . '|^[\p{L}\p{N}\s,]{2,60}\b(çiz|çizer\s*misin|resmini\s+yap|resmini\s+çiz|görselini\s+yap|görselini\s+üret)\s*[!?.]*$'
+    . '|(diyagram\w*|şema\w*)\s+(?:de\s+|da\s+){0,1}(çiz\w*|üret\w*|oluştur\w*|hazırla\w*)'
+    . '|(generate|create|draw|paint|render)\s+(me\s+)?(an?\s+)?(image|picture|photo|illustration|portrait|diagram)'
+    . ')/iu',
     $raw_prompt_trim
 );
 if ($is_gorsel_cmd || $is_natural_img_gen) {
@@ -3195,46 +3201,34 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $flux_seed = random_int(1000, 999999);
         $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio color grading, high dynamic range, clean composition';
 
-        // 0b. Tier 1 (Primary): NVIDIA NIM FLUX.1-schnell / SD3-Medium (1024x1024 photorealistic, ZERO watermark)
-        if ($png_b64_out === '' && !empty($server_nvidia_key)) {
-            $nim_endpoints = [
-                [
-                    'url' => 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell',
-                    'payload' => ['prompt' => $flux_prompt, 'width' => 1024, 'height' => 1024, 'seed' => $flux_seed, 'steps' => 4],
-                    'label' => 'SYNAX 2.0 Studio Visual HD',
+        // 0b. Tier 1 (Primary — 100% Free Forever, ~150+ real 1024x1024 photos/day, 2-3s, ZERO watermark):
+        // Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell)
+        $cf_account_id = trim((string)($providers_vault['cf_account_id'] ?? (getenv('CLOUDFLARE_ACCOUNT_ID') ?: '')));
+        $cf_api_token  = trim((string)($providers_vault['cf_api_token']  ?? (getenv('CLOUDFLARE_API_TOKEN') ?: '')));
+        if ($png_b64_out === '' && $cf_account_id !== '' && $cf_api_token !== '') {
+            $cf_url = 'https://api.cloudflare.com/client/v4/accounts/' . rawurlencode($cf_account_id) . '/ai/run/@cf/black-forest-labs/flux-1-schnell';
+            $ch_cf = curl_init($cf_url);
+            curl_setopt_array($ch_cf, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode(['prompt' => $flux_prompt, 'steps' => 6], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => [
+                    'Content-Type: application/json',
+                    'Authorization: Bearer ' . $cf_api_token,
                 ],
-                [
-                    'url' => 'https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium',
-                    'payload' => ['prompt' => $flux_prompt, 'cfg_scale' => 5, 'aspect_ratio' => '1:1', 'seed' => $flux_seed, 'steps' => 28, 'negative_prompt' => 'watermark, logo, text, signature, blurry, low quality'],
-                    'label' => 'SYNAX 2.0 Studio Visual HD',
-                ],
-            ];
-            foreach ($nim_endpoints as $ne) {
-                if ($png_b64_out !== '') break;
-                $ch_nim = curl_init($ne['url']);
-                curl_setopt_array($ch_nim, [
-                    CURLOPT_POST => true,
-                    CURLOPT_POSTFIELDS => json_encode($ne['payload'], JSON_UNESCAPED_UNICODE),
-                    CURLOPT_HTTPHEADER => [
-                        'Content-Type: application/json',
-                        'Accept: application/json',
-                        'Authorization: Bearer ' . $server_nvidia_key,
-                    ],
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_CONNECTTIMEOUT => 5,
-                    CURLOPT_TIMEOUT => 22,
-                ]);
-                $nim_raw = curl_exec($ch_nim);
-                $nim_code = curl_getinfo($ch_nim, CURLINFO_HTTP_CODE);
-                curl_close($ch_nim);
-                if ($nim_code === 200 && is_string($nim_raw)) {
-                    $nj = json_decode($nim_raw, true);
-                    $b64_cand = (string)($nj['artifacts'][0]['base64'] ?? ($nj['image'] ?? ''));
-                    if (strlen($b64_cand) > 4000) {
-                        $png_b64_out = $b64_cand;
-                        $img_mime_out = (strpos($b64_cand, 'iVBOR') === 0) ? 'image/png' : 'image/jpeg';
-                        $visual_engine_label = $ne['label'];
-                    }
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 22,
+            ]);
+            $cf_raw = curl_exec($ch_cf);
+            $cf_code = curl_getinfo($ch_cf, CURLINFO_HTTP_CODE);
+            curl_close($ch_cf);
+            if ($cf_code === 200 && is_string($cf_raw)) {
+                $cfj = json_decode($cf_raw, true);
+                $cf_b64 = (string)($cfj['result']['image'] ?? '');
+                if (strlen($cf_b64) > 4000) {
+                    $png_b64_out = $cf_b64;
+                    $img_mime_out = (strpos($cf_b64, 'iVBOR') === 0) ? 'image/png' : 'image/jpeg';
+                    $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
                 }
             }
         }
