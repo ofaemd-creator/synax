@@ -3301,14 +3301,29 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
                 $dl_ct = strtolower((string)curl_getinfo($ch_dl, CURLINFO_CONTENT_TYPE));
                 curl_close($ch_dl);
                 if ($dl_code === 200 && is_string($dl_raw) && strlen($dl_raw) > 5000) {
-                    $png_b64_out = base64_encode($dl_raw);
+                    $final_bytes = $dl_raw;
+                    $final_mime = 'image/jpeg';
                     if (strpos($dl_ct, 'webp') !== false || substr($dl_raw, 0, 4) === 'RIFF') {
-                        $img_mime_out = 'image/webp';
+                        $final_mime = 'image/webp';
+                        // Convert WebP to universal JPEG via GD if supported (100% Safari/iOS/WebView compatible)
+                        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+                            $w_im = @imagecreatefromstring($dl_raw);
+                            if ($w_im !== false) {
+                                ob_start();
+                                imagejpeg($w_im, null, 92);
+                                $jpg_out = ob_get_clean();
+                                imagedestroy($w_im);
+                                if (is_string($jpg_out) && strlen($jpg_out) > 4000) {
+                                    $final_bytes = $jpg_out;
+                                    $final_mime = 'image/jpeg';
+                                }
+                            }
+                        }
                     } elseif (strpos($dl_ct, 'png') !== false || substr($dl_raw, 0, 4) === "\x89PNG") {
-                        $img_mime_out = 'image/png';
-                    } else {
-                        $img_mime_out = 'image/jpeg';
+                        $final_mime = 'image/png';
                     }
+                    $png_b64_out = base64_encode($final_bytes);
+                    $img_mime_out = $final_mime;
                     $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
                 }
             }

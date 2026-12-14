@@ -3802,8 +3802,8 @@
               <div class="flex justify-between"><span>🎨 SYNAX 2.0 görsel işleniyor &amp; markalanıyor…</span><span id="${imgId}_pct">%18 · Kalan %82</span></div>
               <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="${imgId}_bar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-300" style="width:18%"></div></div>
             </div>` : '';
-          const onloadAttr = (isGenImg && !isSvg) ? ` crossorigin="anonymous" onload="sxApplySynaxWatermark(this, '${imgId}')"` : '';
-          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">${loadOverlay}<img id="${imgId}" src="${href}" alt="${escapeHtml(alt)}" class="w-full h-auto block"${onloadAttr} />${dlBar}</div>`;
+          const onloadAttr = (isGenImg && !isSvg && !isDataImg) ? ` crossorigin="anonymous" onload="sxApplySynaxWatermark(this, '${imgId}')"` : '';
+          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">${loadOverlay}<img id="${imgId}" src="${href}" alt="${escapeHtml(alt)}" class="w-full h-auto block" style="min-height:120px;object-fit:contain;"${onloadAttr} />${dlBar}</div>`;
         };
         marked.setOptions({ gfm: true, breaks: true, renderer });
         let html = marked.parse(raw);
@@ -4608,18 +4608,18 @@
 
     function sxDownloadImageAsPng(dataUrl, baseName) {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      if (!String(dataUrl || '').startsWith('data:')) img.crossOrigin = 'anonymous';
       img.onload = () => {
         const c = document.createElement('canvas');
         const nw = img.naturalWidth || 1024;
         const nh = img.naturalHeight || 1024;
-        const isAlreadyData = String(dataUrl || '').startsWith('data:image/png');
+        const isAlreadyData = String(dataUrl || '').startsWith('data:image/');
         const cropH = isAlreadyData ? nh : Math.round(nh * 0.94);
         c.width = nw;
         c.height = cropH;
         const ctx = c.getContext('2d');
         ctx.drawImage(img, 0, 0, nw, cropH, 0, 0, nw, cropH);
-        if (!isAlreadyData) sxStampSynaxBadge(ctx, nw, cropH);
+        sxStampSynaxBadge(ctx, nw, cropH);
         const a = document.createElement('a');
         a.href = c.toDataURL('image/png');
         a.download = (baseName || 'synax_20_visual') + '.png';
