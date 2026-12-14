@@ -3692,6 +3692,35 @@
               </div>
             `;
           }
+          if (cleanLang === 'SYNAX-IMAGE') {
+            const imId = 'sximgc_' + Math.random().toString(36).slice(2, 9);
+            window._sxStudioData = window._sxStudioData || {};
+            let imCfg = { title: 'SYNAX 2.0 Görsel', prompt: '', seed: 4242 };
+            try { imCfg = JSON.parse(codeStr.trim()); } catch (_) {}
+            window._sxStudioData[imId] = imCfg;
+            const safeBase = escapeHtml((imCfg.title || 'synax_20_gorsel').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+            setTimeout(() => { if (typeof sxRunClientFlux === 'function') sxRunClientFlux(imId); }, 60);
+            return `
+              <div id="${imId}_card" class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div id="${imId}_loader" class="px-4 py-4 bg-[#07131C] text-[11px] font-mono text-cyan-200 space-y-2">
+                  <div class="flex justify-between items-center">
+                    <span>🎨 SYNAX 2.0 Studio Visual HD sentezleniyor…</span>
+                    <span id="${imId}_pct">%15 · Kalan %85</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div id="${imId}_bar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-300" style="width:15%"></div>
+                  </div>
+                </div>
+                <img id="${imId}_img" alt="${escapeHtml(imCfg.title || 'SYNAX Görsel')}" class="w-full h-auto block hidden" />
+                <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
+                  <span class="truncate sx-muted">✦ SYNAX 2.0 · ${escapeHtml(imCfg.title || 'Görsel')}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="${imId}_dl" disabled onclick="sxDownloadImageAsPng(document.getElementById('${imId}_img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold disabled:opacity-40">⬇ PNG İndir</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
           if (cleanLang === 'SYNAX-SLIDES') {
             const slId = 'sxsld_' + Math.random().toString(36).slice(2, 9);
             window._sxStudioData = window._sxStudioData || {};
@@ -4603,6 +4632,68 @@
         }
       } catch (_) {
         // If canvas readback is blocked, keep displayed image cleanly
+      }
+    }
+
+    async function sxRunClientFlux(imId) {
+      const cfg = window._sxStudioData && window._sxStudioData[imId];
+      if (!cfg || cfg._started) return;
+      cfg._started = true;
+      const bar = document.getElementById(imId + '_bar');
+      const pct = document.getElementById(imId + '_pct');
+      const loader = document.getElementById(imId + '_loader');
+      const imgEl = document.getElementById(imId + '_img');
+      const dlBtn = document.getElementById(imId + '_dl');
+      const setP = (p, msg) => {
+        if (bar) bar.style.width = p + '%';
+        if (pct) pct.textContent = msg || `%${p} · Kalan %${100 - p}`;
+      };
+      const spaces = [
+        'https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',
+        'https://evalstate-flux1-schnell.hf.space/gradio_api/call/infer',
+        'https://multimodalart-flux-1-merged.hf.space/gradio_api/call/infer'
+      ];
+      let curP = 18;
+      const ticker = setInterval(() => {
+        if (curP < 88) { curP += 4; setP(curP); }
+      }, 900);
+      try {
+        for (const sp of spaces) {
+          try {
+            const r1 = await fetch(sp, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: [cfg.prompt || cfg.title, Number(cfg.seed) || 4242, false, 1024, 1024, 4] })
+            });
+            if (!r1.ok) continue;
+            const j1 = await r1.json();
+            if (!j1 || !j1.event_id) continue;
+            setP(Math.max(curP, 42));
+            const r2 = await fetch(sp + '/' + encodeURIComponent(j1.event_id));
+            if (!r2.ok) continue;
+            const sseText = await r2.text();
+            const m = sseText.match(/event:\s*complete\s*\r?\ndata:\s*(\[[\s\S]*?\])(?:\r?\n|$)/);
+            if (!m) continue;
+            const arr = JSON.parse(m[1]);
+            const fileUrl = arr && arr[0] && arr[0].url;
+            if (!fileUrl) continue;
+            setP(95, '%95 · Görsel indiriliyor…');
+            if (imgEl) {
+              imgEl.onload = () => {
+                clearInterval(ticker);
+                if (loader) loader.remove();
+                imgEl.classList.remove('hidden');
+                if (dlBtn) dlBtn.disabled = false;
+              };
+              imgEl.src = fileUrl;
+            }
+            return;
+          } catch (_) {}
+        }
+        clearInterval(ticker);
+        if (loader) loader.innerHTML = '<div class="text-amber-300">⚠️ Görsel motoru şu an yoğun. Lütfen birkaç saniye sonra tekrar deneyin.</div>';
+      } catch (_) {
+        clearInterval(ticker);
       }
     }
 

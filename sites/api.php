@@ -3243,6 +3243,7 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         if ($png_b64_out === '') {
             $hf_spaces = [
                 'https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',
+                'https://evalstate-flux1-schnell.hf.space/gradio_api/call/infer',
                 'https://multimodalart-flux-1-merged.hf.space/gradio_api/call/infer',
             ];
             foreach ($hf_spaces as $sp_url) {
@@ -3352,8 +3353,31 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
-    // 1. Primary for Diagrams or fallback: AI-crafted custom detailed vector SVG illustration
-    if ($png_b64_out === '' && empty($direct_flux_url) && $active_key) {
+    // 1. Dedicated VPS Sovereign FLUX Bridge (uses dedicated VPS IP, zero shared-host quota limit)
+    if ($png_b64_out === '' && !$is_diagram_req && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+        $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
+        $vps_prompt = !empty($flux_prompt) ? $flux_prompt : $img_topic;
+        $ch_g = curl_init($gen_url);
+        curl_setopt_array($ch_g, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['prompt' => $vps_prompt, 'seed' => ($flux_seed ?? random_int(1000, 999999)), 'subtitle' => 'SYNAX 2.0 Studio Visual HD'], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 32,
+        ]);
+        $g_raw = curl_exec($ch_g);
+        curl_close($ch_g);
+        $g_json = json_decode((string)$g_raw, true);
+        if (!empty($g_json['b64_png'])) {
+            $png_b64_out = (string)$g_json['b64_png'];
+            $img_mime_out = !empty($g_json['format']) ? (string)$g_json['format'] : 'image/jpeg';
+            $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+        }
+    }
+
+    // 2. Primary for Explicit Diagrams ONLY: AI-crafted custom detailed vector SVG illustration
+    if ($png_b64_out === '' && $is_diagram_req && $active_key) {
         $svg_sys = "Sen uzman bir vektörel grafik ve illüstrasyon tasarımcısısın. Kullanıcının istediği sahneyi, nesneyi veya diyagramı doğrudan zengin, estetik, katmanlı bir SVG olarak çiz.\n"
             . "KURALLAR:\n"
             . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; öncesinde veya sonrasında hiçbir açıklama veya markdown ``` ekleme.\n"
@@ -3397,32 +3421,17 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
-    // 2. Fallback: Zero-API VPS Sovereign Engine (GPU Diffusion PNG if available, else SVG)
-    if ($png_b64_out === '' && $svg_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
-        $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
-        $ch_g = curl_init($gen_url);
-        curl_setopt_array($ch_g, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode(['prompt' => $img_topic, 'subtitle' => 'SYNAX 2.0 Sovereign Visual Engine'], JSON_UNESCAPED_UNICODE),
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT => 20,
-        ]);
-        $g_raw = curl_exec($ch_g);
-        curl_close($ch_g);
-        $g_json = json_decode((string)$g_raw, true);
-        if (!empty($g_json['b64_png'])) {
-            $png_b64_out = (string)$g_json['b64_png'];
-            $visual_engine_label = 'SYNAX Core 3.0 GPU Visual';
-        } elseif (!empty($g_json['svg'])) {
-            $svg_out = (string)$g_json['svg'];
-        }
-    }
     if ($png_b64_out !== '') {
         $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
-    } elseif (!empty($direct_flux_url)) {
-        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}]({$direct_flux_url})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
+    } elseif (!$is_diagram_req) {
+        // Tier 4: Direct Browser-IP FLUX.1-schnell real-photo studio card (never falls back to fake SVG!)
+        $client_img_payload = json_encode([
+            'title' => $img_topic,
+            'prompt' => !empty($flux_prompt) ? $flux_prompt : $img_topic,
+            'seed' => $flux_seed ?? random_int(1000, 999999),
+        ], JSON_UNESCAPED_UNICODE);
+        $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+        $vis_reply = "### SYNAX 2.0 Görsel Stüdyosu\n\n```synax-image\n{$client_img_payload}\n```\n\n*1024×1024 gerçek fotoğraf doğrudan tarayıcınızda SYNAX HD motoruyla sentezleniyor.*";
     } else {
         if ($svg_out === '') {
             $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
