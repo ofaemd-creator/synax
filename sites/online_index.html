@@ -91,26 +91,17 @@
       if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
     });
   </script>
-  <script src="https://synaxcode.com/synax_os_bar.js?v=1" defer></script>
+  <script src="https://synaxcode.com/synax_os_bar.js?v=2" defer></script>
 </head>
-<body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden bg-[#040711] text-slate-100 overflow-x-hidden">
+<body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden overflow-x-hidden">
 
-  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS) -->
-  <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
+  <!-- STUDIO TOOLBAR (OS Menu Bar handles cross-site navigation) -->
+  <header class="sx-topbar h-[54px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-[40px] font-sans">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2.5 shrink-0 text-decoration-none">
-        <span class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] inline-flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</span>
-        <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] whitespace-nowrap">synax</span>
+      <a href="https://synaxcode.online" class="flex items-center gap-2 shrink-0 text-decoration-none">
+        <span class="font-display font-extrabold text-[16px] tracking-[-0.03em] whitespace-nowrap">SYNAX Studio</span>
       </a>
-      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">studio</span>
-      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="SynaxCode Ekosistemi">
-        <a href="https://chat.synaxcode.com" class="sx-nav-link">Chat Studio</a>
-        <a href="https://office.synaxcode.com" class="sx-nav-link">Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="sx-nav-link">Terminal</a>
-        <a href="https://synaxcode.online" class="sx-nav-active">Studio</a>
-        <a href="https://synaxcode.org" class="sx-nav-link">Akademik</a>
-        <a href="https://code.synaxcode.com" class="sx-nav-link">Code</a>
-      </nav>
+      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">.sx Kernel IDE</span>
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <select id="presetSelect" onchange="loadCodePreset(this.value)" class="sx-btn-outline max-w-[140px] sm:max-w-[205px] truncate rounded-[8px] px-2.5 py-1.5 text-xs font-medium">

@@ -91,26 +91,17 @@
       if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
     });
   </script>
-  <script src="https://synaxcode.com/synax_os_bar.js?v=1" defer></script>
+  <script src="https://synaxcode.com/synax_os_bar.js?v=2" defer></script>
 </head>
-<body class="h-[100dvh] flex flex-col overflow-hidden bg-[#02050b]">
+<body class="h-[100dvh] flex flex-col overflow-hidden">
 
-  <!-- UNIFIED SYNAX TOP NAVIGATION BAR (ZERO EMOJIS) -->
-  <header class="sx-topbar h-[64px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-0 font-sans">
+  <!-- TERMINAL TOOLBAR (OS Menu Bar handles cross-site navigation) -->
+  <header class="sx-topbar h-[54px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-[40px] font-sans">
     <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.com" class="flex items-center gap-2.5 shrink-0 text-decoration-none">
-        <span class="w-8 h-8 rounded-[10px] bg-[#18323D] text-[#8EE2DB] inline-flex items-center justify-center font-display font-extrabold text-[13px] tracking-tight">SX</span>
-        <span class="font-display font-extrabold text-[19px] tracking-[-0.04em] whitespace-nowrap">synax</span>
+      <a href="https://terminal.synaxcode.com" class="flex items-center gap-2 shrink-0 text-decoration-none">
+        <span class="font-display font-extrabold text-[16px] tracking-[-0.03em] whitespace-nowrap">SYNAX Terminal</span>
       </a>
-      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">terminal</span>
-      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="SynaxCode Ekosistemi">
-        <a href="https://chat.synaxcode.com" class="sx-nav-link">Chat Studio</a>
-        <a href="https://office.synaxcode.com" class="sx-nav-link">Ajan Ofisi</a>
-        <a href="https://terminal.synaxcode.com" class="sx-nav-active">Terminal</a>
-        <a href="https://synaxcode.online" class="sx-nav-link">Studio</a>
-        <a href="https://synaxcode.org" class="sx-nav-link">Akademik</a>
-        <a href="https://code.synaxcode.com" class="sx-nav-link">Code</a>
-      </nav>
+      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">CLI &amp; Sovereign Shell</span>
     </div>
     <div class="flex items-center gap-2 shrink-0">
       <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir"></button>

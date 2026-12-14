@@ -9,6 +9,7 @@
     { id: "code",     label: "Code IDE",      href: "https://code.synaxcode.com" },
     { id: "social",   label: "Social Studio", href: "https://social.synaxcode.com" },
     { id: "office",   label: "Ajan Ofisi",    href: "https://office.synaxcode.com" },
+    { id: "terminal", label: "Terminal",      href: "https://terminal.synaxcode.com" },
     { id: "org",      label: "Akademik",      href: "https://synaxcode.org" },
     { id: "online",   label: "Studio",        href: "https://synaxcode.online" },
     { id: "bench",    label: "Benchmarks",    href: "https://synaxcode.com/benchmarks.html" },
@@ -23,6 +24,7 @@
     if (h.indexOf("code.") === 0 || p.indexOf("/code") === 0) return "code";
     if (h.indexOf("social.") === 0) return "social";
     if (h.indexOf("office.") === 0 || p.indexOf("/office") === 0) return "office";
+    if (h.indexOf("terminal.") === 0 || p.indexOf("/terminal") === 0) return "terminal";
     if (h.indexOf("synaxcode.org") !== -1) return "org";
     if (h.indexOf("synaxcode.online") !== -1) return "online";
     if (p.indexOf("benchmarks") !== -1) return "bench";
@@ -43,7 +45,7 @@
     if (!document.getElementById("synax-os-body-offset")) {
       var st = document.createElement("style");
       st.id = "synax-os-body-offset";
-      st.textContent = "html{scroll-padding-top:48px!important;}body{padding-top:40px!important;box-sizing:border-box!important;}";
+      st.textContent = "html{scroll-padding-top:48px!important;}body{padding-top:40px!important;box-sizing:border-box!important;}header.sx-topbar,header.nav{top:40px!important;}";
       document.head.appendChild(st);
     }
 
