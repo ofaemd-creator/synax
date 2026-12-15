@@ -3437,8 +3437,10 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
+    $safe_img_alt = trim((string)preg_replace('/[\r\n\[\]\(\)]+/', ' ', $img_topic));
+    if ($safe_img_alt === '') $safe_img_alt = 'SYNAX Görsel';
     if ($png_b64_out !== '') {
-        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
+        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$safe_img_alt}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
     } elseif (!$is_diagram_req) {
         // Tier 4: Direct Browser-IP FLUX.1-schnell real-photo studio card (never falls back to fake SVG!)
         $client_img_payload = json_encode([

@@ -152,7 +152,9 @@
     .sx-artifact-card { background: var(--soft); border: 1px solid var(--line); color: var(--ink); transition: border-color 0.15s, transform 0.15s; }
     .sx-artifact-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 
-    .prose-msg { font-size: 0.96rem; line-height: 1.76; color: var(--ink); letter-spacing: -0.004em; }
+    .prose-msg { font-size: 0.96rem; line-height: 1.76; color: var(--ink); letter-spacing: -0.004em; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; overflow-x: hidden; }
+.prose-msg p, .prose-msg li, .prose-msg blockquote, .prose-msg a { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+.sx-assistant-card { max-width: 100%; overflow: hidden; }
     .prose-msg h1 { font-family: 'Manrope', sans-serif; font-size: 1.32rem; font-weight: 800; color: var(--ink); margin: 1.1rem 0 0.5rem; letter-spacing: -0.02em; }
     .prose-msg h2 { font-family: 'Manrope', sans-serif; font-size: 1.14rem; font-weight: 700; color: var(--ink); margin: 0.95rem 0 0.4rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); }
     .prose-msg h3 { font-size: 1.0rem; font-weight: 700; color: var(--accent); margin: 0.8rem 0 0.35rem; }
@@ -3659,7 +3661,79 @@
     }
 
     function formatRichMarkdown(text) {
-      const raw = text || '';
+      let raw = text || '';
+      // Pre-extract heavy base64 images, MP4 reels, and MP3 audio BEFORE marked.parse()
+      // so marked.js never chokes on 200KB-3MB base64 strings or dumps raw base64 text!
+      const mediaSlots = [];
+      const stashMedia = (htmlSnippet) => {
+        const key = `SXMEDIASLOT_${mediaSlots.length}_END`;
+        mediaSlots.push({ key, html: htmlSnippet });
+        return `\n\n${key}\n\n`;
+      };
+      // 1) Pre-extract ```synax-mp4 ... ```
+      raw = raw.replace(/```synax-mp4\s*\n([\s\S]*?)```/gi, (_, jsonBody) => {
+        let mv = { title: 'SYNAX Sovereign Reels', narration: '', duration: 6, aspect: '9:16', b64_mp4: '' };
+        try { mv = JSON.parse(jsonBody.trim()); } catch (_) {}
+        const safeBase = escapeHtml((mv.title || 'synax_reels').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+        const srcUrl = mv.b64_mp4 ? `data:video/mp4;base64,${mv.b64_mp4}` : '';
+        const maxW = mv.aspect === '9:16' ? 'max-w-[340px]' : 'max-w-[680px]';
+        return stashMedia(`
+          <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+            <div class="px-3.5 py-2 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+              <span class="font-bold sx-accent">🎬 SYNAX SOVEREIGN REELS · ${escapeHtml(mv.title || 'MP4')} (${escapeHtml(String(mv.duration || 6))}s · ${escapeHtml(mv.aspect || '9:16')})</span>
+              <a href="${srcUrl}" download="${safeBase}.mp4" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">⬇ MP4 İndir</a>
+            </div>
+            <div class="p-3 bg-[#07131C] flex flex-col items-center gap-2">
+              <video controls playsinline preload="metadata" class="w-full ${maxW} rounded-xl border border-white/10 bg-black" src="${srcUrl}"></video>
+              ${mv.narration ? `<div class="text-xs text-cyan-100/90 max-w-[640px] text-center leading-relaxed px-2">🎙️ ${escapeHtml(mv.narration)}</div>` : ''}
+            </div>
+          </div>
+        `);
+      });
+      // 2) Pre-extract ```synax-tts ... ```
+      raw = raw.replace(/```synax-tts\s*\n([\s\S]*?)```/gi, (_, jsonBody) => {
+        let tt = { title: 'SYNAX Türkçe Ses', script: '', duration: 4, b64_audio: '' };
+        try { tt = JSON.parse(jsonBody.trim()); } catch (_) {}
+        const safeBase = escapeHtml((tt.title || 'synax_ses').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+        const srcUrl = tt.b64_audio ? `data:audio/mpeg;base64,${tt.b64_audio}` : '';
+        return stashMedia(`
+          <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+            <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+              <span class="font-bold sx-accent">🎙️ SYNAX SOVEREIGN SES · ${escapeHtml(tt.title || 'Türkçe MP3')} (${escapeHtml(String(tt.duration || 4))}s)</span>
+              <a href="${srcUrl}" download="${safeBase}.mp3" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">⬇ MP3 İndir</a>
+            </div>
+            <div class="p-3.5 space-y-2.5">
+              <audio controls class="w-full" src="${srcUrl}"></audio>
+              ${tt.script ? `<div class="text-xs leading-relaxed sx-ink whitespace-pre-wrap">${escapeHtml(tt.script)}</div>` : ''}
+            </div>
+          </div>
+        `);
+      });
+      // 3) Pre-extract ![alt](data:image/...) even if whitespace/newline appears between ] and (
+      raw = raw.replace(/!\[([^\]]*)\]\s*\((data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s]+)\)/g, (_, altTxt, dataUri) => {
+        const cleanUri = dataUri.replace(/\s+/g, '');
+        const imgId = 'sximg_' + Math.random().toString(36).slice(2, 9);
+        const safeBase = escapeHtml((altTxt || 'synax_20_gorsel').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+        return stashMedia(`
+          <div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+            <img id="${imgId}" src="${cleanUri}" alt="${escapeHtml(altTxt || 'SYNAX Görsel')}" class="w-full h-auto block" style="min-height:120px;object-fit:contain;" />
+            <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
+              <span class="truncate sx-muted">✦ SYNAX Sovereign Vision · ${escapeHtml(altTxt || 'Görsel')}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
+              </div>
+            </div>
+          </div>
+        `);
+      });
+      const restoreMedia = (htmlStr) => {
+        let out = htmlStr;
+        for (const slot of mediaSlots) {
+          out = out.replace(new RegExp(`<p>\\s*${slot.key}\\s*</p>`, 'g'), slot.html);
+          out = out.replace(slot.key, slot.html);
+        }
+        return out;
+      };
       if (window.marked && typeof window.marked.parse === 'function') {
         const renderer = new marked.Renderer();
         renderer.code = (codeObj, langArg) => {
@@ -3874,9 +3948,10 @@
         marked.setOptions({ gfm: true, breaks: true, renderer });
         let html = marked.parse(raw);
         html = html.replace(/\[(\d+)\]/g, '<span class="bg-[var(--soft)] sx-accent border border-[var(--accent)]/35 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold mx-0.5">[$1]</span>');
+        html = restoreMedia(html);
         return `<div class="prose-msg select-text">${html}</div>`;
       }
-      return `<div class="prose-msg select-text"><p>${escapeHtml(raw).replace(/\n/g, '<br/>')}</p></div>`;
+      return `<div class="prose-msg select-text"><p>${restoreMedia(escapeHtml(raw).replace(/\n/g, '<br/>'))}</p></div>`;
     }
 
     let mermaidInitialized = false;
