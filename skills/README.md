@@ -1,10 +1,15 @@
-# 🧩 SYNAX Open-Source Agent Skill Packs (55+ Production Skills)
+# 🧩 SYNAX Open-Source Agent Skill Packs (65+ Production Skills)
 
-> **Compatible with:** Claude Code · Google Antigravity · Cursor · OpenAI Codex · Windsurf · SYNAX Agent Office
+> **Compatible with:** Claude Code · OpenAI Codex · Google Antigravity · Cursor · Windsurf · SYNAX Agent Office
 
-Every skill in this directory follows the standard `SKILL.md` specification and is **battle-tested in production** across `synaxcode.com`, `synaxcode.org`, `synaxcode.online`, and `social.synaxcode.com`.
+## ⚡ SYNAX-NANO: 10 Ultra-Compact Super-Skills (`11.4 KB` Total) Replacing 25 Popular Plugins
+Install all 10 zero-bloat skills into Claude Code, Codex, Cursor & Antigravity in 2 seconds:
+```bash
+curl -fsSL https://raw.githubusercontent.com/ofaemd-creator/synax/main/scripts/install_synax_nano.sh | bash
+```
+See the full side-by-side breakdown in [**`SYNAX_NANO_VS_25_PLUGINS.md`**](./SYNAX_NANO_VS_25_PLUGINS.md).
 
-## 🚀 Featured Sovereign AI & Multimodal Skill Packs (New in v7.4)
+## 🚀 Featured Sovereign AI & Multimodal Skill Packs
 
 | Skill Pack | What It Does | Key Proof / Benchmark |
 | --- | --- | --- |

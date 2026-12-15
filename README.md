@@ -30,11 +30,15 @@
 | **📱 SYNAX Social Studio (`social.synaxcode.com`)** | Web / MCP | **42/42 tests** · 6-platform OAuth, Auto-Pilot, Comment-to-DM | [`synax-social-studio`](./skills/synax-social-studio/SKILL.md) |
 | **🧭 SYNAX OS Unified Shadow-DOM Bar** | All 11 Web Apps | Zero-CSS-leak `40px` macOS-style bar across `.com/.org/.online` | [`synax-os-unified-bar`](./skills/synax-os-unified-bar/SKILL.md) |
 
-### 🧩 Install All 55+ SYNAX Agent Skills (Claude Code · Antigravity · Cursor · Codex)
+### 🧩 NEW: SYNAX-NANO — 10 Ultra-Compact Super-Skills (`11.4 KB` Total) Replacing 25 Bloated Plugins
+> **97% smaller context footprint** than installing 25 separate Claude/Codex plugins (Ponytail, Caveman, EGM, gstack, Unslop, Impeccable, Superpowers, Ralph Loop, HyperFrames, Collage, Security Guidance, Document Skills, etc.) — **100% Free (Apache-2.0)** for **Claude Code, OpenAI Codex, Cursor & Antigravity**.
+
 ```bash
-git clone https://github.com/ofaemd-creator/synax.git /tmp/synax-skills && cp -r /tmp/synax-skills/skills/* ~/.claude/skills/
+curl -fsSL https://raw.githubusercontent.com/ofaemd-creator/synax/main/scripts/install_synax_nano.sh | bash
 ```
-Browse the complete catalog in [**`skills/README.md`**](./skills/README.md).
+
+- 📊 [**Full 10-vs-25 Comparison Matrix (`SYNAX_NANO_VS_25_PLUGINS.md`)**](./skills/SYNAX_NANO_VS_25_PLUGINS.md)
+- 🧩 [**Browse All 65+ SYNAX Production Skills (`skills/README.md`)**](./skills/README.md)
 
 ---
 
