@@ -41,6 +41,18 @@
       el.remove();
     });
 
+    // Inject flagship SYNAX SVG favicon across every domain & subdomain
+    var svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#070B12"/><stop offset="100%" stop-color="#0F1F2E"/></linearGradient><linearGradient id="gem" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#34D399"/><stop offset="100%" stop-color="#06B6D4"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#bg)"/><polygon points="32,9 51,32 32,55 13,32" fill="url(#gem)" fill-opacity="0.2" stroke="url(#gem)" stroke-width="2.6" stroke-linejoin="round"/><polyline points="11,33 21,33 25,25 30,41 35,19 40,36 44,33 53,33" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (document.head && !document.getElementById("synax-flagship-favicon")) {
+      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (n) { n.remove(); });
+      var fav = document.createElement("link");
+      fav.id = "synax-flagship-favicon";
+      fav.rel = "icon";
+      fav.type = "image/svg+xml";
+      fav.href = "data:image/svg+xml," + encodeURIComponent(svgIcon);
+      document.head.appendChild(fav);
+    }
+
     // Reserve exact 40px top space without breaking flex/grid body layouts
     if (!document.getElementById("synax-os-body-offset")) {
       var st = document.createElement("style");
@@ -84,9 +96,10 @@
       "}" +
       ".brand:hover{background:rgba(15,23,42,0.06);}" +
       ".mark{" +
-        "display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;" +
-        "background:linear-gradient(135deg,#0f766e,#0d9488);color:#ffffff;font-size:10px;font-weight:800;letter-spacing:0.02em;" +
+        "display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;" +
+        "overflow:hidden;box-shadow:0 1px 4px rgba(15,23,42,0.22);flex-shrink:0;" +
       "}" +
+      ".mark svg{width:24px;height:24px;display:block;}" +
       ".sep{width:1px;height:16px;background:rgba(15,23,42,0.14);margin:0 8px;flex-shrink:0;}" +
       ".item{" +
         "display:inline-flex;align-items:center;height:27px;padding:0 10px;border-radius:6px;" +
@@ -103,12 +116,12 @@
       "</style>" +
       '<div class="bar" role="navigation" aria-label="SYNAX OS Menu Bar">' +
         '<div class="left">' +
-          '<a class="brand" href="https://synaxcode.com"><span class="mark">SX</span><span>SYNAX</span></a>' +
+          '<a class="brand" href="https://synaxcode.com"><span class="mark">' + svgIcon + '</span><span>SYNAX</span></a>' +
           '<span class="sep" aria-hidden="true"></span>' +
           linksHtml +
         "</div>" +
         '<div class="right">' +
-          '<span class="status"><span class="dot"></span>SYNAX OS</span>' +
+          '<span class="status"><span class="dot"></span>SYNAX OS v7.5</span>' +
           '<span class="clock" id="clk">--:--</span>' +
         "</div>" +
       "</div>";

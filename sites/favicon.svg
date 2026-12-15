@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B12"/>
+      <stop offset="100%" stop-color="#0F1F2E"/>
+    </linearGradient>
+    <linearGradient id="gem" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="pulse" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="url(#gem)" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Crystalline Diamond Monolith -->
+  <polygon points="32,9 51,32 32,55 13,32" fill="url(#gem)" fill-opacity="0.16" stroke="url(#gem)" stroke-width="2.4" stroke-linejoin="round"/>
+  <polygon points="32,16 44,32 32,48 20,32" fill="url(#gem)" fill-opacity="0.22" stroke="#A7F3D0" stroke-opacity="0.5" stroke-width="1.1" stroke-linejoin="round"/>
+  <!-- Precision Neural ECG Pulse -->
+  <polyline points="11,33 21,33 25,25 30,41 35,19 40,36 44,33 53,33" fill="none" stroke="url(#pulse)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

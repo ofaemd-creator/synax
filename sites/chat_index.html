@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYNAX Studio — Birleşik Pro Sohbet ve Çalışma Alanı</title>
+  <title>SYNAX v7.5 — Birleşik Pro Sohbet ve Çalışma Alanı</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' };</script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -681,7 +682,7 @@
                 </span>
                 <span id="synaxAvatarStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--soft)] text-[11px] font-medium sx-accent">
                   <span id="synaxAvatarDot" class="w-1.5 h-1.5 rounded-full bg-[#24978a]"></span>
-                  <span id="synaxAvatarStatusText">SYNAX AI · Hazır</span>
+                  <span id="synaxAvatarStatusText">SYNAX AI v7.5 · Hazır</span>
                 </span>
                 <span id="heroActiveModelPill" class="hidden">SYNAX Studio</span>
               </div>
@@ -771,7 +772,7 @@
               <img src="synax_avatar_3d.png" alt="SYNAX AI" class="w-full h-full object-cover" />
             </button>
             <div class="min-w-0">
-              <div class="text-[12.5px] font-semibold sx-ink leading-tight">SYNAX AI</div>
+              <div class="text-[12.5px] font-semibold sx-ink leading-tight flex items-center gap-1.5"><span>SYNAX AI</span><span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#087F83]/12 text-[#087F83]">v7.5</span></div>
               <div id="synaxDockStatusText" class="text-[11px] sx-accent truncate">Hazır · Canlı akış aktif</div>
             </div>
           </div>
@@ -1048,7 +1049,7 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <h2 class="text-base sm:text-lg font-black text-white">🧬 SYNAX v7.0 — Kişiselleştirme, Kalıcı Bellekleme &amp; Otonom Beceri Evrimi Stüdyosu</h2>
+            <h2 class="text-base sm:text-lg font-black text-white">🧬 SYNAX v7.5 — Kişiselleştirme, Kalıcı Bellekleme &amp; Otonom Beceri Evrimi Stüdyosu</h2>
           </div>
           <p class="text-xs text-slate-400 mt-0.5">Sizin inputlarınızı beklemeden 7/24 kendini besleyen, öğrendiklerini bellekleyen ve kendi becerilerini geliştirerek kararlılığını (<code class="text-emerald-300">V_{k+1} &lt; V_k</code>) artıran sinirsel-sembolik korteks</p>
         </div>
@@ -5144,7 +5145,7 @@
         s === 'thinking' ? 'Düşünüyor…' :
         s === 'speaking' ? 'Yanıtlıyor…' : 'Hazır'
       );
-      if (heroText) heroText.textContent = `SYNAX AI · ${label}`;
+      if (heroText) heroText.textContent = `SYNAX AI v7.5 · ${label}`;
       if (dockText) dockText.textContent = label;
     }
 
