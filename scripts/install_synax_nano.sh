@@ -19,6 +19,7 @@ SKILLS=(
   "synax-nano-doc-studio"
   "synax-nano-growth-social"
   "synax-nano-skill-forge"
+  "synax-nano-pqc-mlkem"
 )
 
 SCRIPT_DIR=""
@@ -43,7 +44,7 @@ if [ ${#TARGETS[@]} -eq 0 ]; then
   TARGETS=("$HOME/.claude/skills")
 fi
 
-echo "🚀 Installing 10 SYNAX-NANO House Rules Skills (ref: ${SYNAX_NANO_REF} · Apache-2.0)..."
+echo "🚀 Installing ${#SKILLS[@]} SYNAX-NANO House Rules Skills (ref: ${SYNAX_NANO_REF} · Apache-2.0)..."
 for target in "${TARGETS[@]}"; do
   mkdir -p "$target"
   for s in "${SKILLS[@]}"; do
@@ -61,9 +62,9 @@ for target in "${TARGETS[@]}"; do
     fi
   done
   if [ -n "$LOCAL_SKILLS_DIR" ]; then
-    echo "  ✓ Symlinked 10 skills -> $target (source: $LOCAL_SKILLS_DIR)"
+    echo "  ✓ Symlinked ${#SKILLS[@]} skills -> $target (source: $LOCAL_SKILLS_DIR)"
   else
-    echo "  ✓ Downloaded 10 skills (${SYNAX_NANO_REF}) -> $target"
+    echo "  ✓ Downloaded ${#SKILLS[@]} skills (${SYNAX_NANO_REF}) -> $target"
   fi
 done
 echo "✅ Done! Existing plugins were left untouched."

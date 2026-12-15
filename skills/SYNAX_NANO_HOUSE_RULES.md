@@ -1,6 +1,6 @@
-# ⚡ SYNAX-NANO — 10 Lightweight Engineering House Rules (`~11 KB` Total)
+# ⚡ SYNAX-NANO — 11 Lightweight Engineering House Rules (`~12 KB` Total)
 
-> **What this is:** A concise, zero-bloat set of **10 SYNAX House Rules & Checklists** (`SKILL.md` files, ~1 KB each, Apache-2.0) designed to **complement** your existing tools and MCP servers across **Claude Code, OpenAI Codex, Cursor & Antigravity**.
+> **What this is:** A concise, zero-bloat set of **11 SYNAX House Rules & Checklists** (`SKILL.md` files, ~1 KB each, Apache-2.0) designed to **complement** your existing tools and MCP servers across **Claude Code, OpenAI Codex, Cursor & Antigravity**.
 >
 > **What this is NOT:** These are instruction checklists and runbooks — they do **not** replace executable engines such as HyperFrames, Context7 MCP, Document Skills validators, or Agent Reach scrapers. Keep your executable plugins installed alongside SYNAX-NANO.
 
@@ -16,6 +16,7 @@
 | 8 | [**`synax-nano-doc-studio`**](./synax-nano-doc-studio/SKILL.md) | Quality standards for DOCX, PDF, PPTX, XLSX, and EQUATOR/IMRaD manuscripts (pairs with document tools) | Checklist |
 | 9 | [**`synax-nano-growth-social`**](./synax-nano-growth-social/SKILL.md) | Official OAuth, checkpoint-reconciled publishing workers, and evidence-backed copy | House Rule |
 | 10 | [**`synax-nano-skill-forge`**](./synax-nano-skill-forge/SKILL.md) | Authoring concise `<60`-line YAML-validated skills from a single symlinked source | Checklist |
+| 11 | [**`synax-nano-pqc-mlkem`**](./synax-nano-pqc-mlkem/SKILL.md) | Post-quantum hybrid cryptography (`NIST FIPS 203 ML-KEM-768 + RFC 7748 X25519`) for TLS 1.3 & inter-agent envelopes | House Rule |
 
 ## ⚡ 1-Line Install (Symlinks when run locally, curl when remote)
 

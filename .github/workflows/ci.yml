@@ -153,6 +153,9 @@ jobs:
           python -m pip install -q pyyaml
           python -m unittest tests/test_synax_nano.py -v
 
+      - name: Run Post-Quantum Hybrid ML-KEM-768 + X25519 Suite (All OSes)
+        run: python -m unittest tests/test_pqc_mlkem.py -v
+
       - name: Build VS Code VSIX package (All OSes)
         run: python scripts/build_vsix.py
 
