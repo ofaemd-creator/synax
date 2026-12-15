@@ -1370,16 +1370,27 @@ def parse_sx(source_or_path: str) -> SynaxIR:
     and returns a validated `SynaxIR`.
     """
     import tempfile
+
+    def _read_under_root(raw_path: str, base_dir: str) -> Optional[tuple]:
+        base = os.path.realpath(base_dir) + os.sep
+        fullpath = os.path.realpath(os.path.normpath(raw_path))
+        if not fullpath.startswith(base):
+            return None
+        if not os.path.isfile(fullpath):
+            return None
+        with open(fullpath, "r", encoding="utf-8") as fh:
+            return fullpath, fh.read()
+
     default_name = "synax_program"
-    cwd_base = os.path.realpath(os.getcwd()) + os.sep
-    tmp_base = os.path.realpath(tempfile.gettempdir()) + os.sep
-    home_base = os.path.realpath(os.path.expanduser("~")) + os.sep
     if "\n" not in source_or_path and "\x00" not in source_or_path:
-        candidate = os.path.realpath(os.path.normpath(source_or_path))
-        if (candidate.startswith(cwd_base) or candidate.startswith(tmp_base) or candidate.startswith(home_base)) and os.path.isfile(candidate):
-            default_name = Path(candidate).stem
-            with open(candidate, "r", encoding="utf-8") as fh:
-                raw_text = fh.read()
+        found = (
+            _read_under_root(source_or_path, os.getcwd())
+            or _read_under_root(source_or_path, tempfile.gettempdir())
+            or _read_under_root(source_or_path, os.path.expanduser("~"))
+        )
+        if found is not None:
+            fullpath, raw_text = found
+            default_name = Path(fullpath).stem
         elif source_or_path.strip().lower().endswith(".sx"):
             raise FileNotFoundError(f".sx kaynak dosyası bulunamadı: {source_or_path}")
         else:
