@@ -15,6 +15,10 @@ Activate this skill whenever the user asks to edit, humanize, de-AI-ify, polish,
    - Measures sentence length variance ($\text{CV} = \sigma_L / \mu_L$) and lexical diversity (Type-Token Ratio).
 3. **Strict Quantitative & Citation Invariance:**
    - Verifies that 100% of numbers, sample sizes ($N$), effect sizes ($d$), 95% confidence intervals, $p$-values, DOIs, PMIDs, and numbered citations (`[1]`) remain completely unaltered before and after humanization.
+4. **Edebi ve Akademik Türkçe Retoriği (Turkish Literary & Scholarly Prose):**
+   - Yapay zekânın tekdüze `"buna ek olarak / öte yandan / ışık tutmaktadır / önemini vurgulamaktadır"` çeviri kalıplarını bütünüyle temizler.
+   - Bağlama ve mantık akışına uygun biçimde gerçek Türkçe bağlaç ve geçiş zenginliğini yerli yerinde kullanır: **nedensellik** (*zira*, *bundan mütevellit*, *binaenaleyh*, *nitekim*), **pekiştirme ve derecelendirme** (*kaldı ki*, *hatta*, *dahası*, *üstelik*), **varsayım ve koşul** (*velev ki*, *meğerki*, *şayet*), **karşıtlık ve dengeleme** (*ne var ki*, *gelgelelim*, *hal böyleyken*, *mamafih*, *oysaki*).
+   - Uzun çözümleyici cümlelerle kısa, vurucu hüküm cümlelerini dengeler; her paragrafta aynı bağlacı yinelemez, sözcük dağarcığını konunun bilimsel ağırlığıyla uyumlu tutar.
 
 ## CLI Execution
 ```bash

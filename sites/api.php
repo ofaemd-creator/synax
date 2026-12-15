@@ -2621,7 +2621,7 @@ foreach ($sources as $s) {
 
 $style_instruction = "";
 if ($response_style === 'academic_q1') {
-    $style_instruction = "\nBiçem Kuralı: Yanıtını AMA Manual of Style (11th Ed.) ve Nature Medicine / Q1 SCIE akademik makale üslubuyla, yapay zeka klişelerinden tamamen arındırılmış otoriter bir bilimsel dille yaz.";
+    $style_instruction = "\nBiçem Kuralı: Yanıtını AMA Manual of Style (11th Ed.) ve Nature Medicine / Q1 SCIE akademik makale üslubuyla yaz. Türkçe makale ve akademik metinlerde İngilizceden çeviri kokan yapay kalıpları ('ışık tutmaktadır', 'önemini vurgulamaktadır', tekdüze 'buna ek olarak/öte yandan') kullanma; bunun yerine bağlama uygun biçimde 'zira', 'velev ki', 'hatta', 'kaldı ki', 'bundan mütevellit', 'nitekim', 'ne var ki', 'hal böyleyken', 'mamafih' gibi köklü edebi ve akademik Türkçe bağlaçları doğal bir sözdizimi ritmiyle işlet.";
 } elseif ($response_style === 'clinical_protocol') {
     $style_instruction = "\nBiçem Kuralı: Yanıtını yoğun bakım / acil tıp uzman hekimi düzeyinde, tanı kriterleri, dozlar, algoritmik basamaklar ve kırmızı bayrakları içeren net bir klinik protokol olarak yapılandır.";
 } elseif ($response_style === 'silicon_architect') {
@@ -2938,6 +2938,7 @@ if ($is_academic_publishing_intent) {
         . "- Etik & Yönetişim: ICMJE (4 yazarlık kriteri, CRediT, klinik çalışma kaydı), COPE (intihal, dilimleme/salami-slicing, düzeltme/geri çekme), WAME, Helsinki Bildirgesi (2024), KVKK/GDPR anonimleştirme ve yapay zeka beyan politikalarını uygula.\n"
         . "- EQUATOR Raporlama Eşleşmesi: RKÇ→CONSORT/CONSORT-AI, Gözlemsel→STROBE, Sistematik Derleme/Meta-Analiz→PRISMA 2020 + RoB-2/ROBINS-I/NOS/AMSTAR-2, Tanısal Doğruluk→STARD 2015/QUADAS-2, Tahmin/AI→TRIPOD+AI, Olgu→CARE, İstatistik→SAMPL.\n"
         . "- TR Dizin Özel Kuralları: 2020+ Etik Kurul karar tarihi ve sayısı zorunluluğu, ORCID, yapılandırılmış TR/EN özet, çıkar çatışması, finansal destek ve DergiPark/APA 7/Vancouver/AMA 11th Ed. uyumu.\n"
+        . "- EDEBİ & AKADEMİK TÜRKÇE RETORİĞİ: Türkçe makale metinlerinde robotik AI kalıplarını bütünüyle reddet. Nedensellikte 'zira', 'bundan mütevellit', 'nitekim'; pekiştirmede 'kaldı ki', 'hatta'; varsayımda 'velev ki', 'meğerki'; karşıtlıkta 'ne var ki', 'gelgelelim', 'hal böyleyken' bağlaçlarını abartıya kaçmadan, usta bir Türk bilim insanı kalemiyle kullan.\n"
         . "- SIFIR UYDURMA: Asla uydurma PMID, DOI, p-değeri, örneklem sayısı veya kabul garantisi yazma; eksik veriyi [DOĞRULANMALI] olarak işaretle.";
 }
 

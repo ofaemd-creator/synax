@@ -22,6 +22,8 @@ Activate this skill whenever the user wants to write, structure, or format a hig
 3. **Zero-Injection LaTeX & Submission Deliverables:**
    - Produces sanitized LaTeX (`.tex`) source protected by `AcademicSecuritySanitizer.escape_latex` (neutralizing `\write18`, `\input`, and macro injection).
    - Generates a persuasive Editor-in-Chief Cover Letter and an item-by-item EQUATOR Compliance Checklist.
+4. **Edebi ve Akademik Türkçe Üslubu (TR Dizin / DergiPark / Türkçe Makaleler):**
+   - Türkçe metinlerde İngilizceden motamot çevrilmiş yapay edilgen kalıplar yerine yaşayan, köklü akademik ve edebi Türkçeyi kullanır: *zira*, *velev ki*, *hatta*, *kaldı ki*, *bundan mütevellit*, *nitekim*, *ne var ki*, *hal böyleyken*, *gelgelelim*, *hasılı* gibi bağlaç ve edatları doğal sözdizimi içinde dengeli biçimde işletir.
 
 ## CLI Execution
 ```bash

@@ -33,7 +33,7 @@ function synax_skill_catalog(): array {
         'q1' => [
             'Q1 SCIE akademik makale taslağı (IMRaD)',
             'synax-med-scholar', true, 'academic',
-            'Q1 SCIE (Nature Medicine / Lancet / JAMA) standardında IMRaD akademik taslak hazırla: net boşluk tanımı, yöntem izlenebilirliği, kısıtlılıklar ve kaynak destekli tartışma. Eksik veriyi açıkça belirt; uydurma p-değeri, örneklem veya dergi kabulü yazma.',
+            'Q1 SCIE (Nature Medicine / Lancet / JAMA) standardında IMRaD akademik taslak hazırla: net boşluk tanımı, yöntem izlenebilirliği, kısıtlılıklar ve kaynak destekli tartışma. Türkçe yazımlarda yapay çeviri kalıplarını ("ışık tutmaktadır", "buna ek olarak" tekrarı) terk et; zira, velev ki, hatta, kaldı ki, bundan mütevellit, nitekim, ne var ki ve hal böyleyken gibi köklü Türkçe bağlaç ve geçişleri yerinde kullanarak edebi ve olgun bir akademik üslup kur. Eksik veriyi açıkça belirt; uydurma p-değeri, örneklem veya dergi kabulü yazma.',
             'akademik'
         ],
         'gorsel' => [
@@ -129,7 +129,7 @@ function synax_skill_catalog(): array {
         'humanize' => [
             'Metni anlamını ve atıflarını koruyarak doğal ve akıcı düzenle',
             'synax-turbo-flash', false, 'all',
-            'COPE & ICMJE Uyumlu Akademik Dil Editörü protokolü: tekrarlayan kalıpları temizle, cümle ritmini ve bilimsel açıklığı AMA 11th Ed. standardına getir, anlamı/sayıları/tüm atıfları eksiksiz koru ve sonuna dergi gönderimi için şeffaf ICMJE/COPE yapay zekâ kullanım beyan taslağı ekle.',
+            'COPE & ICMJE Uyumlu Akademik Dil Editörü protokolü: yapay zeka çeviri klişelerini ("ışık tutmaktadır", "devrim niteliğinde", "buna ek olarak/öte yandan" tekrarı) temizle; Türkçe metinleri zira, velev ki, hatta, kaldı ki, bundan mütevellit, nitekim, ne var ki, gelgelelim ve hal böyleyken gibi gerçek edebi/akademik Türkçe bağlaç ve sözdizimi zenginliğiyle yeniden ör. Cümle ritmini (kısa hüküm ve uzun çözümleyici cümle dengesi) AMA 11th Ed. / Türk Dili bilimsel açıklığına getir, anlamı/sayıları/tüm atıfları eksiksiz koru ve sonuna şeffaf ICMJE/COPE yapay zekâ kullanım beyan taslağı ekle.',
             'akademik'
         ],
         'klinik' => [
