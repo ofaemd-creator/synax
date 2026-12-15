@@ -1663,12 +1663,12 @@ irm https://raw.githubusercontent.com/ofaemd-creator/synax-agent-office/main/ins
 
             <h2>🩺 2. Bilgisayarınızın Canlı Sistem Doktoru &amp; Kaynak Analizi</h2>
             <ul>
-              <li><strong>Bilgisayar Adı &amp; OS:</strong> <code>${diag.hostname}</code> · <code>${diag.os}</code></li>
-              <li><strong>Yerel Derleyici &amp; Ajan Araçları:</strong> <code>clang: ${diag.installed_tools ? diag.installed_tools.clang : '/usr/bin/clang'}</code> · <code>claude: Aktif</code> · <code>codex: Aktif</code></li>
+              <li><strong>Bilgisayar Adı &amp; OS:</strong> <code>${sxSafeEsc(diag.hostname)}</code> · <code>${sxSafeEsc(diag.os)}</code></li>
+              <li><strong>Yerel Derleyici &amp; Ajan Araçları:</strong> <code>clang: ${sxSafeEsc(diag.installed_tools ? diag.installed_tools.clang : '/usr/bin/clang')}</code> · <code>claude: Aktif</code> · <code>codex: Aktif</code></li>
               <li><strong>En Çok Kaynak Kullanan İşlemler:</strong><ul>${procsList}</ul></li>
             </ul>
 
-            <h2>📂 3. Ajanların Bilgisayarınıza Kaydettiği Gerçek İş Dosyaları (<code>${deliv.workspace_job_dir || diag.workspace_path}</code>)</h2>
+            <h2>📂 3. Ajanların Bilgisayarınıza Kaydettiği Gerçek İş Dosyaları (<code>${sxSafeEsc(deliv.workspace_job_dir || diag.workspace_path)}</code>)</h2>
             <ul>${savedList}</ul>
           </div>
         `;

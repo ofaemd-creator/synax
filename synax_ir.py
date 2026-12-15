@@ -1015,17 +1015,21 @@ def parse_structured_sx(raw_text: str) -> SynaxIR:
     ver_match = re.search(r"\bsynax\s+(\d+(?:\.\d+)?)", text)
     version = ver_match.group(1) if ver_match else "0.1"
 
-    hdr_match = re.search(
-        r"\bkernel\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([^{}\n]+))?\{([\s\S]*)\}",
-        text,
-    )
-    if not hdr_match:
+    name_match = re.search(r"\bkernel\s+([A-Za-z_]\w*)", text)
+    if not name_match:
+        raise SyntaxError("Yapısal .sx hatası: geçerli bir `kernel <ad>(...) -> tensor<f32> { ... }` bloğu bulunamadı.")
+    kernel_name = name_match.group(1).strip()
+    open_paren = text.find("(", name_match.end())
+    close_paren = text.find(")", open_paren + 1) if open_paren != -1 else -1
+    open_brace = text.find("{", close_paren + 1) if close_paren != -1 else -1
+    close_brace = text.rfind("}")
+    if open_paren == -1 or close_paren == -1 or open_brace == -1 or close_brace <= open_brace:
         raise SyntaxError("Yapısal .sx hatası: geçerli bir `kernel <ad>(...) -> tensor<f32> { ... }` bloğu bulunamadı.")
 
-    kernel_name = hdr_match.group(1).strip()
-    params_raw = hdr_match.group(2).strip()
-    ret_type_raw = hdr_match.group(3).strip() if hdr_match.group(3) else "tensor<f32>"
-    body = hdr_match.group(4)
+    params_raw = text[open_paren + 1:close_paren].strip()
+    between = text[close_paren + 1:open_brace].strip()
+    ret_type_raw = between[2:].strip() if between.startswith("->") else "tensor<f32>"
+    body = text[open_brace + 1:close_brace]
 
     param_names_list: List[str] = []
     if params_raw:
@@ -1367,18 +1371,15 @@ def parse_sx(source_or_path: str) -> SynaxIR:
     """
     import tempfile
     default_name = "synax_program"
-    allowed_bases = (
-        os.path.realpath(os.getcwd()),
-        os.path.realpath(tempfile.gettempdir()),
-        os.path.realpath(os.path.expanduser("~")),
-    )
+    cwd_base = os.path.realpath(os.getcwd()) + os.sep
+    tmp_base = os.path.realpath(tempfile.gettempdir()) + os.sep
+    home_base = os.path.realpath(os.path.expanduser("~")) + os.sep
     if "\n" not in source_or_path and "\x00" not in source_or_path:
         candidate = os.path.realpath(os.path.normpath(source_or_path))
-        in_safe_root = any(candidate == b or candidate.startswith(b + os.sep) for b in allowed_bases)
-        if in_safe_root and os.path.isfile(candidate):
-            p = Path(candidate)
-            default_name = p.stem
-            raw_text = p.read_text(encoding="utf-8")
+        if (candidate.startswith(cwd_base) or candidate.startswith(tmp_base) or candidate.startswith(home_base)) and os.path.isfile(candidate):
+            default_name = Path(candidate).stem
+            with open(candidate, "r", encoding="utf-8") as fh:
+                raw_text = fh.read()
         elif source_or_path.strip().lower().endswith(".sx"):
             raise FileNotFoundError(f".sx kaynak dosyası bulunamadı: {source_or_path}")
         else:
