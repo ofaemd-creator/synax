@@ -22,7 +22,7 @@
     "my_perfusion": "(a + b) * bias",
     "serebral_perfuzyon": "relu(map - icp) * 0.75"
   },
-  "evolution_generation": 71,
-  "_integrity_sha256": "38331ecf9c65e8c30d8722c77bf6b14ab34c1f2dcb47364e7965e8753b37807e",
+  "evolution_generation": 73,
+  "_integrity_sha256": "f65fc9334e3fbd6b51fbac6ca6f38db2a1e1931c14671ada540dff66cbc2cc45",
   "algebraic_optimizations_applied": 7
 }

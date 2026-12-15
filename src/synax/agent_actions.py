@@ -290,12 +290,10 @@ def generate_synax_video(topic: str = "Serebral Perfüzyon & ARM64 NEON Evrimi",
         for w in ("uzay", "gezegen", "yıldız", "galaksi", "evren", "yörünge", "kara delik", "space", "orbit", "astro", "simülasyon")
     )
 
-    import re as _re
+    import hashlib as _hashlib
     base_dir = out_dir.resolve()
-    slug = _re.sub(r"[^a-z0-9_]+", "_", t_lower).strip("_")[:28] or "demo"
-    out_mp4 = (base_dir / f"synax_video_{slug}.mp4").resolve()
-    if not str(out_mp4).startswith(str(base_dir) + os.sep):
-        raise ValueError("Invalid video output path")
+    digest = _hashlib.sha256(t_lower.encode("utf-8", errors="ignore")).hexdigest()[:12]
+    out_mp4 = base_dir / f"synax_video_{digest}.mp4"
 
     width, height = 1280, 720
     fps = 30

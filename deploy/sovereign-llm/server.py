@@ -76,11 +76,22 @@ def verify_math_in_prompt(text: str) -> str | None:
     """Detect explicit arithmetic expressions and compute exact 0-error verified result."""
     if not text or len(text) > 500:
         return None
-    normalized = re.sub(r"\s+", " ", text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-"))
-    m = re.search(r"(?<![A-Za-z0-9_])(\(?\d+(?:\.\d+)?\)?(?: ?[\+\-\*/] ?\(?\d+(?:\.\d+)?\)?){1,8})(?![A-Za-z0-9_])", normalized)
-    if not m:
-        return None
-    expr = m.group(1).strip()
+    normalized = text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-")
+    allowed = set("0123456789.+-*/() ")
+    best = ""
+    cur = []
+    for ch in normalized:
+        if ch in allowed:
+            cur.append(ch)
+        else:
+            cand = "".join(cur).strip()
+            if len(cand) > len(best) and any(op in cand for op in "+-*/") and any(d.isdigit() for d in cand):
+                best = cand
+            cur = []
+    cand = "".join(cur).strip()
+    if len(cand) > len(best) and any(op in cand for op in "+-*/") and any(d.isdigit() for d in cand):
+        best = cand
+    expr = best.strip()
     if len(expr) < 3 or expr.count("-") == len(expr.replace(" ", "")):
         return None
     try:

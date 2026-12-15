@@ -1594,11 +1594,11 @@
         const series = deliv.lyapunov_series || [];
         const rows = series.slice(0, 10).map(r => `
           <tr>
-            <td>Epoch #${r.epoch}</td>
-            <td>${r.raw_sensor}</td>
-            <td style="color:#34d399;font-weight:700;">${r.calibrated}</td>
-            <td>${r.residual_error}</td>
-            <td style="color:#38bdf8;font-family:monospace;">${r.lyapunov_V}</td>
+            <td>Epoch #${sxSafeEsc(r.epoch)}</td>
+            <td>${sxSafeEsc(r.raw_sensor)}</td>
+            <td style="color:#34d399;font-weight:700;">${sxSafeEsc(r.calibrated)}</td>
+            <td>${sxSafeEsc(r.residual_error)}</td>
+            <td style="color:#38bdf8;font-family:monospace;">${sxSafeEsc(r.lyapunov_V)}</td>
           </tr>
         `).join('');
         box.innerHTML = `
@@ -1641,7 +1641,7 @@
         };
         const bench = deliv.native_benchmark || { compiled: true, median_us: 19.4, compiler: '/usr/bin/clang' };
         const savedList = (deliv.saved_files || []).map(f => `<li><code style="color:#34d399;">${f}</code></li>`).join('') || '<li><code>~/SYNAX_Workspace/</code> içine otomatik kaydediliyor</li>';
-        const procsList = (diag.top_processes || []).map(p => `<li><code>${p}</code></li>`).join('');
+        const procsList = (diag.top_processes || []).map(p => `<li><code>${sxSafeEsc(p)}</code></li>`).join('');
         box.innerHTML = `
           <div class="metric-cards">
             <div class="m-card"><div class="m-label">Bilgisayar & İşlemci</div><div class="m-val">${diag.cpu_brand} (${diag.cpu_cores} Çekirdek)</div></div>

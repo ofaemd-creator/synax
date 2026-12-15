@@ -397,10 +397,10 @@ kernel {slug}(
         # "öğren: X = Y"
         # "learn: X = Y"
         # "beceri edin: X = Y"
-        m_teach1 = re.search(r"(?:kendine\s+)?(?:şu\s+)?beceriyi\s+edin\s*[:=]\s*([^=:]+?)\s*=\s*(.+)", text, re.I)
-        m_teach2 = re.search(r"kendine\s+([A-Za-z0-9_çğıöşüÇĞİÖŞÜ\s\-]+?)\s+becerisini\s+edin\s*[:=]\s*(.+)", text, re.I)
-        m_teach3 = re.search(r"^(?:öğren|ogren|learn|teach)\s*:\s*([^=:]+?)\s*=\s*(.+)", text, re.I)
-        m_teach4 = re.search(r"(?:yeni\s+)?beceri\s+(?:edin|kazan|öğren)\s*[:=]\s*([^=:]+?)\s*=\s*(.+)", text, re.I)
+        m_teach1 = re.search(r"(?:kendine[ \t]{1,4})?(?:şu[ \t]{1,4})?beceriyi[ \t]{1,4}edin[ \t]{0,4}[:=][ \t]{0,4}([^=:\n]{1,120})=[ \t]{0,4}([^\n]{1,300})", text[:600], re.I)
+        m_teach2 = re.search(r"kendine[ \t]{1,4}([A-Za-z0-9_çğıöşüÇĞİÖŞÜ \-]{1,80})[ \t]{1,4}becerisini[ \t]{1,4}edin[ \t]{0,4}[:=][ \t]{0,4}([^\n]{1,300})", text[:600], re.I)
+        m_teach3 = re.search(r"^(?:öğren|ogren|learn|teach)[ \t]{0,4}:[ \t]{0,4}([^=:\n]{1,120})=[ \t]{0,4}([^\n]{1,300})", text[:600], re.I)
+        m_teach4 = re.search(r"(?:yeni[ \t]{1,4})?beceri[ \t]{1,4}(?:edin|kazan|öğren)[ \t]{0,4}[:=][ \t]{0,4}([^=:\n]{1,120})=[ \t]{0,4}([^\n]{1,300})", text[:600], re.I)
 
         teach_match = m_teach1 or m_teach2 or m_teach3 or m_teach4
         if teach_match:
@@ -650,7 +650,7 @@ kernel {slug}(
 
         # ── 4. KERNEL ÜRETİMİ / KOD YAZMA ──
         m_kernel = re.search(r"(?:kernel|kod)\s+(?:yaz|üret|oluştur|yarat|make|create|generate)\s*[:=]?\s*(.+)", text, re.I)
-        m_kernel_rev = re.search(r"(.+?)\s*(?:için\s+)?(?:kernel|kod)\s+(?:yaz|üret|oluştur|yap|create|generate)", text, re.I)
+        m_kernel_rev = re.search(r"([^\n]{1,160}?)[ \t]{1,4}(?:için[ \t]{1,4})?(?:kernel|kod)[ \t]{1,4}(?:yaz|üret|oluştur|yap|create|generate)", text[:600], re.I)
         if m_kernel or m_kernel_rev or ("kernel" in lower and any(w in lower for w in ("yaz", "üret", "yap", "oluştur", "generate"))):
             intent_sub = m_kernel.group(1).strip() if m_kernel else (m_kernel_rev.group(1).strip() if m_kernel_rev else text)
             ast = self.model.parse_to_ast(intent_sub, auto_evolve=True)

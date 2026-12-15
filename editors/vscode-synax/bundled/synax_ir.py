@@ -1101,13 +1101,13 @@ def parse_structured_sx(raw_text: str) -> SynaxIR:
         if m_tgt:
             target_hint = m_tgt.group(1).lower()
             continue
-        m_let = re.match(r"^let\s+([A-Za-z_]\w*)\s*(?::\s*[A-Za-z0-9_<> ,+-]+)?\s*=\s*(.+)$", line)
+        m_let = re.match(r"^let[ \t]+([A-Za-z_]\w*)(?:[ \t]*:[ \t]*[A-Za-z0-9_<>,+-]{1,40})?[ \t]*=[ \t]*([^\n]{1,400})$", line[:500])
         if m_let:
             var_name = m_let.group(1)
             rhs_expr = m_let.group(2)
             let_env[var_name] = parse_symbolic_expression(rhs_expr, param_map=param_map, let_env=let_env)
             continue
-        m_ret = re.match(r"^return\s+(.+)$", line)
+        m_ret = re.match(r"^return[ \t]+([^\n]{1,400})$", line[:500])
         if m_ret:
             return_ast = parse_symbolic_expression(m_ret.group(1), param_map=param_map, let_env=let_env)
             continue
@@ -1264,7 +1264,7 @@ def _infer_declarative_symbolic_expr(niyet_text: str, explicit_expr: Optional[st
         base = f"log({base})"
 
     # Explicit numeric bias / offset detection (e.g., "0.5 sapma ekle")
-    num_bias_match = re.search(r"([+-]?\d+(?:\.\d+)?)\s*(?:sapma|bias|eşik|esik|offset|sabit)\s*(?:ekle)?", low)
+    num_bias_match = re.search(r"([+-]?\d{1,6}(?:\.\d{1,6})?)[ \t]{0,4}(?:sapma|bias|eşik|esik|offset|sabit)", low[:600])
     if num_bias_match:
         c_lit = num_bias_match.group(1)
         bias_val = float(c_lit)
@@ -1303,7 +1303,7 @@ def parse_declarative_sx(raw_text: str, default_name: str = "intent_kernel") -> 
         s = raw_line.strip()
         if not s or s.startswith("#") or s.startswith("//"):
             continue
-        m = re.match(r"^(niyet|intent|kural|rule|hedef|target|formül|formul|formula|akis|flow|expr)\s*:\s*(.+)$", s, re.I)
+        m = re.match(r"^(niyet|intent|kural|rule|hedef|target|formül|formul|formula|akis|flow|expr)[ \t]{0,4}:[ \t]{0,4}([^\n]{1,400})$", s[:500], re.I)
         if m:
             key = m.group(1).lower()
             val = m.group(2).strip()
