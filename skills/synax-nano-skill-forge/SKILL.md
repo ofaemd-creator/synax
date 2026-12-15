@@ -1,12 +1,11 @@
 ---
 name: synax-nano-skill-forge
-description: "Ultra-compact replacement for Skill Creator + Claude Code Setup: audits any repository, recommends minimal high-ROI automations, and synthesizes validated <60-line SKILL.md skills for Claude Code, Codex, Cursor & Antigravity."
+description: "SYNAX house rules for authoring clean SKILL.md files: keep skills focused (<60 lines), validate YAML frontmatter, avoid conflicting duplicate copies, and link from one canonical source."
 ---
 
-# SYNAX-NANO Skill Forge (Replaces Skill Creator + Claude Code Setup)
+# SYNAX House Rules: Authoring Clean Skills
 
-## How to Forge a Zero-Bloat Skill
-1. **Audit Repo First:** Inspect language, test runner, linter, deploy target, and repeated pain points before recommending hooks, MCPs, or skills.
-2. **Strict Size Budget:** Keep every `SKILL.md` under **60 lines (< 2 KB)** with valid single-line YAML frontmatter (`name` + `description`). No duplicate YAML keys, no filler prose.
-3. **Cross-Agent Portability:** Avoid host-specific lock-in; write instructions that work identically in Claude Code (`~/.claude/skills/`), OpenAI Codex (`~/.codex/skills/`), Cursor (`~/.cursor/skills/`), and Antigravity (`~/.gemini/config/skills/`).
-4. **Validate Before Shipping:** Parse YAML frontmatter with `yaml.safe_load`, test the trigger on 2 real prompts, and verify zero conflicts with existing skills.
+1. **Inspect Repo First:** Check existing tools, scripts, and installed skills before creating a new skill to avoid overlap or contradictory instructions.
+2. **Focused Scope:** Keep each `SKILL.md` concise (<60 lines) with valid single-line YAML frontmatter (`name` + `description`) and zero duplicate YAML keys.
+3. **Single Source of Truth:** Store canonical skills in one repo directory and symlink into agent directories (`~/.claude/skills`, `~/.codex/skills`, `~/.gemini/config/skills`) instead of maintaining drifting copies.
+4. **Validate Before Commit:** Parse frontmatter with `yaml.safe_load` and state clearly whether a skill is a checklist/runbook or backed by executable scripts.

@@ -1,16 +1,11 @@
 ---
 name: synax-nano-tdd-loop
-description: "Ultra-compact replacement for Superpowers + Ralph Loop + Code Review + Code Simplifier: enforces Red-Green-Refactor TDD, bounded self-correcting loops (max_iterations <= 15), surgical diffs, and post-green simplification."
+description: "SYNAX house rules for test-first changes and bounded fix loops: reproduce failure first, cap fix iterations (<= 15), simplify diff after green, and never claim fixed without command output."
 ---
 
-# SYNAX-NANO TDD & Bounded Loop (Replaces Superpowers + Ralph Loop + Code Review + Simplifier)
+# SYNAX House Rules: TDD & Bounded Fix Loop
 
-## Workflow
-1. **Red:** Write or run the failing test/reproducer first and capture exact failure output.
-2. **Green (Bounded Loop, `max_iterations <= 15`):**
-   - Isolate root cause -> apply smallest surgical patch -> re-run verification.
-   - Never repeat the same failing edit twice. Stop immediately if blocked by external credentials/outage.
-3. **Review & Simplify:** After green, inspect `git diff`:
-   - Remove dead branches, duplicated helpers, and nesting > 3 levels.
-   - Confirm no existing behavior or unrelated tests regressed.
-4. **Evidence Rule:** Never report "fixed" without running and quoting the actual passing test/lint/build command output.
+1. **Red First:** Write or run the failing test/reproducer and capture the exact error before patching.
+2. **Bounded Iteration (`max_iterations <= 15`):** On each pass, diagnose the root cause from fresh output, apply the smallest surgical patch, and re-verify. Never repeat an identical failing edit; stop early if blocked by missing credentials or external outages.
+3. **Post-Green Cleanup:** Inspect `git diff` to remove dead branches and unnecessary complexity without changing behavior.
+4. **Evidence Rule:** Never report "fixed" without running and quoting actual passing test/lint/build output.

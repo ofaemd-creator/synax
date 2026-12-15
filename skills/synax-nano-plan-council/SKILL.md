@@ -1,17 +1,12 @@
 ---
 name: synax-nano-plan-council
-description: "Ultra-compact replacement for Elephant-Goldfish Model + gstack Autoplan + Feature Dev: 3-pass adversarial planning (Full-Context Architect -> Zero-Context Fresh-Eyes Critic -> Scope/Security Gate) before writing code."
+description: "SYNAX house rules for pre-implementation planning: run a 3-pass check (Full-Context Architect -> Fresh-Eyes Critic -> Scope/Security/Test Gate) before editing multi-file features."
 ---
 
-# SYNAX-NANO Plan Council (Replaces EGM + gstack + Feature Dev)
+# SYNAX House Rules: 3-Pass Plan Council
 
-Before implementing any multi-file feature or refactor, execute 3 rapid passes:
+Use before multi-file features or refactors (complements full planning tools like EGM or gstack).
 
-1. **Pass 1 — Full-Context Architect (Elephant):**
-   - Inspect real files (never guess). Define exact goal, touched files, data flow, edge cases, rollback plan, and machine-checkable acceptance criteria.
-2. **Pass 2 — Zero-Context Critic (Goldfish):**
-   - Re-read the plan as if you have zero prior chat memory. Flag hidden assumptions, race conditions, missing failure states, over-engineering, and scope creep.
-3. **Pass 3 — CEO / Security / Test Gate:**
-   - Verify: (a) smallest valuable vertical slice? (b) zero secrets/XSS/injection/ReDoS? (c) exact test command that proves done?
-
-Only write implementation code once all 3 passes agree.
+1. **Pass 1 — Full-Context Architect:** Inspect real files; specify goal, touched paths, data flow, edge cases, rollback, and verifiable acceptance criteria.
+2. **Pass 2 — Fresh-Eyes Critic:** Re-read the plan assuming zero prior chat context; flag hidden assumptions, race conditions, missing failure states, and scope creep.
+3. **Pass 3 — Scope, Security & Test Gate:** Confirm smallest valuable vertical slice, zero security regressions, and the exact command that proves completion.

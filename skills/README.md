@@ -2,12 +2,12 @@
 
 > **Compatible with:** Claude Code · OpenAI Codex · Google Antigravity · Cursor · Windsurf · SYNAX Agent Office
 
-## ⚡ SYNAX-NANO: 10 Ultra-Compact Super-Skills (`11.4 KB` Total) Replacing 25 Popular Plugins
-Install all 10 zero-bloat skills into Claude Code, Codex, Cursor & Antigravity in 2 seconds:
+## ⚡ SYNAX-NANO: 10 Lightweight Engineering House Rules (`~11 KB` Total)
+Complements your existing executable plugins and MCP servers with concise SYNAX security, planning, TDD, UI, and citation checklists:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ofaemd-creator/synax/main/scripts/install_synax_nano.sh | bash
 ```
-See the full side-by-side breakdown in [**`SYNAX_NANO_VS_25_PLUGINS.md`**](./SYNAX_NANO_VS_25_PLUGINS.md).
+See the full guide in [**`SYNAX_NANO_VS_25_PLUGINS.md`**](./SYNAX_NANO_VS_25_PLUGINS.md).
 
 ## 🚀 Featured Sovereign AI & Multimodal Skill Packs
 

@@ -30,14 +30,14 @@
 | **📱 SYNAX Social Studio (`social.synaxcode.com`)** | Web / MCP | **42/42 tests** · 6-platform OAuth, Auto-Pilot, Comment-to-DM | [`synax-social-studio`](./skills/synax-social-studio/SKILL.md) |
 | **🧭 SYNAX OS Unified Shadow-DOM Bar** | All 11 Web Apps | Zero-CSS-leak `40px` macOS-style bar across `.com/.org/.online` | [`synax-os-unified-bar`](./skills/synax-os-unified-bar/SKILL.md) |
 
-### 🧩 NEW: SYNAX-NANO — 10 Ultra-Compact Super-Skills (`11.4 KB` Total) Replacing 25 Bloated Plugins
-> **97% smaller context footprint** than installing 25 separate Claude/Codex plugins (Ponytail, Caveman, EGM, gstack, Unslop, Impeccable, Superpowers, Ralph Loop, HyperFrames, Collage, Security Guidance, Document Skills, etc.) — **100% Free (Apache-2.0)** for **Claude Code, OpenAI Codex, Cursor & Antigravity**.
+### 🧩 NEW: SYNAX-NANO — 10 Lightweight Engineering House Rules (`~11 KB` Total)
+> A concise, zero-bloat companion layer of **10 production engineering checklists & runbooks** (security, planning, TDD, anti-slop UI, grounded citations, and SYNAX Linux VPS media runbook) — **100% Free (Apache-2.0)** for **Claude Code, OpenAI Codex, Cursor & Antigravity**. Complements your existing MCP servers and executable plugins without replacing them.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ofaemd-creator/synax/main/scripts/install_synax_nano.sh | bash
 ```
 
-- 📊 [**Full 10-vs-25 Comparison Matrix (`SYNAX_NANO_VS_25_PLUGINS.md`)**](./skills/SYNAX_NANO_VS_25_PLUGINS.md)
+- 📋 [**SYNAX-NANO House Rules Guide (`SYNAX_NANO_VS_25_PLUGINS.md`)**](./skills/SYNAX_NANO_VS_25_PLUGINS.md)
 - 🧩 [**Browse All 65+ SYNAX Production Skills (`skills/README.md`)**](./skills/README.md)
 
 ---

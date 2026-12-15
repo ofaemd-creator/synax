@@ -1,14 +1,15 @@
 ---
 name: synax-nano-sovereign-media
-description: "Ultra-compact replacement for HyperFrames + Collage + paid image/TTS/video APIs: 100% self-hosted CPU Diffusion (1024x1024 zero watermark), SmolVLM+OCR, Piper TTS (11x real-time MP3), and FFmpeg H.264 MP4 Reels with 0 MB idle RAM."
+description: "SYNAX Linux VPS server runbook ONLY (not for local macOS): documents the CPU-only zero-API fallback media stack (sd-cli SDXS-512, SmolVLM-500M + Tesseract 5.5, Piper TTS, FFmpeg MP4) running on the SYNAX server."
 ---
 
-# SYNAX-NANO Sovereign Media (Replaces HyperFrames + Collage + Paid Media APIs)
+# SYNAX Server Runbook: Self-Hosted CPU Media Fallback (Linux VPS Only)
 
-Run a complete multimodal media studio on a standard 2 vCPU / 8 GB RAM server with **0 external APIs, 0 rate limits, 0 third-party watermarks, and 0 MB idle RAM**:
+> **Scope:** Applies **only** to the SYNAX Linux x86_64 VPS (`187.6.167.76`) where `/opt/synax-vision/` and `/opt/synax-media/` binaries are installed. Do **not** invoke on local macOS machines.
+> **Quality Note:** This is a zero-API, zero-watermark CPU-only fallback stack. For flagship production quality, prefer GPU/high-fidelity image models and higher-grade Turkish TTS voices (e.g., Evren) when available.
 
-1. **Image Generation (`sd-cli` + `SDXS-512 Q8_0`, ~15–19s):** Spawn on demand behind a mutex lock -> 2x Lanczos upscale to `1024x1024` + UnsharpMask -> JPEG.
-2. **Vision + OCR (`SmolVLM-500M` + `Tesseract 5.5`, ~8s):** Combine local scene/object vision with verbatim bilingual OCR (`2x` autocontrast grayscale).
-3. **Natural TTS (`Piper TTS`, 11x real-time, ~1.3s):** Local ONNX voice -> FFmpeg MP3 (`audio/mpeg`).
-4. **H.264 MP4 Reels (`FFmpeg`, ~17s):** Cover-crop generated visual to `9:16` (`720x1280`) or `16:9` (`1280x720`) + lower-third caption + Piper voiceover + `zoompan` Ken Burns -> `-c:v libx264 -preset ultrafast -movflags +faststart`.
-5. **Web UI Rule:** Pre-extract large base64 images/MP3/MP4 before `marked.parse()` and never truncate media messages in cloud/localStorage sync.
+1. **Image Fallback (`/v1/images/generate`):** On-demand `sd-cli` + `sdxs-512-tinySDdistilled_Q8_0.gguf` behind a mutex lock -> Lanczos upscale + JPEG (0 MB idle RAM).
+2. **Local Vision + OCR (`/v1/ocr`):** `SmolVLM-500M` (`llama-mtmd-cli`) + `Tesseract 5.5 (tur+eng)` with RGB conversion and `2x` autocontrast.
+3. **Local Voice Fallback (`/v1/tts`):** `Piper TTS (tr_TR-dfki-medium)` -> FFmpeg MP3.
+4. **MP4 Reels Fallback (`/v1/reels/render`):** Local visual + Piper voiceover + FFmpeg H.264 Ken Burns (`libx264 -preset ultrafast -movflags +faststart`).
+5. **Chat UI Guard:** Pre-extract large base64 images/MP3/MP4 before `marked.parse()` and avoid truncating media messages in thread sync.

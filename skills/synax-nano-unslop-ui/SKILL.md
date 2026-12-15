@@ -1,13 +1,13 @@
 ---
 name: synax-nano-unslop-ui
-description: "Ultra-compact replacement for Unslop + Impeccable + Frontend Design + UI UX Pro Max: eliminates generic AI-slop UI (purple gradients, emoji pills, uneven spacing), enforces cohesive design tokens, and verifies rendered layout."
+description: "SYNAX house rules for clean UI engineering: remove generic AI-slop patterns, enforce cohesive design tokens, prevent text/media overflow, and verify rendered layout in a live browser."
 ---
 
-# SYNAX-NANO Unslop UI (Replaces Unslop + Impeccable + Frontend Design + UI UX Pro Max)
+# SYNAX House Rules: Anti-Slop UI Checklist
 
-## Anti-Slop Audit Checklist
-1. **Kill Generic AI Tells:** Remove default indigo/purple neon gradients, gratuitous glowing shadows, emoji-stuffed headings, and identical 3-card grids unless they match the product's actual brand.
-2. **Design System First:** Define 1 primary surface, 1 elevated surface, 1 ink, 1 muted ink, 1 crisp accent, and 1 border token. Keep typography hierarchy strict (display + UI + mono).
-3. **Cover All States:** Every interactive view must handle `loading`, `empty`, `error`, `overflow-wrap: anywhere` (zero horizontal scroll!), and mobile (`375px`) + desktop (`1440px`) cleanly.
-4. **Polish Commands:** Support directional refinement on request: `polish` (spacing/alignment), `bolder` (stronger focal contrast), `quieter` (reduce chrome/noise), `audit` (accessibility + contrast >= 4.5:1).
-5. **Verify Live:** Never claim UI is fixed without checking computed dimensions (`scrollWidth <= innerWidth`, images `complete && naturalWidth > 0`).
+Use when building or auditing web interfaces (complements full design systems and browser QA tools).
+
+1. **Avoid Generic AI Tells:** Skip gratuitous neon/purple gradients, emoji-stuffed headings, and cookie-cutter card grids unless they belong to the product's brand.
+2. **Cohesive Tokens:** Define clear surface, ink, muted ink, accent, and border variables with consistent typography.
+3. **Cover All States & Overflow:** Handle `loading`, `empty`, and `error` states; enforce `overflow-wrap: anywhere` / `max-width: 100%` so text and links never overflow horizontally on mobile or desktop.
+4. **Verify Rendered Output:** Confirm live dimensions (`scrollWidth <= innerWidth`, images `complete && naturalWidth > 0`) before calling UI work done.

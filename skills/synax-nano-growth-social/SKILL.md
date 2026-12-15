@@ -1,12 +1,11 @@
 ---
 name: synax-nano-growth-social
-description: "Ultra-compact replacement for Marketing Skills + paid social tools: self-hosted 6-platform OAuth publishing, Auto-Pilot editorial cards, Comment-to-DM webhooks, SEO, and high-conversion copy without SaaS lock-in."
+description: "SYNAX house rules for self-hosted social publishing and growth: official OAuth only, checkpoint-reconciled publishing workers, evidence-backed copy, and zero fabricated metrics."
 ---
 
-# SYNAX-NANO Growth & Social Studio (Replaces Marketing Skills + Buffer/Metricool/ManyChat)
+# SYNAX House Rules: Growth & Self-Hosted Social Publishing
 
-## Sovereign Growth Playbook
-1. **Positioning & Copy:** Lead with measurable proof (benchmarks, live demos, exact numbers) — zero vague hype or fabricated claims.
-2. **Self-Hosted Publishing:** Use official OAuth (Instagram Graph, YouTube Data, TikTok, X, LinkedIn) with encrypted-at-rest tokens, an isolated publication worker, lease locking, and checkpoint reconciliation (never blind-retry on timeout).
-3. **Automated Content Engine:** Pair `1080x1080` Pillow/HTML editorial cards + `9:16` H.264 Reels with keyword-triggered Comment-to-DM webhooks and mobile SmartLinks (`/u/<handle>`).
-4. **SEO & Distribution:** Optimize title/H1/meta, schema.org JSON-LD, Core Web Vitals, and high-signal GitHub README/release discoverability.
+1. **Evidence-Backed Copy:** Lead with verified benchmarks, live demos, and exact scope; never invent numbers or hide limitations.
+2. **Official OAuth & Encrypted Tokens:** Never store social passwords or OTPs; encrypt OAuth tokens at rest and keep them out of logs and prompts.
+3. **Reliable Publishing Worker:** Separate web API and worker process; use lease locking and reconcile remote checkpoints after timeouts instead of blind retries.
+4. **SEO & Discoverability:** Keep titles, headings, metadata, and README/release documentation clear, accurate, and verifiable.
