@@ -891,9 +891,12 @@ if ($action === 'founder_threads_save') {
         $msgs = [];
         foreach (array_slice($th['messages'] ?? [], -60) as $m) {
             if (!is_array($m) || empty($m['role'])) continue;
+            $raw_m_content = (string)($m['content'] ?? '');
+            $is_media_msg = (strpos($raw_m_content, 'data:image/') !== false || strpos($raw_m_content, '```synax-mp4') !== false || strpos($raw_m_content, '```synax-tts') !== false);
+            $max_m_len = $is_media_msg ? 4500000 : 48000;
             $msgs[] = [
                 'role' => (string)$m['role'],
-                'content' => mb_substr((string)($m['content'] ?? ''), 0, 24000, 'UTF-8'),
+                'content' => mb_substr($raw_m_content, 0, $max_m_len, 'UTF-8'),
                 'model' => (string)($m['model'] ?? ''),
                 'sources' => array_slice(is_array($m['sources'] ?? null) ? $m['sources'] : [], 0, 10),
                 'engines' => array_slice(is_array($m['engines'] ?? null) ? $m['engines'] : [], 0, 8),

@@ -3061,9 +3061,15 @@
         try {
           const compact = toStore.slice(0, 20).map(t => ({
             id: t.id, title: t.title, pinned: !!t.pinned, updatedAt: t.updatedAt,
-            messages: (t.messages || []).slice(-30).map(m => ({
-              role: m.role, content: (m.content || '').slice(0, 12000), model: m.model
-            }))
+            messages: (t.messages || []).slice(-30).map((m, idx, arr) => {
+              const c = m.content || '';
+              const isMedia = c.includes('data:image/') || c.includes('```synax-mp4') || c.includes('```synax-tts');
+              // Keep latest 2 media items intact; replace older heavy media cleanly instead of slicing base64 in half!
+              const safeContent = isMedia
+                ? (idx >= arr.length - 2 ? c : '*(Önceki oturum medyası yer tasarrufu için arşivlendi — yeniden üretmek için `/resim` veya `/reels` kullanın.)*')
+                : c.slice(0, 24000);
+              return { role: m.role, content: safeContent, model: m.model };
+            })
           }));
           sc.store.setItem(sc.key, JSON.stringify(compact));
           setSyncPill('🔒 Sıkıştırılmış', 'bg-amber-500/15 text-amber-300');
@@ -3725,6 +3731,10 @@
             </div>
           </div>
         `);
+      });
+      // 3b) Gracefully handle any legacy truncated base64 image from older saved threads (no raw base64 wall!)
+      raw = raw.replace(/!\[([^\]]*)\]\s*\(data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s]{80,}$/gm, (_, altTxt) => {
+        return stashMedia(`<div class="my-2 px-3.5 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--soft)] text-xs sx-muted">🖼️ <strong>${escapeHtml(altTxt || 'Görsel')}</strong> — eski oturumda kesilmiş kayıt. Yeniden üretmek için <code>/resim ${escapeHtml(altTxt || '')}</code> yazabilirsiniz.</div>`);
       });
       const restoreMedia = (htmlStr) => {
         let out = htmlStr;
