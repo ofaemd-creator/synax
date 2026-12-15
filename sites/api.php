@@ -2140,7 +2140,7 @@ $cmd_name = strtolower((string)($data['_command'] ?? ''));
 
 // Adaptive Intent & Smart RAG Router (prevents unrelated web/PubMed dumps from hijacking conversation!)
 $rag_force_cmds = ['web', 'derin', 'prisma', 'meta', 'klinik', 'kaynak', 'seo', 'biyo'];
-$rag_skip_cmds = ['kod', 'hata', 'tdd', 'mimari', 'review', 'guvenlik', 'api', 'perf', 'refactor', 'ui', 'a11y', 'diyagram', 'sunum', 'humanize', 'hakem', 'rebuttal', 'cevir', 'slayt', 'plan', 'beyin', 'sx', 'egraph'];
+$rag_skip_cmds = ['kod', 'hata', 'tdd', 'mimari', 'review', 'guvenlik', 'api', 'perf', 'refactor', 'ui', 'a11y', 'diyagram', 'sunum', 'humanize', 'turkce', 'hakem', 'rebuttal', 'cevir', 'slayt', 'plan', 'beyin', 'sx', 'egraph'];
 
 $is_followup_or_personal = (bool)preg_match(
     '/\b(mesleğim|adım|benim|ben bir|bunu|şunu|onu|yukarıda|önceki|devam et|kısalt|uzat|düzelt|yeniden yaz|örnek ver|maddeleştir|özetle|çevir|neydi|hatırlıyor musun|sence|ne düşünüyorsun)\b/iu',
@@ -2938,7 +2938,7 @@ if ($is_academic_publishing_intent) {
         . "- Etik & Yönetişim: ICMJE (4 yazarlık kriteri, CRediT, klinik çalışma kaydı), COPE (intihal, dilimleme/salami-slicing, düzeltme/geri çekme), WAME, Helsinki Bildirgesi (2024), KVKK/GDPR anonimleştirme ve yapay zeka beyan politikalarını uygula.\n"
         . "- EQUATOR Raporlama Eşleşmesi: RKÇ→CONSORT/CONSORT-AI, Gözlemsel→STROBE, Sistematik Derleme/Meta-Analiz→PRISMA 2020 + RoB-2/ROBINS-I/NOS/AMSTAR-2, Tanısal Doğruluk→STARD 2015/QUADAS-2, Tahmin/AI→TRIPOD+AI, Olgu→CARE, İstatistik→SAMPL.\n"
         . "- TR Dizin Özel Kuralları: 2020+ Etik Kurul karar tarihi ve sayısı zorunluluğu, ORCID, yapılandırılmış TR/EN özet, çıkar çatışması, finansal destek ve DergiPark/APA 7/Vancouver/AMA 11th Ed. uyumu.\n"
-        . "- EDEBİ & AKADEMİK TÜRKÇE RETORİĞİ: Türkçe makale metinlerinde robotik AI kalıplarını bütünüyle reddet. Nedensellikte 'zira', 'bundan mütevellit', 'nitekim'; pekiştirmede 'kaldı ki', 'hatta'; varsayımda 'velev ki', 'meğerki'; karşıtlıkta 'ne var ki', 'gelgelelim', 'hal böyleyken' bağlaçlarını abartıya kaçmadan, usta bir Türk bilim insanı kalemiyle kullan.\n"
+        . "- EDEBİ & AKADEMİK TÜRKÇE RETORİĞİ (TDK UYUMLU ANTOLOJİK ÜSLUP): Türkçe makale ve denemelerde güncel TDK yazım kurallarına (düzeltme işareti ^: hâlâ, millî, ilmî, resmî, kâr; ayrı/bitişik: bir şey, her şey, hiçbir, birçok, yanı sıra, sanki/oysaki/meğerki/halbuki; sert ünsüz benzeşmesi) eksiksiz uy. Gereksiz 'tarafından' edilgenliğini ve '-maktadır' yüklem tekrarını kır. Nedensellikte 'zira', 'bundan mütevellit', 'binaenaleyh', 'nitekim'; pekiştirmede 'kaldı ki', 'hatta', 'dahası', 'ezcümle'; varsayımda 'velev ki', 'meğerki', 'faraza'; karşıtlıkta 'ne var ki', 'gelgelelim', 'mamafih', 'hal böyleyken', 'oysaki'; sonuçta 'hasılı', 'hülasa' bağlaçlarını abartıya kaçmadan, Öz Türkçe ve klasik bilim sözcükleriyle dengeli biçimde ör.\n"
         . "- SIFIR UYDURMA: Asla uydurma PMID, DOI, p-değeri, örneklem sayısı veya kabul garantisi yazma; eksik veriyi [DOĞRULANMALI] olarak işaretle.";
 }
 

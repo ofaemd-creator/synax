@@ -127,9 +127,15 @@ function synax_skill_catalog(): array {
             'akademik'
         ],
         'humanize' => [
-            'Metni anlamını ve atıflarını koruyarak doğal ve akıcı düzenle',
-            'synax-turbo-flash', false, 'all',
-            'COPE & ICMJE Uyumlu Akademik Dil Editörü protokolü: yapay zeka çeviri klişelerini ("ışık tutmaktadır", "devrim niteliğinde", "buna ek olarak/öte yandan" tekrarı) temizle; Türkçe metinleri zira, velev ki, hatta, kaldı ki, bundan mütevellit, nitekim, ne var ki, gelgelelim ve hal böyleyken gibi gerçek edebi/akademik Türkçe bağlaç ve sözdizimi zenginliğiyle yeniden ör. Cümle ritmini (kısa hüküm ve uzun çözümleyici cümle dengesi) AMA 11th Ed. / Türk Dili bilimsel açıklığına getir, anlamı/sayıları/tüm atıfları eksiksiz koru ve sonuna şeffaf ICMJE/COPE yapay zekâ kullanım beyan taslağı ekle.',
+            'Metni TDK uyumlu, antolojik edebi ve akademik Türkçeyle yeniden yaz',
+            'synax-omni-ultra', false, 'all',
+            'SYNAX Antolojik Türkçe & TDK Akademik Editör protokolü: güncel TDK yazım ve düzeltme işareti (^: hâlâ, kâr, millî, ilmî, resmî; ayrı/bitişik: bir şey, her şey, hiçbir, birçok, yanı sıra, sanki/oysaki/meğerki/halbuki) kurallarına eksiksiz uy. İngilizceden çeviri kokan gereksiz "tarafından" edilgenliğini, "-maktadır" tekrarı ve yapay AI klişelerini sil. Nedensellikte zira/bundan mütevellit/binaenaleyh/nitekim; pekiştirmede kaldı ki/hatta/dahası/ezcümle; varsayımda velev ki/meğerki/faraza; karşıtlıkta ne var ki/gelgelelim/mamafih/hal böyleyken/oysaki; sonuçta hasılı/hülasa bağlaçlarını doğal sözdizimi içinde kullan. Öz Türkçe ile klasik bilim Türkçesi arasında sözlüksel zenginlik kur; sayıları ve tüm atıfları eksiksiz koru.',
+            'akademik'
+        ],
+        'turkce' => [
+            'Güncel TDK Yazım Kılavuzu & Antolojik Edebi/Akademik Türkçe Denetimi',
+            'synax-omni-ultra', false, 'all',
+            'Metni güncel TDK Yazım Kılavuzu ve Noktalama Kurallarına göre denetle; yazım, de/da, ki, düzeltme işareti (^), anlatım bozukluğu ve gereksiz çeviri edilgenliklerini düzelt. Ardından metnin edebi ve akademik Türkçe açısından daha güçlü, akıcı ve kelime hazinesi zengin (zira, velev ki, kaldı ki, bundan mütevellit, nitekim, ne var ki, mamafih, hasılı gibi bağlaçlarla örülü) antolojik sürümünü sun.',
             'akademik'
         ],
         'klinik' => [
