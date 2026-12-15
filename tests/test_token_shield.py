@@ -183,6 +183,42 @@ class TestTokenShieldAndVault(unittest.TestCase):
         self.assertIn("SYNAX Context Vault", vault_reply)
         self.assertIn("SYNAX-CONTEXT-VAULT", vault_reply)
 
+    def test_git_diff_json_pruner_and_repo_map(self) -> None:
+        from synax.token_shield import (
+            build_repo_map,
+            compress_git_diff,
+            compress_json_payload,
+            get_tokenizer_mode,
+        )
+
+        self.assertTrue(get_tokenizer_mode().startswith(("tiktoken:", "heuristic:")))
+
+        diff = (
+            "diff --git a/package-lock.json b/package-lock.json\n"
+            "--- a/package-lock.json\n+++ b/package-lock.json\n"
+            + ("+  \"dep\": \"1.0.0\",\n" * 60)
+            + "diff --git a/src/app.py b/src/app.py\n"
+            "--- a/src/app.py\n+++ b/src/app.py\n"
+            "+def hello(): return 42\n"
+        )
+        d_rep = compress_git_diff(diff)
+        self.assertIn("src/app.py", d_rep.compressed_text)
+        self.assertIn("package-lock.json", d_rep.compressed_text)
+        self.assertIn("omitted", d_rep.compressed_text)
+        self.assertGreater(d_rep.reduction_pct, 30.0)
+
+        big_json = {
+            "items": [{"id": i, "blob": "A" * 400} for i in range(40)],
+            "meta": {"ok": True},
+        }
+        j_rep = compress_json_payload(big_json, max_items=3, max_str_len=60)
+        self.assertIn("more items omitted", j_rep.compressed_text)
+        self.assertGreater(j_rep.reduction_pct, 70.0)
+
+        rm = build_repo_map(REPO_ROOT / "src" / "synax", token_budget=900, query="diagnostics")
+        self.assertIn("SYNAX REPO-MAP", rm.compressed_text)
+        self.assertLessEqual(rm.compressed_tokens, 1100)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -59,16 +59,42 @@ ANSI_ESCAPE_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 
 def estimate_tokens(text: str) -> int:
     """
-    Fast, deterministic BPE token estimator for code and technical text
-    (~3.6 chars per token for code/punctuation, matching cl100k/Claude tokenizers closely).
+    Accurate BPE token counter: uses `tiktoken` (o200k_base / cl100k_base) when
+    installed, and falls back to a deterministic code-aware BPE heuristic.
     """
     if not text:
         return 0
-    # Count words/identifiers and punctuation symbols separately for higher accuracy on code
+    enc = _get_tiktoken_encoder()
+    if enc is not None:
+        return len(enc.encode(text, disallowed_special=()))
     symbols = re.findall(r"[A-Za-z0-9_]+|[^\sA-Za-z0-9_]", text)
     char_est = max(1, int(round(len(text) / 3.8)))
     sym_est = max(1, int(round(len(symbols) * 0.82)))
     return max(1, int(round((char_est + sym_est) / 2.0)))
+
+
+_TIKTOKEN_ENC: Any = False
+
+
+def _get_tiktoken_encoder() -> Any:
+    global _TIKTOKEN_ENC
+    if _TIKTOKEN_ENC is not False:
+        return _TIKTOKEN_ENC
+    try:
+        import tiktoken  # type: ignore
+
+        try:
+            _TIKTOKEN_ENC = tiktoken.get_encoding("o200k_base")
+        except Exception:
+            _TIKTOKEN_ENC = tiktoken.get_encoding("cl100k_base")
+    except Exception:
+        _TIKTOKEN_ENC = None
+    return _TIKTOKEN_ENC
+
+
+def get_tokenizer_mode() -> str:
+    enc = _get_tiktoken_encoder()
+    return f"tiktoken:{getattr(enc, 'name', 'bpe')}" if enc is not None else "heuristic:bpe-code"
 
 
 @dataclass(frozen=True)
@@ -577,6 +603,167 @@ class FrugalModelRouter:
 
 
 # =====================================================================
+# 5b. Surgical Git Diff Compressor, JSON Pruner & Budgeted RepoMap
+# =====================================================================
+_NOISY_DIFF_FILES = (
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "Cargo.lock",
+    "poetry.lock",
+    ".min.js",
+    ".min.css",
+    ".vsix",
+    ".pyc",
+    ".map",
+)
+
+
+def compress_git_diff(diff_text: str, max_hunk_lines: int = 80) -> CompressionReport:
+    """
+    Compresses noisy `git diff` outputs by dropping lockfiles/minified/binary diffs,
+    trimming oversized hunks, and summarizing skipped file +/- stats.
+    """
+    if not diff_text.strip():
+        return build_compression_report(diff_text, diff_text, "git-diff-shield")
+
+    blocks = re.split(r"(?=^diff --git )", diff_text, flags=re.MULTILINE)
+    kept: List[str] = []
+    skipped_summary: List[str] = []
+
+    for blk in blocks:
+        if not blk.strip():
+            continue
+        first_line = blk.splitlines()[0]
+        is_noisy = any(pat in first_line for pat in _NOISY_DIFF_FILES) or "Binary files " in blk
+        if is_noisy:
+            adds = sum(1 for ln in blk.splitlines() if ln.startswith("+") and not ln.startswith("+++"))
+            dels = sum(1 for ln in blk.splitlines() if ln.startswith("-") and not ln.startswith("---"))
+            skipped_summary.append(f"  - {first_line.replace('diff --git ', '')} (+{adds}/-{dels} omitted)")
+            continue
+        b_lines = blk.splitlines()
+        if len(b_lines) > max_hunk_lines:
+            head = b_lines[: max_hunk_lines - 10]
+            tail = b_lines[-8:]
+            omitted = len(b_lines) - len(head) - len(tail)
+            blk = "\n".join(head + [f"... [{omitted} diff lines omitted by Token Shield] ..."] + tail)
+        kept.append(blk.rstrip())
+
+    if skipped_summary:
+        kept.append("# [SYNAX-DIFF-SHIELD Omitted Lock/Binary/Minified Files]\n" + "\n".join(skipped_summary))
+
+    compressed = "\n\n".join(kept).strip()
+    return build_compression_report(diff_text, compressed, "git-diff-shield")
+
+
+def _prune_json_value(val: Any, max_items: int, max_str_len: int, depth: int = 0) -> Any:
+    if isinstance(val, str):
+        if len(val) > max_str_len:
+            if val.startswith("data:image/") or (len(val) > 512 and re.fullmatch(r"[A-Za-z0-9+/=\s]+", val[:256])):
+                return f"[base64/blob {len(val)} chars omitted]"
+            return val[: max_str_len - 24] + f"... [+{len(val) - (max_str_len - 24)} chars]"
+        return val
+    if isinstance(val, list):
+        if len(val) <= max_items:
+            return [_prune_json_value(x, max_items, max_str_len, depth + 1) for x in val]
+        head = [_prune_json_value(x, max_items, max_str_len, depth + 1) for x in val[:max_items]]
+        head.append(f"... [+{len(val) - max_items} more items omitted by Token Shield]")
+        return head
+    if isinstance(val, dict):
+        if depth >= 6:
+            return f"{{... {len(val)} keys}}"
+        return {k: _prune_json_value(v, max_items, max_str_len, depth + 1) for k, v in val.items()}
+    return val
+
+
+def compress_json_payload(raw_or_obj: Any, max_items: int = 5, max_str_len: int = 160) -> CompressionReport:
+    """
+    Prunes bloated JSON API/tool responses while preserving exact schema and sample items.
+    """
+    raw_str = raw_or_obj if isinstance(raw_or_obj, str) else json.dumps(raw_or_obj, ensure_ascii=False, indent=2)
+    try:
+        parsed = json.loads(raw_str) if isinstance(raw_or_obj, str) else raw_or_obj
+    except Exception:
+        return compress_terminal_output(raw_str)
+    pruned = _prune_json_value(parsed, max_items=max_items, max_str_len=max_str_len)
+    compressed = json.dumps(pruned, ensure_ascii=False, indent=2)
+    return build_compression_report(raw_str, compressed, "json-schema-pruner")
+
+
+def build_repo_map(
+    root_dir: Path,
+    token_budget: int = 2500,
+    query: Optional[str] = None,
+    max_scan_files: int = 80,
+) -> CompressionReport:
+    """
+    Builds a query-ranked, strictly token-budgeted RepoMap (Aider/Repomix style):
+    top-ranked files get AST skeletons, secondary files get 1-line summaries,
+    and remaining files are listed as compact paths so context never overflows.
+    """
+    exts = {".py", ".ts", ".tsx", ".js", ".jsx", ".c", ".h", ".sx", ".rs", ".go", ".php"}
+    skip_dirs = {".git", "__pycache__", "node_modules", ".venv", "venv", "dist", "build", "releases"}
+    candidates: List[Path] = []
+    if root_dir.is_dir():
+        for p in sorted(root_dir.rglob("*")):
+            if any(sd in p.parts for sd in skip_dirs):
+                continue
+            if p.is_file() and p.suffix.lower() in exts:
+                candidates.append(p)
+                if len(candidates) >= max_scan_files:
+                    break
+
+    q_terms = [t.lower() for t in re.findall(r"[A-Za-z0-9_]{2,}", query or "")]
+    scored: List[Tuple[float, Path, str]] = []
+    total_raw_parts: List[str] = []
+
+    for p in candidates:
+        try:
+            src = p.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        if len(src.strip()) < 40:
+            continue
+        total_raw_parts.append(src)
+        rel = str(p.relative_to(root_dir))
+        score = 1.0 / (1.0 + len(p.parts))
+        low_rel = rel.lower()
+        low_src = src[:4000].lower()
+        for term in q_terms:
+            if term in low_rel:
+                score += 5.0
+            score += min(4.0, low_src.count(term) * 0.6)
+        scored.append((score, p, src))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    raw_all = "\n".join(total_raw_parts)
+
+    sections: List[str] = [f"# [SYNAX REPO-MAP | budget={token_budget} tokens | files={len(scored)}]"]
+    used_tokens = estimate_tokens(sections[0])
+    remaining_paths: List[str] = []
+
+    for _, p, src in scored:
+        rel = str(p.relative_to(root_dir))
+        skel = skeletonize_code(src, filename=p.name).compressed_text
+        block = f"## {rel}\n{skel}"
+        btok = estimate_tokens(block)
+        if used_tokens + btok <= token_budget:
+            sections.append(block)
+            used_tokens += btok
+        else:
+            remaining_paths.append(rel)
+
+    if remaining_paths:
+        rem_block = "## Other Files\n" + "\n".join(f"- {rp}" for rp in remaining_paths)
+        if used_tokens + estimate_tokens(rem_block) <= token_budget + 120:
+            sections.append(rem_block)
+        else:
+            sections.append(f"## Other Files ({len(remaining_paths)} more omitted within budget)")
+
+    return build_compression_report(raw_all, "\n\n".join(sections), "repo-map-budgeted")
+
+
+# =====================================================================
 # 6. Repository-Wide Benchmark & Telegram/CLI Formatter
 # =====================================================================
 def benchmark_directory_shield(target_dir: Path, max_files: int = 25) -> Dict[str, Any]:
@@ -685,10 +872,44 @@ def run_token_shield_cli(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--file", type=str, default=None, help="Skeletonize a specific source file and show token savings")
     ap.add_argument("--focus", type=str, default=None, help="Keep full implementation of a specific function/class")
     ap.add_argument("--dir", type=str, default=None, help="Benchmark AST token compression across a directory")
+    ap.add_argument("--repo-map", type=str, default=None, help="Build a query-ranked, token-budgeted RepoMap for a directory")
+    ap.add_argument("--budget", type=int, default=2500, help="Token budget for --repo-map (default: 2500)")
+    ap.add_argument("--query", type=str, default=None, help="Task/query keywords to rank files in --repo-map")
     ap.add_argument("--compress-log", type=str, default=None, help="Compress a terminal log file or string")
+    ap.add_argument("--diff", type=str, nargs="?", const="-", default=None, help="Compress a git diff file or stdin ('-')")
+    ap.add_argument("--prune-json", type=str, nargs="?", const="-", default=None, help="Prune bloated JSON/API payload from file or stdin ('-')")
     ap.add_argument("--route", type=str, default=None, help="Show Frugal Model Tier routing for a prompt")
     ap.add_argument("--json", action="store_true", help="Emit JSON output")
     args = ap.parse_args(argv)
+
+    if args.repo_map:
+        rep = build_repo_map(Path(args.repo_map), token_budget=args.budget, query=args.query)
+        if args.json:
+            print(json.dumps({**rep.to_dict(), "tokenizer": get_tokenizer_mode(), "repo_map": rep.compressed_text}, indent=2, ensure_ascii=False))
+        else:
+            print(rep.compressed_text)
+            print(f"\n# 🛡️ RepoMap [{get_tokenizer_mode()}]: {rep.original_tokens} -> {rep.compressed_tokens} tokens (-{rep.reduction_pct}%)")
+        return 0
+
+    if args.diff is not None:
+        raw = sys.stdin.read() if args.diff == "-" else Path(args.diff).read_text(encoding="utf-8", errors="replace")
+        rep = compress_git_diff(raw)
+        if args.json:
+            print(json.dumps({**rep.to_dict(), "tokenizer": get_tokenizer_mode()}, indent=2))
+        else:
+            print(rep.compressed_text)
+            print(f"\n# 🛡️ Diff Shield [{get_tokenizer_mode()}]: {rep.original_tokens} -> {rep.compressed_tokens} tokens (-{rep.reduction_pct}%)")
+        return 0
+
+    if args.prune_json is not None:
+        raw = sys.stdin.read() if args.prune_json == "-" else Path(args.prune_json).read_text(encoding="utf-8", errors="replace")
+        rep = compress_json_payload(raw)
+        if args.json:
+            print(json.dumps({**rep.to_dict(), "tokenizer": get_tokenizer_mode()}, indent=2))
+        else:
+            print(rep.compressed_text)
+            print(f"\n# 🛡️ JSON Shield [{get_tokenizer_mode()}]: {rep.original_tokens} -> {rep.compressed_tokens} tokens (-{rep.reduction_pct}%)")
+        return 0
 
     if args.file:
         p = Path(args.file)
