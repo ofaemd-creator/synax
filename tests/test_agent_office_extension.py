@@ -90,7 +90,8 @@ console.log('AGENT_OFFICE_NODE_TESTS_OK');
             capture_output=True,
             text=True,
         )
-        vsix = ROOT / "dist" / "synax-agent-office-1.1.0.vsix"
+        pkg = json.loads((EXT_DIR / "package.json").read_text(encoding="utf-8"))
+        vsix = ROOT / "dist" / f"synax-agent-office-{pkg['version']}.vsix"
         self.assertTrue(vsix.is_file())
         with zipfile.ZipFile(vsix) as zf:
             names = set(zf.namelist())
