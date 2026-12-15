@@ -808,8 +808,12 @@ class SynaxChatViewProvider {
                 `$ ${cmd}\n(dizin: ${rootDir})`
             );
             if (!approved) return { ok: false, output: 'Kullanıcı terminal komutunu reddetti.' };
+            const tokens = cmd.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
+            if (!tokens.length) return { ok: false, output: 'Geçersiz komut.' };
+            const exe = tokens[0].replace(/^["']|["']$/g, '');
+            const argv = tokens.slice(1).map(a => a.replace(/^["']|["']$/g, ''));
             return await new Promise((resolve) => {
-                child_process.exec(cmd, { cwd: rootDir, timeout: 20000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
+                child_process.execFile(exe, argv, { cwd: rootDir, shell: false, timeout: 20000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
                     const out = ((stdout || '') + (stderr ? '\n[stderr]\n' + stderr : '')).trim();
                     const clipped = out.length > 8000 ? out.slice(0, 8000) + '\n...[kısaltıldı]' : out;
                     resolve({

@@ -210,11 +210,11 @@
       `).join('');
     }
 
-    function printTerm(html, cls = 'text-slate-200') {
+    function printTerm(text, cls = 'text-slate-200') {
       const box = document.getElementById('termOutput');
       const div = document.createElement('div');
       div.className = 'whitespace-pre-wrap ' + cls;
-      div.innerHTML = html;
+      div.textContent = String(text || '');
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }

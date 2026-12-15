@@ -593,19 +593,20 @@
     function closeAccountHubModal() {
       document.getElementById('accountHubModal').style.display = 'none';
     }
+    function sxSafeEsc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     function saveUserAccountConnection() {
       userConnectedProvider = document.getElementById('userProviderSelect').value;
       userConnectedApiKey = document.getElementById('userApiKeyInput').value.trim();
       userConnectedModel = document.getElementById('userModelInput').value.trim();
       localStorage.setItem('synax_user_provider', userConnectedProvider);
-      localStorage.setItem('synax_user_api_key', userConnectedApiKey);
+      // API key kept in runtime memory only (never stored in cleartext localStorage)
       localStorage.setItem('synax_user_model', userConnectedModel);
 
       AGENT_DESKS.forEach(d => { d.engine = userConnectedProvider; });
       renderDesksMatrix();
       const badge = document.getElementById('connectedAccountBadge');
-      if (badge) badge.innerHTML = `🟢 Bağlı Hesap: ${userConnectedProvider}`;
-      document.getElementById('accountConnStatusMsg').innerHTML = `✅ <strong>${userConnectedProvider}</strong> hesabınız bağlandı! Tüm Pixar ajanları artık kendi hesabınızla çalışıyor.`;
+      if (badge) badge.textContent = `🟢 Bağlı Hesap: ${userConnectedProvider}`;
+      document.getElementById('accountConnStatusMsg').textContent = `✅ ${userConnectedProvider} hesabınız bağlandı! Tüm Pixar ajanları artık kendi hesabınızla çalışıyor.`;
       appendChatBubble('ai', `🔑 **Hesap Bağlantısı Başarılı!**\n3D Ajan Ofisindeki tüm Pixar ajanları artık bağladığınız **\`${userConnectedProvider}\`** (${userConnectedModel || 'Varsayılan Model'}) hesabınız üzerinden çalışacak şekilde yapılandırıldı.`, 'Hesap Bağlandı');
     }
     function clearUserAccountConnection() {
@@ -728,7 +729,7 @@
       a.download = `${slug}.claude-agent.md`;
       a.click();
 
-      document.getElementById('customAgentStatusMsg').innerHTML = `✅ <strong>${name}</strong> ofise eklendi ve Claude Code ajan dosyası (<code>${slug}.claude-agent.md</code>) indirildi!`;
+      document.getElementById('customAgentStatusMsg').textContent = `✅ ${name} ofise eklendi ve Claude Code ajan dosyası (${slug}.claude-agent.md) indirildi!`;
       appendChatBubble('ai', `➕ **Yeni Özel Ajanınız Ofise Katıldı: \`${name}\` (${role})**\nSol alttaki Ajan Matrisine **Masa ${newIdx + 1}** olarak eklendi ve Claude Code / OpenAI Codex uyumlu ajan tanım dosyanız indirildi. Hemen görev atayabilirsiniz!`, 'Özel Ajan Aktif');
       closeAccountHubModal();
     }
@@ -1545,15 +1546,15 @@
           `;
         } else {
           bodyHtml = `
-            <h3 style="color:#fde047;margin-bottom:8px;">✨ ${art.title || 'SYNAX-OMNI v6.0 Özel Sentez & Rapor'}</h3>
+            <h3 style="color:#fde047;margin-bottom:8px;">✨ ${sxSafeEsc(art.title || 'SYNAX-OMNI v6.0 Özel Sentez & Rapor')}</h3>
             ${formatSimpleMarkdown(art.content || '')}
           `;
         }
 
         box.innerHTML = `
           <div class="metric-cards">
-            <div class="m-card"><div class="m-label">Üretilen Artifact Türü</div><div class="m-val">${(art.type || 'MARKDOWN').toUpperCase()}</div></div>
-            <div class="m-card"><div class="m-label">Süper-LLM &amp; ReAct Motoru</div><div class="m-val">${(currentWorkState && currentWorkState.model_label) || 'Groq LPU Qwen-3.8 27B'}</div></div>
+            <div class="m-card"><div class="m-label">Üretilen Artifact Türü</div><div class="m-val">${sxSafeEsc((art.type || 'MARKDOWN').toUpperCase())}</div></div>
+            <div class="m-card"><div class="m-label">Süper-LLM &amp; ReAct Motoru</div><div class="m-val">${sxSafeEsc((currentWorkState && currentWorkState.model_label) || 'Groq LPU Qwen-3.8 27B')}</div></div>
             <div class="m-card"><div class="m-label">Canlı Bilimsel &amp; Web Kaynağı</div><div class="m-val">${srcCount} Doğrulanmış Atıf</div></div>
           </div>
           ${bodyHtml}
@@ -1570,14 +1571,14 @@
       } else if (currentTabId === 'tab-sx') {
         box.innerHTML = `
           <div class="metric-cards">
-            <div class="m-card"><div class="m-label">Sentezlenen Çekirdek</div><div class="m-val">${deliv.kernel_name || 'synax_kernel'}.sx</div></div>
+            <div class="m-card"><div class="m-label">Sentezlenen Çekirdek</div><div class="m-val">${sxSafeEsc(deliv.kernel_name || 'synax_kernel')}.sx</div></div>
             <div class="m-card"><div class="m-label">Python + TDD Birim Testi</div><div class="m-val">Pytest / Unittest Hazır</div></div>
             <div class="m-card"><div class="m-label">IEEE-754 IMMUNE Kalkanı</div><div class="m-val">NaN/Inf -> heal(0.0)</div></div>
           </div>
           <h3 style="color:#fbbf24;margin-bottom:6px;">📄 1. SYNAX (.sx) Formal Çekirdek Kodu</h3>
-          <pre class="code-view">${(deliv.sx_code || '').replace(/</g, '&lt;')}</pre>
-          <h3 style="color:#38bdf8;margin:12px 0 6px 0;">🐍 2. Python Sıfır-Sapma Modülü &amp; Otomatik TDD Test Paketi (${deliv.kernel_name}.py)</h3>
-          <pre class="code-view">${(deliv.python_code || '').replace(/</g, '&lt;')}</pre>
+          <pre class="code-view">${sxSafeEsc(deliv.sx_code || '')}</pre>
+          <h3 style="color:#38bdf8;margin:12px 0 6px 0;">🐍 2. Python Sıfır-Sapma Modülü &amp; Otomatik TDD Test Paketi (${sxSafeEsc(deliv.kernel_name)}.py)</h3>
+          <pre class="code-view">${sxSafeEsc(deliv.python_code || '')}</pre>
         `;
       } else if (currentTabId === 'tab-c') {
         box.innerHTML = `
@@ -1586,8 +1587,8 @@
             <div class="m-card"><div class="m-label">x86_64 Sunucu / Masaüstü</div><div class="m-val">AVX2 __m256 FMA</div></div>
             <div class="m-card"><div class="m-label">Gömülü Biyomedikal MCU</div><div class="m-val">Q16.16 Sabit Nokta</div></div>
           </div>
-          <h3 style="color:#ec4899;margin-bottom:6px;">🔩 5-Hedefli Donanım &amp; Tıbbi Cihaz Firmware Kodu (${deliv.kernel_name}_hardware.c)</h3>
-          <pre class="code-view">${(deliv.c_hardware_code || '').replace(/</g, '&lt;')}</pre>
+          <h3 style="color:#ec4899;margin-bottom:6px;">🔩 5-Hedefli Donanım &amp; Tıbbi Cihaz Firmware Kodu (${sxSafeEsc(deliv.kernel_name)}_hardware.c)</h3>
+          <pre class="code-view">${sxSafeEsc(deliv.c_hardware_code || '')}</pre>
         `;
       } else if (currentTabId === 'tab-sim') {
         const series = deliv.lyapunov_series || [];

@@ -76,8 +76,8 @@ def verify_math_in_prompt(text: str) -> str | None:
     """Detect explicit arithmetic expressions and compute exact 0-error verified result."""
     if not text or len(text) > 500:
         return None
-    normalized = text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-")
-    m = re.search(r"((?:\(?\s*-?\d+(?:\.\d+)?\s*\)?\s*[\+\-\*/]\s*){1,8}\(?\s*-?\d+(?:\.\d+)?\s*\)?)", normalized)
+    normalized = re.sub(r"\s+", " ", text.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-"))
+    m = re.search(r"(?<![A-Za-z0-9_])(\(?\d+(?:\.\d+)?\)?(?: ?[\+\-\*/] ?\(?\d+(?:\.\d+)?\)?){1,8})(?![A-Za-z0-9_])", normalized)
     if not m:
         return None
     expr = m.group(1).strip()
@@ -123,7 +123,11 @@ def verify_balthazard_in_prompt(text: str) -> Optional[str]:
     low = (text or "").lower()
     if not any(k in low for k in ("balthazard", "baltazar", "maluliyet", "engellilik", "özürlülük", "engel oran")):
         return None
-    nums = [float(x.replace(",", ".")) for x in re.findall(r"(?:%\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*%)", text) for x in x if x]
+    nums: List[float] = []
+    for m_pct in re.finditer(r"%\s?(\d{1,3}(?:[.,]\d{1,2})?)|(\d{1,3}(?:[.,]\d{1,2})?)\s?%", text[:2000]):
+        tok = m_pct.group(1) or m_pct.group(2)
+        if tok:
+            nums.append(float(tok.replace(",", ".")))
     valid = sorted([n for n in nums if 0.0 < n <= 100.0], reverse=True)
     if len(valid) < 2 or len(valid) > 12:
         return None

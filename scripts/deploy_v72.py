@@ -26,7 +26,9 @@ HTML_TARGETS = [
 ensure_file_manager_tab()
 for d in DIRS:                       # 1) verifier material first (fail-closed until present)
     upload_file_famulus(f"{d}/.synax_sovereign.php", HOME / ".synax_sovereign.php")
-for d in DIRS:                       # 2) new api.php
+for d in DIRS:                       # 2) command helper must exist before api.php requires it
+    upload_file_famulus(f"{d}/chat_commands.php", S / "chat_commands.php")
+for d in DIRS:                       # 3) new api.php
     upload_file_famulus(f"{d}/api.php", S / "api.php")
 for t in HTML_TARGETS:               # 3) sanitized public UI
     upload_file_famulus(t, S / "chat_index.html")

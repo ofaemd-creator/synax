@@ -292,12 +292,16 @@ class SynapseNanoModel:
         lower = full_text.lower()
 
         # 1. Öğrenme komutu kontrolü: "öğren: <kavram> = <formül>"
-        learn_match = re.search(r"(?:öğren|ogren|learn)\s*:\s*([^=]+)=\s*(.+)", lower)
-        if learn_match:
-            concept = learn_match.group(1).strip()
-            expr = learn_match.group(2).strip()
-            self.teach_concept(concept, expr)
-            return expr
+        for _kw in ("öğren:", "ogren:", "learn:"):
+            _pos = lower.find(_kw)
+            if _pos != -1:
+                _rest = lower[_pos + len(_kw):]
+                if "=" in _rest:
+                    _c, _e = _rest.split("=", 1)
+                    concept, expr = _c.strip(), _e.strip()
+                    if concept and expr:
+                        self.teach_concept(concept, expr)
+                        return expr
 
         # 2. Doğrudan formül verilmiş mi kontrol et
         explicit_match = re.search(r"(?:formül|formul|formula|akis|flow|expr)\s*:\s*(.+)", lower)

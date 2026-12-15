@@ -1,13 +1,13 @@
 {
   "mcpServers": {
-    "synax-agent-office": {
-      "command": "python3",
+    "synax": {
+      "command": "/Users/o.farukaydin/.local/bin/python3",
       "args": [
-        "/Users/o.farukaydin/.gemini/antigravity/scratch/synax/src/synax/office_mcp_server.py",
-        "--stdio"
+        "/Users/o.farukaydin/.gemini/antigravity/scratch/synax/synax_cli.py",
+        "mcp"
       ],
       "env": {
-        "PYTHONUNBUFFERED": "1"
+        "PYTHONPATH": "/Users/o.farukaydin/.gemini/antigravity/scratch/synax:/Users/o.farukaydin/.gemini/antigravity/scratch/synax/src"
       }
     }
   }

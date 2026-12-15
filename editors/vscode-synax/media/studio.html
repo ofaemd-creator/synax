@@ -928,7 +928,7 @@ void synax_kernel_${parsed.name}(
     function logTerminal(msg, colorClass = "text-slate-300") {
       const line = document.createElement('div');
       line.className = colorClass;
-      line.innerHTML = msg;
+      line.textContent = String(msg || '');
       terminalOut.appendChild(line);
       terminalOut.scrollTop = terminalOut.scrollHeight;
     }

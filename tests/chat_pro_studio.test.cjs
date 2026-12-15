@@ -8,9 +8,18 @@ const htmlPath = path.join(__dirname, '../sites/chat_index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 
 function extractMainScript(doc) {
-  const matches = [...doc.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.ok(matches.length >= 2, 'Expected theme pre-init and main inline scripts');
-  return matches[matches.length - 1][1];
+  const scripts = [];
+  let pos = 0;
+  while (true) {
+    const start = doc.indexOf('<script>', pos);
+    if (start === -1) break;
+    const end = doc.indexOf('</script>', start + 8);
+    if (end === -1) break;
+    scripts.push(doc.slice(start + 8, end));
+    pos = end + 9;
+  }
+  assert.ok(scripts.length >= 2, 'Expected theme pre-init and main inline scripts');
+  return scripts[scripts.length - 1];
 }
 
 test('inline JavaScript has valid syntax', () => {

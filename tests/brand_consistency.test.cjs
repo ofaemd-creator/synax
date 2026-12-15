@@ -36,10 +36,19 @@ for (const rel of APPS) {
     for (const url of ECOSYSTEM_URLS) {
       assert.ok(html.includes(url), `${rel} missing ecosystem navigation link ${url}`);
     }
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    const scripts = [];
+    let pos = 0;
+    while (true) {
+      const start = html.indexOf('<script>', pos);
+      if (start === -1) break;
+      const end = html.indexOf('</script>', start + 8);
+      if (end === -1) break;
+      scripts.push(html.slice(start + 8, end));
+      pos = end + 9;
+    }
     assert.ok(scripts.length >= 1, `${rel} should contain inline scripts`);
     for (let i = 0; i < scripts.length; i++) {
-      assert.doesNotThrow(() => new vm.Script(scripts[i][1], { filename: `${rel}#script${i}` }));
+      assert.doesNotThrow(() => new vm.Script(scripts[i], { filename: `${rel}#script${i}` }));
     }
   });
 }

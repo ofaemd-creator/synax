@@ -290,8 +290,12 @@ def generate_synax_video(topic: str = "Serebral Perfüzyon & ARM64 NEON Evrimi",
         for w in ("uzay", "gezegen", "yıldız", "galaksi", "evren", "yörünge", "kara delik", "space", "orbit", "astro", "simülasyon")
     )
 
-    slug = "".join(c if c.isalnum() else "_" for c in t_lower)[:28].strip("_") or "demo"
-    out_mp4 = out_dir / f"synax_video_{slug}.mp4"
+    import re as _re
+    base_dir = out_dir.resolve()
+    slug = _re.sub(r"[^a-z0-9_]+", "_", t_lower).strip("_")[:28] or "demo"
+    out_mp4 = (base_dir / f"synax_video_{slug}.mp4").resolve()
+    if not str(out_mp4).startswith(str(base_dir) + os.sep):
+        raise ValueError("Invalid video output path")
 
     width, height = 1280, 720
     fps = 30

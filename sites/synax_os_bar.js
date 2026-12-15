@@ -25,8 +25,8 @@
     if (h.indexOf("social.") === 0) return "social";
     if (h.indexOf("office.") === 0 || p.indexOf("/office") === 0) return "office";
     if (h.indexOf("terminal.") === 0 || p.indexOf("/terminal") === 0) return "terminal";
-    if (h.indexOf("synaxcode.org") !== -1) return "org";
-    if (h.indexOf("synaxcode.online") !== -1) return "online";
+    if (h === "synaxcode.org" || h.endsWith(".synaxcode.org")) return "org";
+    if (h === "synaxcode.online" || h.endsWith(".synaxcode.online")) return "online";
     if (p.indexOf("benchmarks") !== -1) return "bench";
     if (p.indexOf("news") !== -1) return "news";
     if (p.indexOf("legal") !== -1) return "legal";

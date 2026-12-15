@@ -106,7 +106,9 @@ def http_chat(base: str, model: str, key: str) -> Callable[[List[Dict[str, Any]]
         headers = {"Content-Type": "application/json", "User-Agent": "SYNAX-Agent/1.0"}
         if key:
             headers["Authorization"] = f"Bearer {key}"
-        if "anthropic.com" in base:
+        from urllib.parse import urlparse as _urlparse
+        _host = (_urlparse(base).hostname or "").lower()
+        if _host == "anthropic.com" or _host.endswith(".anthropic.com"):
             headers["anthropic-version"] = "2023-06-01"
         req = urllib.request.Request(f"{base}/chat/completions", data=body, headers=headers)
         try:

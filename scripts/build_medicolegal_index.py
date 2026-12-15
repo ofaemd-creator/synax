@@ -22,12 +22,39 @@ EXT_DIR = RAW_DIR / "extracted"
 OUT_INDEX = ROOT / "data" / "mevzuat_index.jsonl"
 
 
+from html.parser import HTMLParser
+
+
+class _CleanTextParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self._skip = 0
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        t = tag.lower()
+        if t in ("script", "style"):
+            self._skip += 1
+        elif t in ("p", "div", "tr", "li", "br", "table", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6"):
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in ("script", "style") and self._skip > 0:
+            self._skip -= 1
+        elif t in ("p", "div", "tr", "li", "table", "h1", "h2", "h3", "h4", "h5", "h6"):
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self._skip == 0:
+            self.parts.append(data)
+
+
 def html_to_clean_text(raw_html: str) -> str:
-    txt = re.sub(r"<script[^>]*>.*?</script>", " ", raw_html, flags=re.S | re.I)
-    txt = re.sub(r"<style[^>]*>.*?</style>", " ", txt, flags=re.S | re.I)
-    txt = re.sub(r"</?(?:p|div|tr|li|br|h\d|table|td|th)[^>]*>", "\n", txt, flags=re.I)
-    txt = re.sub(r"<[^>]+>", " ", txt)
-    txt = html_lib.unescape(txt)
+    parser = _CleanTextParser()
+    parser.feed(raw_html or "")
+    parser.close()
+    txt = html_lib.unescape("".join(parser.parts))
     lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in txt.splitlines()]
     lines = [ln for ln in lines if ln]
     return "\n".join(lines)

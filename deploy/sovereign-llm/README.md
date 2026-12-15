@@ -11,6 +11,7 @@ Kendi sunucunuzda harici API bağımlılığı olmadan çalışan **SYNAX-Core**
 |---|---|---|---|
 | Hostinger KVM 2 | 8 GB RAM (CPU) | `qwen2.5:3b` | Test / tek kullanıcı (~4-8 tok/s) |
 | Hostinger KVM 4 | 16 GB RAM (CPU) | `qwen2.5:7b` | Küçük ekip (~5-10 tok/s) |
+| Hostinger KVM 8 | 32 GB RAM (CPU) | `gpt-oss:20b` | Kurucu kullanımı, en iyi CPU seçeneği (hız ölçülmedi) |
 | GPU Sunucu (L4 / RTX 4090 / A10G) | 24 GB VRAM | `qwen2.5:32b` | Çoklu kullanıcı, üretim seviyesi (40-80+ tok/s) |
 
 ## 3 Adımda Canlı Kurulum

@@ -366,21 +366,23 @@ class SynaxReActEngine:
         clean_answer = raw_llm_output or ""
 
         if clean_answer:
-            m_art = re.search(r"```artifact\s*\n([\s\S]*?)```", clean_answer)
-            if m_art:
-                art_body = m_art.group(1).strip()
-                clean_answer = clean_answer[:m_art.start()].strip() + "\n" + clean_answer[m_art.end():].strip()
-                clean_answer = clean_answer.strip()
-                lines = art_body.splitlines()
-                body_start = 0
-                for idx_l, ln in enumerate(lines[:3]):
-                    if ln.upper().startswith("TITLE:"):
-                        bespoke_artifact_title = ln.split(":", 1)[1].strip()
-                        body_start = max(body_start, idx_l + 1)
-                    elif ln.upper().startswith("TYPE:"):
-                        bespoke_artifact_type = ln.split(":", 1)[1].strip().lower()
-                        body_start = max(body_start, idx_l + 1)
-                bespoke_artifact_content = "\n".join(lines[body_start:]).strip()
+            art_start = clean_answer.find("```artifact")
+            if art_start != -1:
+                nl_pos = clean_answer.find("\n", art_start)
+                art_end = clean_answer.find("```", nl_pos + 1) if nl_pos != -1 else -1
+                if nl_pos != -1 and art_end != -1:
+                    art_body = clean_answer[nl_pos + 1:art_end].strip()
+                    clean_answer = (clean_answer[:art_start].strip() + "\n" + clean_answer[art_end + 3:].strip()).strip()
+                    lines = art_body.splitlines()
+                    body_start = 0
+                    for idx_l, ln in enumerate(lines[:3]):
+                        if ln.upper().startswith("TITLE:"):
+                            bespoke_artifact_title = ln.split(":", 1)[1].strip()
+                            body_start = max(body_start, idx_l + 1)
+                        elif ln.upper().startswith("TYPE:"):
+                            bespoke_artifact_type = ln.split(":", 1)[1].strip().lower()
+                            body_start = max(body_start, idx_l + 1)
+                    bespoke_artifact_content = "\n".join(lines[body_start:]).strip()
 
             # If no explicit ```artifact block, extract the first code block or use the structured answer
             if not bespoke_artifact_content:

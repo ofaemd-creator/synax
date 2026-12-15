@@ -6,11 +6,25 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '../sites/com_index.html'), 'utf8');
 
+function extractInlineScripts(doc) {
+  const out = [];
+  let pos = 0;
+  while (true) {
+    const start = doc.indexOf('<script>', pos);
+    if (start === -1) break;
+    const end = doc.indexOf('</script>', start + 8);
+    if (end === -1) break;
+    out.push(doc.slice(start + 8, end));
+    pos = end + 9;
+  }
+  return out;
+}
+
 test('com_index.html inline JavaScript has valid syntax', () => {
-  const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.ok(matches.length >= 2, 'Expected theme pre-init and main inline script');
-  for (const m of matches) {
-    assert.doesNotThrow(() => new vm.Script(m[1], { filename: 'com_index.inline.js' }));
+  const scripts = extractInlineScripts(html);
+  assert.ok(scripts.length >= 2, 'Expected theme pre-init and main inline script');
+  for (const s of scripts) {
+    assert.doesNotThrow(() => new vm.Script(s, { filename: 'com_index.inline.js' }));
   }
 });
 
@@ -31,7 +45,7 @@ test('horizontal scrollable strips use compact thumbnail cards and preserve all 
 });
 
 test('homepage includes direct chat.synaxcode.com access, model selector, web/deepthink toggles, and Light/Dark theme', () => {
-  assert.ok(html.includes('https://chat.synaxcode.com'));
+  assert.ok(html.includes('href="https://chat.synaxcode.com"'));
   assert.ok(html.includes('id="homeModelSelect"'));
   assert.ok(html.includes('id="homeWebBtn"'));
   assert.ok(html.includes('id="homeThinkBtn"'));
