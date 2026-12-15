@@ -1016,9 +1016,8 @@ def parse_structured_sx(raw_text: str) -> SynaxIR:
     version = ver_match.group(1) if ver_match else "0.1"
 
     hdr_match = re.search(
-        r"\bkernel\s+([A-Za-z_]\w*)\s*\((.*?)\)\s*(?:->\s*([A-Za-z0-9_<> ,+-]+?)\s*)?\{(.*)\}",
+        r"\bkernel\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?:->\s*([^{}\n]+))?\{([\s\S]*)\}",
         text,
-        re.S,
     )
     if not hdr_match:
         raise SyntaxError("Yapısal .sx hatası: geçerli bir `kernel <ad>(...) -> tensor<f32> { ... }` bloğu bulunamadı.")
@@ -1281,7 +1280,7 @@ def _infer_declarative_symbolic_expr(niyet_text: str, explicit_expr: Optional[st
 
     # Clamp detection in natural language (e.g., "0 ile 1 arasına sınırla")
     clamp_match = re.search(
-        r"([+-]?\d+(?:\.\d+)?)\s*(?:ile|ve)\s*([+-]?\d+(?:\.\d+)?)\s*aras[ıi]na?\s*s[ıi]n[ıi]rla",
+        r"(?<![\d.])([+-]?\d{1,12}(?:\.\d{1,12})?)[ \t]{1,8}(?:ile|ve)[ \t]{1,8}([+-]?\d{1,12}(?:\.\d{1,12})?)[ \t]{1,8}aras[ıi]na?[ \t]{1,8}s[ıi]n[ıi]rla",
         low,
     )
     if clamp_match:
@@ -1366,13 +1365,24 @@ def parse_sx(source_or_path: str) -> SynaxIR:
     auto-detects Structured (`synax 0.1` / `kernel ...`) vs Declarative (`niyet:` / `kural:`),
     and returns a validated `SynaxIR`.
     """
+    import tempfile
     default_name = "synax_program"
-    if "\n" not in source_or_path and os.path.exists(source_or_path):
-        p = Path(source_or_path)
-        default_name = p.stem
-        raw_text = p.read_text(encoding="utf-8")
-    elif "\n" not in source_or_path and source_or_path.strip().lower().endswith(".sx"):
-        raise FileNotFoundError(f".sx kaynak dosyası bulunamadı: {source_or_path}")
+    allowed_bases = (
+        os.path.realpath(os.getcwd()),
+        os.path.realpath(tempfile.gettempdir()),
+        os.path.realpath(os.path.expanduser("~")),
+    )
+    if "\n" not in source_or_path and "\x00" not in source_or_path:
+        candidate = os.path.realpath(os.path.normpath(source_or_path))
+        in_safe_root = any(candidate == b or candidate.startswith(b + os.sep) for b in allowed_bases)
+        if in_safe_root and os.path.isfile(candidate):
+            p = Path(candidate)
+            default_name = p.stem
+            raw_text = p.read_text(encoding="utf-8")
+        elif source_or_path.strip().lower().endswith(".sx"):
+            raise FileNotFoundError(f".sx kaynak dosyası bulunamadı: {source_or_path}")
+        else:
+            raw_text = source_or_path
     else:
         raw_text = source_or_path
 

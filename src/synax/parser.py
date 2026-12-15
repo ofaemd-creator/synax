@@ -913,16 +913,39 @@ def parse_module(
     Structured `.sx` files produce a full `KernelDecl` typed AST; declarative
     `niyet:/kural:/hedef:` scripts produce a `declarative_intent` module.
     """
+    import tempfile
+    allowed_bases = (
+        os.path.realpath(os.getcwd()),
+        os.path.realpath(tempfile.gettempdir()),
+        os.path.realpath(os.path.expanduser("~")),
+    )
+
+    def _safe_existing_file(raw_path: str) -> Optional[Path]:
+        if "\x00" in raw_path:
+            return None
+        candidate = os.path.realpath(os.path.normpath(raw_path))
+        if not any(candidate == b or candidate.startswith(b + os.sep) for b in allowed_bases):
+            return None
+        if os.path.isfile(candidate):
+            return Path(candidate)
+        return None
+
     source_path: Optional[str] = None
     if isinstance(source_or_path, Path):
-        source_path = str(source_or_path)
-        default_name = source_or_path.stem
-        raw_text = source_or_path.read_text(encoding="utf-8")
-    elif "\n" not in source_or_path and os.path.exists(source_or_path):
-        p = Path(source_or_path)
-        source_path = str(p)
-        default_name = p.stem
-        raw_text = p.read_text(encoding="utf-8")
+        safe_p = _safe_existing_file(str(source_or_path))
+        if safe_p is None:
+            raise FileNotFoundError(f"Güvenli çalışma alanı dışında veya bulunamayan .sx dosyası: {source_or_path}")
+        source_path = str(safe_p)
+        default_name = safe_p.stem
+        raw_text = safe_p.read_text(encoding="utf-8")
+    elif "\n" not in source_or_path:
+        safe_p = _safe_existing_file(source_or_path)
+        if safe_p is not None:
+            source_path = str(safe_p)
+            default_name = safe_p.stem
+            raw_text = safe_p.read_text(encoding="utf-8")
+        else:
+            raw_text = str(source_or_path)
     else:
         raw_text = str(source_or_path)
 

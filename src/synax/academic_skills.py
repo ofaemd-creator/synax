@@ -1871,7 +1871,7 @@ class SynaxAcademic21SkillsEngine:
         {"journal": "npj Digital Medicine", "issn": "2398-6352", "index": "SCIE / PubMed / Nature Portfolio", "quartile": "Q1 (Top 3%)", "if_est": "12.4", "apc_policy": "Gold Open Access ($3,790 APC)", "review_time": "3-5 weeks", "domains": ["ai", "ecg", "wearables", "telemetry", "algorithm", "validation"]},
     ]
 
-    MEDICAL_TERM_DICTIONARY_TR_EN: List[Tuple[str, str]] = [
+    TERMINOLOGY_GLOSSARY_TR_EN: List[Tuple[str, str]] = [
         ("yoğun bakım", "intensive care unit (ICU)"),
         ("hemodinamik monitörizasyon", "hemodynamic monitoring"),
         ("invaziv kan basıncı", "invasive arterial blood pressure (IBP)"),
@@ -2350,7 +2350,7 @@ class SynaxAcademic21SkillsEngine:
             # Detect whether input is primarily Turkish or English
             is_tr = any(w in clean_input.lower() for w in ["yoğun bakım", "çalışma", "hastalar", "monitörizasyon", "anlamlı", "bulgular", "hemodinamik"])
             if is_tr:
-                for tr_term, en_term in self.MEDICAL_TERM_DICTIONARY_TR_EN:
+                for tr_term, en_term in self.TERMINOLOGY_GLOSSARY_TR_EN:
                     translated = re.sub(re.escape(tr_term), en_term, translated, flags=re.IGNORECASE)
                 translated_frame = (
                     f"[English Q1 SCIE Translation — MeSH & Numerical Invariance Verified]\n"
@@ -2360,7 +2360,7 @@ class SynaxAcademic21SkillsEngine:
                 )
             else:
                 direction = "EN -> TR"
-                for tr_term, en_term in self.MEDICAL_TERM_DICTIONARY_TR_EN:
+                for tr_term, en_term in self.TERMINOLOGY_GLOSSARY_TR_EN:
                     base_en = en_term.split("(")[0].strip()
                     translated = re.sub(re.escape(base_en), tr_term, translated, flags=re.IGNORECASE)
                 translated_frame = (

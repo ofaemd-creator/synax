@@ -732,9 +732,10 @@ kernel auto_generated_kernel(
                     f"* `ARM64 NEON` : `{run_info['c_neon']}`\n"
                     f"* `Q16.16 MCU` : `{run_info['c_q16']}`"
                 )
+                is_file_ref = "\n" not in src_to_run and src_to_run.strip().lower().endswith(".sx")
                 return ChatResponse(
                     text=reply,
-                    code=src_to_run if not os.path.exists(src_to_run) else None,
+                    code=src_to_run if not is_file_ref else None,
                     language="synax",
                     action="kernel_executed",
                     metadata=run_info,

@@ -125,7 +125,16 @@ class Workspace:
     """Tool implementations, confined to `root`."""
 
     def __init__(self, root: Path):
-        self.root = root.resolve()
+        import tempfile
+        candidate = os.path.realpath(os.path.normpath(str(root)))
+        allowed_bases = [
+            os.path.realpath(os.getcwd()),
+            os.path.realpath(tempfile.gettempdir()),
+            os.path.realpath(os.path.expanduser("~")),
+        ]
+        if not any(candidate == b or candidate.startswith(b + os.sep) for b in allowed_bases):
+            raise ValueError(f"Çalışma alanı izin verilen kök dizinlerin dışında: {candidate}")
+        self.root = Path(candidate)
 
     def path(self, p: str) -> Path:
         full = (self.root / (p or ".")).resolve()
