@@ -5,7 +5,7 @@ description: "SYNAX house rules for lean code and concise responses: write minim
 
 # SYNAX House Rules: Lean Code & Concise Output
 
-A lightweight companion checklist (does not replace executable tools or linters).
+A lightweight companion checklist alongside executable tools and linters.
 
 ## Rules
 1. **Minimal Code First:** Prefer the smallest idiomatic implementation that meets all requirements; avoid speculative abstractions and dead code.

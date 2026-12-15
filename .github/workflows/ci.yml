@@ -148,6 +148,11 @@ jobs:
       - name: Run Sovereign Gateway, Mevzuat/SUT RAG & 923-Skill Router Suite (All OSes)
         run: python -m unittest tests/test_sovereign_llm_gateway.py -v
 
+      - name: Run SYNAX-NANO House Rules Audit Suite (All OSes)
+        run: |
+          python -m pip install -q pyyaml
+          python -m unittest tests/test_synax_nano.py -v
+
       - name: Build VS Code VSIX package (All OSes)
         run: python scripts/build_vsix.py
 

@@ -3,9 +3,11 @@ set -euo pipefail
 
 # SYNAX-NANO Universal Installer (House Rules & Checklists Layer)
 # Uses symlinks to the local repo when run from a clone (single source of truth, zero drift),
-# or downloads cleanly when piped via curl | bash. Does NOT touch any existing plugins.
+# or downloads from a pinned release ref ($SYNAX_NANO_REF) when piped via curl | bash.
+# Never deletes existing non-symlink directories (backs them up first) and never touches other plugins.
 
-REPO_RAW="https://raw.githubusercontent.com/ofaemd-creator/synax/main/skills"
+SYNAX_NANO_REF="${SYNAX_NANO_REF:-v7.5.0}"
+REPO_RAW="https://raw.githubusercontent.com/ofaemd-creator/synax/${SYNAX_NANO_REF}/skills"
 SKILLS=(
   "synax-nano-token-diet"
   "synax-nano-plan-council"
@@ -30,7 +32,10 @@ fi
 
 TARGETS=()
 [ -d "$HOME/.claude" ] && TARGETS+=("$HOME/.claude/skills")
-[ -d "$HOME/.codex" ] && TARGETS+=("$HOME/.codex/skills")
+# Codex secondary root (~/.agents/skills) avoids crowding ~/.codex/skills
+if [ -d "$HOME/.agents" ] || [ -d "$HOME/.codex" ]; then
+  TARGETS+=("$HOME/.agents/skills")
+fi
 [ -d "$HOME/.cursor" ] && TARGETS+=("$HOME/.cursor/skills")
 [ -d "$HOME/.gemini/config" ] && TARGETS+=("$HOME/.gemini/config/skills")
 
@@ -38,16 +43,17 @@ if [ ${#TARGETS[@]} -eq 0 ]; then
   TARGETS=("$HOME/.claude/skills")
 fi
 
-echo "🚀 Installing 10 SYNAX-NANO House Rules Skills (100% Free · Apache-2.0)..."
+echo "🚀 Installing 10 SYNAX-NANO House Rules Skills (ref: ${SYNAX_NANO_REF} · Apache-2.0)..."
 for target in "${TARGETS[@]}"; do
   mkdir -p "$target"
   for s in "${SKILLS[@]}"; do
     dst="$target/$s"
+    if [ -d "$dst" ] && [ ! -L "$dst" ]; then
+      backup="${dst}.yedek-$(date +%Y%m%d%H%M%S)"
+      mv "$dst" "$backup"
+      echo "  ⚠ Mevcut klasör yedeklendi: $dst -> $backup"
+    fi
     if [ -n "$LOCAL_SKILLS_DIR" ]; then
-      # Replace old directory copy with a clean symlink to the single canonical source
-      if [ -d "$dst" ] && [ ! -L "$dst" ]; then
-        rm -rf "$dst"
-      fi
       ln -sfn "$LOCAL_SKILLS_DIR/$s" "$dst"
     else
       mkdir -p "$dst"
@@ -57,7 +63,7 @@ for target in "${TARGETS[@]}"; do
   if [ -n "$LOCAL_SKILLS_DIR" ]; then
     echo "  ✓ Symlinked 10 skills -> $target (source: $LOCAL_SKILLS_DIR)"
   else
-    echo "  ✓ Downloaded 10 skills -> $target"
+    echo "  ✓ Downloaded 10 skills (${SYNAX_NANO_REF}) -> $target"
   fi
 done
 echo "✅ Done! Existing plugins were left untouched."

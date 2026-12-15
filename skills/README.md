@@ -7,7 +7,7 @@ Complements your existing executable plugins and MCP servers with concise SYNAX 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ofaemd-creator/synax/main/scripts/install_synax_nano.sh | bash
 ```
-See the full guide in [**`SYNAX_NANO_VS_25_PLUGINS.md`**](./SYNAX_NANO_VS_25_PLUGINS.md).
+See the full guide in [**`SYNAX_NANO_HOUSE_RULES.md`**](./SYNAX_NANO_HOUSE_RULES.md).
 
 ## 🚀 Featured Sovereign AI & Multimodal Skill Packs
 

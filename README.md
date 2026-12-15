@@ -37,7 +37,7 @@
 curl -fsSL https://raw.githubusercontent.com/ofaemd-creator/synax/main/scripts/install_synax_nano.sh | bash
 ```
 
-- 📋 [**SYNAX-NANO House Rules Guide (`SYNAX_NANO_VS_25_PLUGINS.md`)**](./skills/SYNAX_NANO_VS_25_PLUGINS.md)
+- 📋 [**SYNAX-NANO House Rules Guide (`SYNAX_NANO_HOUSE_RULES.md`)**](./skills/SYNAX_NANO_HOUSE_RULES.md)
 - 🧩 [**Browse All 65+ SYNAX Production Skills (`skills/README.md`)**](./skills/README.md)
 
 ---

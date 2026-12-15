@@ -5,7 +5,7 @@ description: "SYNAX Linux VPS server runbook ONLY (not for local macOS): documen
 
 # SYNAX Server Runbook: Self-Hosted CPU Media Fallback (Linux VPS Only)
 
-> **Scope:** Applies **only** to the SYNAX Linux x86_64 VPS (`187.6.167.76`) where `/opt/synax-vision/` and `/opt/synax-media/` binaries are installed. Do **not** invoke on local macOS machines.
+> **Scope:** Applies **only** to the SYNAX Linux x86_64 VPS (`$SYNAX_VPS_HOST` ortam değişkeni) where `/opt/synax-vision/` and `/opt/synax-media/` binaries are installed. Do **not** invoke on local macOS machines.
 > **Quality Note:** This is a zero-API, zero-watermark CPU-only fallback stack. For flagship production quality, prefer GPU/high-fidelity image models and higher-grade Turkish TTS voices (e.g., Evren) when available.
 
 1. **Image Fallback (`/v1/images/generate`):** On-demand `sd-cli` + `sdxs-512-tinySDdistilled_Q8_0.gguf` behind a mutex lock -> Lanczos upscale + JPEG (0 MB idle RAM).
