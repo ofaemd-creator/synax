@@ -85,9 +85,9 @@ function synax_skill_catalog(): array {
             'üretim'
         ],
         'ses' => [
-            'SYNAX Sovereign Türkçe Ses Stüdyosu — Yerel Piper TTS ile Doğrudan İndirilebilir MP3',
+            'SYNAX 3.0 Ses, Müzik & Podcast Stüdyosu — Müzik/SFX WAV Sentezi, Çoklu Konuşmacı Podcast ve Nöral Seslendirme',
             'synax-omni-ultra', false, 'all',
-            'SYNAX yerel Türkçe ses motoru ile doğrudan indirilebilir MP3 seslendirme üret.',
+            'SYNAX 3.0 ses motoru ile müzik/efekt WAV sentezle, iki kişilik podcast veya nöral Türkçe seslendirme üret.',
             'üretim'
         ],
         'analiz' => [
@@ -358,6 +358,24 @@ function synax_skill_catalog(): array {
             'Kullanıcıyla etkileşimli, eğlenceli ve akıcı bir trivia, kelime oyunu, dedektiflik bulmacası veya metin tabanlı macera oyunu başlat.',
             'yasam'
         ],
+        'butce' => [
+            'Kişisel bütçe, aylık harcama planı, birikim ve taksit hesabı',
+            'synax-nano', false, 'all',
+            'Kullanıcının gelir, gider, borç veya hedefini sade ve uygulanabilir bir bütçe tablosuna dönüştür; net tasarruf ve taksit/nakit akışı önerileri sun.',
+            'yasam'
+        ],
+        'dil' => [
+            'Günlük pratik çeviri, telaffuz ve yabancı dil konuşma pratiği',
+            'synax-nano', false, 'all',
+            'Doğal günlük kalıplar, kısa diyalog örnekleri, telaffuz ipuçları ve seviye uygun düzeltmelerle hızlı yabancı dil pratiği yaptır.',
+            'yasam'
+        ],
+        'ajanda' => [
+            'Günlük ajanda, yapılacaklar listesi, alışveriş ve zaman bloklama',
+            'synax-nano', false, 'all',
+            'Dağınık notları veya hedefleri önceliklendirilmiş, saat/adım bazlı uygulanabilir bir günlük plana veya kontrol listesine dönüştür.',
+            'yasam'
+        ],
     ];
 }
 
@@ -429,7 +447,7 @@ function synax_auto_match_skills(string $prompt, int $max = 2): array {
     return $out;
 }
 
-function synax_prepare_chat_request(array $data) {
+function synax_prepare_chat_request(array $data, bool $is_founder = false) {
     unset($data['_command_instruction'], $data['_command'], $data['_active_skill_instructions'], $data['_activated_skill_ids']);
     $text = $data['prompt'] ?? $data['message'] ?? '';
     if (!is_string($text)) {
@@ -440,16 +458,21 @@ function synax_prepare_chat_request(array $data) {
     $compiled = synax_load_compiled_skills();
     $activated_ids = [];
 
-    // Support UI-selected active skills (from either 32 core shortcuts OR 572 compiled SYNAX skills)
+    // Support UI-selected active skills (founder: unlimited / all at once; guest: max 3)
     if (!empty($data['active_skills']) && is_array($data['active_skills'])) {
         $skill_blocks = [];
-        foreach (array_slice($data['active_skills'], 0, 3) as $sid) {
+        $selected_list = $is_founder ? $data['active_skills'] : array_slice($data['active_skills'], 0, 3);
+        $many_skills = count($selected_list) > 12;
+        foreach ($selected_list as $sid) {
             $sk = strtolower(trim((string)$sid));
+            if ($sk === '') continue;
             if (isset($catalog[$sk])) {
-                $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $catalog[$sk][4];
+                $proto = $many_skills ? mb_substr((string)$catalog[$sk][4], 0, 140, 'UTF-8') : (string)$catalog[$sk][4];
+                $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $proto;
                 $activated_ids[] = $sk;
             } elseif (isset($compiled[$sk])) {
-                $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $compiled[$sk]['proto'];
+                $proto = $many_skills ? mb_substr((string)$compiled[$sk]['proto'], 0, 140, 'UTF-8') : (string)$compiled[$sk]['proto'];
+                $skill_blocks[] = "[Aktif SYNAX Yetkinliği /{$sk}]: " . $proto;
                 $activated_ids[] = $sk;
             }
         }

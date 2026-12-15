@@ -1,6 +1,6 @@
 ---
 name: synax-token-shield
-description: Zero-dependency AI Token Compressor, AST Code Skeletonizer, Terminal Log Deduplicator, SHA-256 Semantic Cache, and Frugal Model Router for Claude Code, OpenAI Codex, Google Antigravity, Cursor, and Windsurf. Cuts token consumption by 75%-92% so agent quotas never run out.
+description: Zero-dependency AI Token Compressor, AST Code Skeletonizer, Terminal Log Deduplicator, SHA-256 Semantic Cache, and Frugal Model Router. Reduces approximate character/AST-estimated context size; exact savings vary by file structure and model tokenizer.
 ---
 
 # SYNAX Token Shield (`synax-token-shield`)
@@ -38,3 +38,9 @@ python3 src/synax/token_shield.py --compress-log build.log
 # 4. Route a task to the most token-frugal engine
 python3 src/synax/token_shield.py --route "Prove IEEE-754 interval safety of relu(a - b)"
 ```
+
+## Triggers, Limits & Verification
+
+- **Trigger:** Large source files (>300 lines) or repetitive build/test logs before LLM context injection.
+- **Limits:** Built-in token counts use fast zero-dependency character/line heuristics (`len(text) // 4`) rather than a vendor-specific BPE tokenizer; verify exact billing savings against your provider's usage API.
+- **Verification:** `PYTHONPATH=src python3 -m unittest tests/test_token_shield.py`

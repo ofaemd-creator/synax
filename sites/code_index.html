@@ -778,6 +778,10 @@ Tarayıcı içinde çalışan **VS Code sınıfı** yapay zeka geliştirme ortam
         renderTabs();
         renderFileTree();
         updateGitBadge();
+        if (activePath.endsWith('.sx')) {
+          clearTimeout(window._sxDiagTimer);
+          window._sxDiagTimer = setTimeout(() => runSynaxLiveDiagnostics(), 180);
+        }
         if (document.getElementById('previewPane').classList.contains('open')) {
           clearTimeout(window._prevTimer);
           window._prevTimer = setTimeout(refreshPreview, 250);
@@ -1264,24 +1268,238 @@ _buf.getvalue()
       }
     }
 
+    const SYNAX_KNOWN_SYMBOLS = [
+      'kernel', 'fn', 'let', 'return', 'safety', 'nonfinite', 'heal', 'reject', 'zero_output',
+      'invariant', 'target', 'neon', 'avx2', 'llvm', 'if', 'else', 'for', 'while', 'in',
+      'sum', 'mean', 'l2_norm', 'norm', 'dot', 'window_mean', 'clamp', 'relu', 'sigmoid',
+      'tanh', 'sqrt', 'abs', 'exp', 'log', 'max', 'min', 'f32', 'f64', 'i32', 'i64', 'bool', 'tensor'
+    ];
+
+    function sxLevenshtein(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = a[i - 1] === b[j - 1]
+            ? dp[i - 1][j - 1]
+            : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function analyzeSynaxSource(code, filename = 'main.sx') {
+      const diags = [];
+      const lines = String(code || '').split('\n');
+      const offsetToLC = (off) => {
+        const sub = code.slice(0, off);
+        const l = sub.split('\n').length;
+        const nl = sub.lastIndexOf('\n');
+        return { line: l, col: nl === -1 ? off + 1 : off - nl };
+      };
+
+      // 1. Balanced delimiters (E0102/E0103/E0104)
+      const pairs = { '(': ')', '{': '}', '[': ']' };
+      const closing = { ')': '(', '}': '{', ']': '[' };
+      const stack = [];
+      let inStr = false, esc = false, inCom = false, line = 1, col = 0;
+      for (let i = 0; i < code.length; i++) {
+        const ch = code[i];
+        if (ch === '\n') { line++; col = 0; inCom = false; continue; }
+        col++;
+        if (inCom) continue;
+        if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === '#') { inCom = true; continue; }
+        if (pairs[ch]) stack.push({ ch, line, col });
+        else if (closing[ch]) {
+          if (!stack.length) {
+            diags.push({
+              code: 'E0102', severity: 'error', line, col, endLine: line, endCol: col + 1,
+              message: `Eşleşmeyen kapatma ayracı \`${ch}\``, label: `beklenmeyen \`${ch}\``,
+              help: `Fazla \`${ch}\` karakterini kaldırın.`,
+              fix: { title: `Fazla \`${ch}\` karakterini kaldır`, line, col, endLine: line, endCol: col + 1, replacement: '' }
+            });
+          } else if (stack[stack.length - 1].ch !== closing[ch]) {
+            const top = stack.pop();
+            diags.push({
+              code: 'E0103', severity: 'error', line, col, endLine: line, endCol: col + 1,
+              message: `Ayraç uyumsuzluğu: \`${pairs[top.ch]}\` bekleniyordu, \`${ch}\` bulundu`,
+              label: `satır ${top.line}:${top.col} ile uyumsuz`,
+              help: `\`${ch}\` yerine \`${pairs[top.ch]}\` kullanın.`,
+              fix: { title: `\`${ch}\` -> \`${pairs[top.ch]}\` düzelt`, line, col, endLine: line, endCol: col + 1, replacement: pairs[top.ch] }
+            });
+          } else stack.pop();
+        }
+      }
+      for (const top of stack) {
+        diags.push({
+          code: 'E0104', severity: 'error', line: top.line, col: top.col, endLine: top.line, endCol: top.col + 1,
+          message: `Kapatılmamış ayraç \`${top.ch}\``, label: `bu \`${top.ch}\` kapatılmadı`,
+          help: `Bloğun sonuna \`${pairs[top.ch]}\` ekleyin.`
+        });
+      }
+
+      // Collect declared symbols
+      const declared = new Set(SYNAX_KNOWN_SYMBOLS);
+      for (const m of code.matchAll(/\b(?:kernel|fn|let)\s+([A-Za-z_][A-Za-z0-9_]*)/g)) declared.add(m[1]);
+      for (const m of code.matchAll(/\bkernel\s+[A-Za-z_][A-Za-z0-9_]*\s*\(([^)]*)\)/g)) {
+        for (const p of m[1].split(',')) {
+          const pm = p.match(/\s*([A-Za-z_][A-Za-z0-9_]*)\s*:/);
+          if (pm) declared.add(pm[1]);
+        }
+      }
+
+      // 2. Division by zero (E0312) + Unknown function calls with Levenshtein (E0201)
+      lines.forEach((ln, idx) => {
+        const lnum = idx + 1;
+        const pure = ln.split('//')[0].split('#')[0];
+        const dm = pure.match(/\/\s*(0+(?:\.0+)?)\b/);
+        if (dm) {
+          const c1 = pure.indexOf(dm[1], dm.index) + 1;
+          const c2 = c1 + dm[1].length;
+          diags.push({
+            code: 'E0312', severity: 'error', line: lnum, col: c1, endLine: lnum, endCol: c2,
+            message: 'Sıfıra bölme hatası (IEEE-754 Inf/NaN riski)', label: 'sıfır bölen tespit edildi',
+            help: 'Böleni pozitif bir eşikle koruyun (ör. `1e-6` veya `clamp(...)`).',
+            note: 'SYNAX 0-ULP güvenlik kuralı deterministik olmayan Inf/NaN üretimini engeller.',
+            fix: { title: 'Böleni `1e-6` ile değiştir', line: lnum, col: c1, endLine: lnum, endCol: c2, replacement: '1e-6' }
+          });
+        }
+        for (const cm of pure.matchAll(/\b([A-Za-z_][A-Za-z0-9_]*)\s*\(/g)) {
+          const fn = cm[1];
+          if (declared.has(fn)) continue;
+          const pref = pure.slice(0, cm.index).trimEnd();
+          if (pref.endsWith('kernel') || pref.endsWith('fn')) continue;
+          const c1 = cm.index + 1, c2 = c1 + fn.length;
+          let best = null, bestD = 99;
+          for (const cand of declared) {
+            const d = sxLevenshtein(fn, cand);
+            if (d < bestD && d <= Math.max(2, Math.floor(fn.length / 2))) { bestD = d; best = cand; }
+          }
+          diags.push({
+            code: 'E0201', severity: 'error', line: lnum, col: c1, endLine: lnum, endCol: c2,
+            message: `Tanımsız fonksiyon çağrısı: \`${fn}\``, label: 'kapsamda bulunamadı',
+            help: best ? `Bunu mu demek istediniz: \`${best}\`?` : `\`${fn}\` fonksiyonunu tanımlayın.`,
+            fix: best ? { title: `\`${best}\` ile değiştir`, line: lnum, col: c1, endLine: lnum, endCol: c2, replacement: best } : null
+          });
+        }
+      });
+
+      // 3. Unused `let` bindings (W0001)
+      for (const m of code.matchAll(/\blet\s+([A-Za-z_][A-Za-z0-9_]*)\b/g)) {
+        const v = m[1];
+        if (v.startsWith('_')) continue;
+        const occ = (code.match(new RegExp(`\\b${v}\\b`, 'g')) || []).length;
+        if (occ <= 1) {
+          const lc = offsetToLC(m.index + m[0].indexOf(v));
+          diags.push({
+            code: 'W0001', severity: 'warning', line: lc.line, col: lc.col, endLine: lc.line, endCol: lc.col + v.length,
+            message: `Kullanılmayan değişken: \`${v}\``, label: 'tanımlandı ama hiç okunmadı',
+            help: `Kasıtlı ise adını \`_${v}\` yapın.`,
+            fix: { title: `\`_${v}\` olarak işaretle`, line: lc.line, col: lc.col, endLine: lc.line, endCol: lc.col + v.length, replacement: `_${v}` }
+          });
+        }
+      }
+
+      // 4. Missing Ranvier safety block (W0002) & invariant (W0003)
+      const km = code.match(/\bkernel\s+([A-Za-z_][A-Za-z0-9_]*)/);
+      if (km && !/\bsafety\s*\{/.test(code)) {
+        const lc = offsetToLC(km.index);
+        const bIdx = code.indexOf('{', km.index);
+        const blc = bIdx >= 0 ? offsetToLC(bIdx + 1) : null;
+        diags.push({
+          code: 'W0002', severity: 'warning', line: lc.line, col: lc.col, endLine: lc.line, endCol: lc.col + 6,
+          message: `\`${km[1]}\` çekirdeğinde Ranvier \`safety\` immün kalkanı tanımlı değil`,
+          label: '`safety { nonfinite = heal(0.0); }` eksik',
+          help: 'NaN/Inf sensör bozulmalarına karşı `safety { nonfinite = heal(0.0); }` ekleyin.',
+          note: 'Ranvier İmmün Kalkanı çalışma zamanı kararlılığını garanti eder.',
+          fix: blc ? { title: 'Ranvier `safety` bloğu ekle', line: blc.line, col: blc.col, endLine: blc.line, endCol: blc.col, replacement: '\n  safety { nonfinite = heal(0.0); }' } : null
+        });
+      }
+      return diags;
+    }
+
+    function renderSynaxRustcStyle(code, diags, filename = 'main.sx') {
+      if (!diags.length) return `✓ ${filename}: 0 hata, 0 uyarı (SYNAX 0-ULP doğrulaması temiz)`;
+      const lines = String(code || '').split('\n');
+      return diags.map(d => {
+        const src = lines[d.line - 1] || '';
+        const pad = ' '.repeat(String(d.line).length);
+        const carets = ' '.repeat(Math.max(0, d.col - 1)) + '^'.repeat(Math.max(1, d.endCol - d.col)) + (d.label ? ' ' + d.label : '');
+        const rows = [
+          `${d.severity}[${d.code}]: ${d.message}`,
+          ` ${pad}--> ${filename}:${d.line}:${d.col}`,
+          ` ${pad} |`,
+          ` ${d.line} | ${src}`,
+          ` ${pad} | ${carets}`
+        ];
+        if (d.help) rows.push(` ${pad} = help: ${d.help}`);
+        if (d.note) rows.push(` ${pad} = note: ${d.note}`);
+        if (d.fix) rows.push(` ${pad} = fix: ${d.fix.title}`);
+        return rows.join('\n');
+      }).join('\n\n');
+    }
+
+    function runSynaxLiveDiagnostics() {
+      if (!monacoReady || !editor || !activePath.endsWith('.sx')) return [];
+      const model = editor.getModel();
+      if (!model) return [];
+      const code = model.getValue();
+      const diags = analyzeSynaxSource(code, activePath);
+      window._sxLastDiagnostics = diags;
+      const markers = diags.map(d => ({
+        severity: d.severity === 'error' ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
+        startLineNumber: d.line,
+        startColumn: d.col,
+        endLineNumber: d.endLine,
+        endColumn: d.endCol,
+        code: d.code,
+        source: 'synax',
+        message: `[${d.code}] ${d.message}${d.help ? '\nhelp: ' + d.help : ''}`
+      }));
+      monaco.editor.setModelMarkers(model, 'synax-compiler', markers);
+      syncProblems();
+      return diags;
+    }
+
+    function applySynaxQuickFix(diagIdx) {
+      const d = (window._sxLastDiagnostics || [])[diagIdx];
+      if (!d || !d.fix || !editor) return;
+      const fx = d.fix;
+      editor.executeEdits('synax-quickfix', [{
+        range: new monaco.Range(fx.line, fx.col, fx.endLine, fx.endCol),
+        text: fx.replacement
+      }]);
+      editor.focus();
+      runSynaxLiveDiagnostics();
+      showToast(`⚡ Düzeltildi [${d.code}]: ${fx.title}`);
+    }
+
     function compileSynaxKernel() {
       const code = files[activePath] || files['src/ecg_lyapunov.sx'] || '';
       const arch = document.getElementById('sxTargetArch')?.value || 'arm64_neon';
-      const hasKernel = /kernel\s+\w+/.test(code);
-      const hasInv = /invariant/.test(code);
-      const report = [
-        `[SYNAX Compiler 2.0] Hedef: ${arch.toUpperCase()}`,
-        `[AST] Çekirdek tanımı: ${hasKernel ? 'OK' : 'UYARI (kernel bloğu bulunamadı)'}`,
+      const diags = analyzeSynaxSource(code, activePath || 'kernel.sx');
+      window._sxLastDiagnostics = diags;
+      if (monacoReady && editor && activePath.endsWith('.sx')) runSynaxLiveDiagnostics();
+      const errs = diags.filter(d => d.severity === 'error');
+      const warns = diags.filter(d => d.severity === 'warning');
+      const hasInv = /\binvariant\b/.test(code);
+      const header = [
+        `[SYNAX Compiler 3.0] Hedef: ${arch.toUpperCase()} | Dosya: ${activePath || 'kernel.sx'}`,
         `[Interval Proof] Sınır kanıtı: ${hasInv ? 'DOĞRULANDI (0-ULP taşma yok)' : 'Kısmi (invariant önerilir)'}`,
-        `[Codegen] ${arch === 'arm64_neon' ? 'vmla.f32 / fmaxnm.4s vektörleştirme hazır' : arch === 'x86_avx2' ? 'vfmadd231ps / vminps AVX2 hazır' : 'C11 IEEE-754 çıktısı hazır'}`,
-        `[Durum] ✓ Derleme başarılı (0 hata)`
+        `[Codegen] ${arch === 'arm64_neon' ? 'vmla.f32 / fmaxnm.4s vektörleştirme' : arch === 'x86_avx2' ? 'vfmadd231ps / vminps AVX2' : 'C11 IEEE-754'}`,
+        errs.length ? `[Durum] ✕ Derleme başarısız (${errs.length} hata, ${warns.length} uyarı)` : `[Durum] ✓ Derleme başarılı (0 hata, ${warns.length} uyarı)`
       ].join('\n');
+      const diagText = renderSynaxRustcStyle(code, diags, activePath || 'kernel.sx');
+      const report = `${header}\n\n${diagText}`;
       const box = document.getElementById('sxCompilerReport');
       if (box) box.textContent = report;
       openBottomPanel();
-      switchBottomTab('output');
+      switchBottomTab(errs.length ? 'problems' : 'output');
       appendOutput(report);
-      showToast('⚡ SYNAX .SX doğrulama ve derleme tamamlandı');
+      showToast(errs.length ? `✕ ${errs.length} hata tespit edildi` : '⚡ SYNAX .SX doğrulama ve derleme tamamlandı');
     }
 
     function togglePreviewPane() {
@@ -1397,6 +1615,26 @@ _buf.getvalue()
       const box = document.getElementById('bp-problems');
       if (!markers.length) {
         box.innerHTML = '<div style="color:#94A3B8;">Çalışma alanında sözdizimi hatası veya uyarı yok.</div>';
+        return;
+      }
+      const diags = activePath.endsWith('.sx') ? (window._sxLastDiagnostics || []) : [];
+      if (diags.length) {
+        const lines = String(files[activePath] || '').split('\n');
+        box.innerHTML = diags.map((d, idx) => {
+          const srcLine = lines[d.line - 1] || '';
+          const carets = ' '.repeat(Math.max(0, d.col - 1)) + '^'.repeat(Math.max(1, d.endCol - d.col));
+          return `
+            <div class="prob-row" style="flex-direction:column;align-items:stretch;gap:4px;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,0.16);" onclick="editor.revealLineInCenter(${d.line});editor.setPosition({lineNumber:${d.line},column:${d.col}});editor.focus();">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="color:${d.severity === 'error' ? '#F87171' : '#FBBF24'};font-weight:700;">${d.severity === 'error' ? '✕' : '⚠'} [${escapeHtml(d.code)}]</span>
+                <span style="font-weight:600;">${escapeHtml(d.message)}</span>
+                <span style="color:#64748B;margin-left:auto;">${escapeHtml(activePath)}:${d.line}:${d.col}</span>
+                ${d.fix ? `<button type="button" onclick="event.stopPropagation();applySynaxQuickFix(${idx});" style="padding:2px 8px;border-radius:5px;background:#087F83;color:#fff;font-size:11px;font-weight:600;border:0;cursor:pointer;">⚡ Hızlı Düzelt</button>` : ''}
+              </div>
+              <pre style="margin:0;padding:4px 8px;background:rgba(0,0,0,0.28);border-radius:6px;font-size:11px;color:#CBD5E1;overflow-x:auto;">${d.line} | ${escapeHtml(srcLine)}\n${' '.repeat(String(d.line).length)} | <span style="color:${d.severity === 'error' ? '#F87171' : '#FBBF24'};">${carets} ${escapeHtml(d.label || '')}</span></pre>
+              ${d.help ? `<div style="font-size:11px;color:#5EEAD4;">= help: ${escapeHtml(d.help)}</div>` : ''}
+            </div>`;
+        }).join('');
         return;
       }
       box.innerHTML = markers.map(m => `

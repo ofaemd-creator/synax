@@ -146,3 +146,62 @@ test('switchMessageVersion & forkThreadFromMessage preserve history and branch c
   assert.equal(ctx.threads[0].projectId, 'proj-akademi');
   assert.equal(ctx.threads[0].messages.length, 2);
 });
+
+test('SYNAX 3.0 Audio Studio & Image Fallback helpers work cleanly', () => {
+  assert.ok(html.includes("cleanLang === 'SYNAX-SOUND'"), 'SYNAX-SOUND renderer missing');
+  assert.ok(html.includes("cleanLang === 'SYNAX-PODCAST'"), 'SYNAX-PODCAST renderer missing');
+  assert.ok(html.includes('image.pollinations.ai/prompt/'), 'Pollinations fallback missing in sxRunClientFlux');
+
+  const wavStart = html.indexOf('    function sxEncodeWavFromBuffer(');
+  const wavEnd = html.indexOf('    async function sxSynthSoundCard(', wavStart);
+  assert.ok(wavStart > 0 && wavEnd > wavStart, 'sxEncodeWavFromBuffer slice missing');
+
+  const voiceStart = html.indexOf('    function sxPickBestTurkishVoice(');
+  const voiceEnd = html.indexOf('    function sxPlayAudioCard(', voiceStart);
+  assert.ok(voiceStart > 0 && voiceEnd > voiceStart, 'sxPickBestTurkishVoice slice missing');
+
+  const ctx = vm.createContext({
+    Blob: class FakeBlob {
+      constructor(parts, opts) {
+        this.parts = parts;
+        this.type = opts && opts.type;
+        this.size = parts.reduce((a, p) => a + p.byteLength, 0);
+      }
+    },
+    window: {
+      speechSynthesis: {
+        getVoices: () => [
+          { name: 'Generic Robotic', lang: 'tr-TR' },
+          { name: 'Microsoft Emel Online (Natural) - Turkish', lang: 'tr-TR' },
+          { name: 'Microsoft Ahmet Online (Natural) - Turkish', lang: 'tr-TR' }
+        ]
+      }
+    }
+  });
+  vm.runInContext(html.slice(wavStart, wavEnd) + '\n' + html.slice(voiceStart, voiceEnd), ctx);
+
+  const fakeAudioBuf = {
+    numberOfChannels: 2,
+    sampleRate: 44100,
+    length: 100,
+    getChannelData: () => new Float32Array(100)
+  };
+  const wavBlob = ctx.sxEncodeWavFromBuffer(fakeAudioBuf);
+  assert.equal(wavBlob.type, 'audio/wav');
+  assert.equal(wavBlob.size, 44 + 100 * 2 * 2);
+
+  assert.equal(ctx.sxPickBestTurkishVoice('female').name, 'Microsoft Emel Online (Natural) - Turkish');
+  assert.equal(ctx.sxPickBestTurkishVoice('male').name, 'Microsoft Ahmet Online (Natural) - Turkish');
+});
+
+test('SYNAX-Nano 1.0 model option and tier badge exist in chat_index.html', () => {
+  assert.ok(html.includes('<option value="synax-nano">SYNAX-Nano 1.0'), 'synax-nano option missing');
+  assert.ok(html.includes("'synax-nano':"), 'synax-nano description missing');
+  assert.ok(html.includes('id="modelTierBadge"'), 'modelTierBadge missing');
+});
+
+test('Founder can select more than 3 skills and select all at once', () => {
+  assert.ok(html.includes('id="skillHubSelectAllBtn"'), 'skillHubSelectAllBtn missing');
+  assert.ok(html.includes('!founderToken && activeSkillIds.size >= 3'), 'founder bypass on 3-skill limit missing');
+  assert.ok(html.includes('function selectAllActiveSkills()'), 'selectAllActiveSkills missing');
+});

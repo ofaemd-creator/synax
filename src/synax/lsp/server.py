@@ -24,6 +24,7 @@ import re
 import sys
 from typing import Any, BinaryIO, Dict, List, Optional, Tuple
 
+from synax.diagnostics import analyze_sx
 from synax.formatter import format_sx
 from synax.lexer import SynaxLexError
 from synax.parser import SynaxParseError, parse_module
@@ -153,28 +154,25 @@ class SynaxLanguageServer:
 
     def validate_document(self, uri: str, text: str) -> None:
         diagnostics: List[Dict[str, Any]] = []
+        sev_map = {"error": 1, "warning": 2, "hint": 4}
         try:
-            parse_module(text, check_types=True)
-        except (SynaxLexError, SynaxParseError, SynaxTypeError) as err:
-            span = getattr(err, "span", None)
-            if span is not None:
-                start_l = max(0, span.line - 1)
-                start_c = max(0, span.col - 1)
-                end_l = max(0, span.end_line - 1)
-                end_c = max(start_c + 1, span.end_col - 1)
-            else:
-                start_l = start_c = end_l = 0
-                end_c = 1
-
-            diagnostics.append({
-                "range": {
-                    "start": {"line": start_l, "character": start_c},
-                    "end": {"line": end_l, "character": end_c},
-                },
-                "severity": 1,  # Error
-                "source": "synax",
-                "message": getattr(err, "message", str(err)),
-            })
+            for d in analyze_sx(text, filename=uri):
+                msg = d.message
+                if d.help:
+                    msg += f"\nhelp: {d.help}"
+                if d.note:
+                    msg += f"\nnote: {d.note}"
+                diagnostics.append({
+                    "range": {
+                        "start": {"line": max(0, d.line - 1), "character": max(0, d.col - 1)},
+                        "end": {"line": max(0, d.end_line - 1), "character": max(d.col, d.end_col - 1)},
+                    },
+                    "severity": sev_map.get(d.severity, 1),
+                    "code": d.code,
+                    "source": "synax",
+                    "message": msg,
+                    "data": {"fixes": [f.to_dict() for f in d.fixes]},
+                })
         except Exception as exc:
             diagnostics.append({
                 "range": {
@@ -182,6 +180,7 @@ class SynaxLanguageServer:
                     "end": {"line": 0, "character": 1},
                 },
                 "severity": 1,
+                "code": "E0000",
                 "source": "synax",
                 "message": str(exc),
             })
@@ -190,6 +189,36 @@ class SynaxLanguageServer:
             "uri": uri,
             "diagnostics": diagnostics,
         })
+
+    def handle_code_action(self, uri: str, rng: Dict[str, Any]) -> List[Dict[str, Any]]:
+        text = self.documents.get(uri, "")
+        actions: List[Dict[str, Any]] = []
+        req_start_line = rng.get("start", {}).get("line", 0)
+        req_end_line = rng.get("end", {}).get("line", req_start_line)
+        for d in analyze_sx(text, filename=uri):
+            d_line = max(0, d.line - 1)
+            if d_line < req_start_line or d_line > req_end_line:
+                continue
+            for fx in d.fixes:
+                actions.append({
+                    "title": f"SYNAX Fix [{d.code}]: {fx.title}",
+                    "kind": "quickfix",
+                    "isPreferred": True,
+                    "edit": {
+                        "changes": {
+                            uri: [
+                                {
+                                    "range": {
+                                        "start": {"line": max(0, fx.line - 1), "character": max(0, fx.col - 1)},
+                                        "end": {"line": max(0, fx.end_line - 1), "character": max(0, fx.end_col - 1)},
+                                    },
+                                    "newText": fx.replacement,
+                                }
+                            ]
+                        }
+                    },
+                })
+        return actions
 
     def handle_hover(self, uri: str, line: int, char: int) -> Optional[Dict[str, Any]]:
         text = self.documents.get(uri, "")
@@ -482,6 +511,7 @@ class SynaxLanguageServer:
                 "capabilities": {
                     "textDocumentSync": 1,  # Full sync
                     "hoverProvider": True,
+                    "codeActionProvider": True,
                     "documentFormattingProvider": True,
                     "codeLensProvider": {"resolveProvider": False},
                     "completionProvider": {
@@ -521,6 +551,13 @@ class SynaxLanguageServer:
             doc_uri = params.get("textDocument", {}).get("uri", "")
             lenses = self.handle_code_lens(doc_uri)
             self.send_response(req_id, result=lenses)
+            return
+
+        if method == "textDocument/codeAction":
+            doc_uri = params.get("textDocument", {}).get("uri", "")
+            rng = params.get("range", {})
+            actions = self.handle_code_action(doc_uri, rng)
+            self.send_response(req_id, result=actions)
             return
 
         if method == "textDocument/completion":

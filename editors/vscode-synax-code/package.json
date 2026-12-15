@@ -1,0 +1,97 @@
+{
+  "name": "synax-code",
+  "displayName": "SYNAX Code 1.0",
+  "description": "SYNAX Code Studio for VS Code: Rust-grade self-diagnostics (E0xxx/W0xxx), caret error analysis, 1-click Quick Fixes, Ranvier safety & 0-ULP formal verification, and integrated SYNAX Code AI Panel.",
+  "version": "1.0.0",
+  "publisher": "synaxcode",
+  "icon": "media/synax-logo.png",
+  "author": {
+    "name": "Dr. Ömer Faruk Aydın",
+    "email": "dev@synaxcode.com",
+    "url": "https://synaxcode.com"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:synax",
+    "onView:synaxCode.panelView"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "synax",
+    "code",
+    "compiler",
+    "diagnostics",
+    "quickfix",
+    "0-ulp",
+    "simd"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "synax",
+        "aliases": ["SYNAX", "synax"],
+        "extensions": [".sx"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "synax",
+        "scopeName": "source.synax",
+        "path": "./syntaxes/synax.tmLanguage.json"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "synax-code-sidebar",
+          "title": "SYNAX Code",
+          "icon": "media/synax-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "synax-code-sidebar": [
+        {
+          "type": "webview",
+          "id": "synaxCode.panelView",
+          "name": "SYNAX Code Studio",
+          "icon": "media/synax-icon.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "synaxCode.openPanel",
+        "title": "SYNAX Code: Code Stüdyosunu Aç"
+      },
+      {
+        "command": "synaxCode.analyzeFile",
+        "title": "SYNAX Code: Dosyayı Analiz Et (Rust-Grade Diagnostics)"
+      },
+      {
+        "command": "synaxCode.applyAllFixes",
+        "title": "SYNAX Code: Tüm Hızlı Düzeltmeleri Uygula"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "synaxCode.analyzeFile",
+          "when": "editorLangId == synax",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}

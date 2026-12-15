@@ -697,7 +697,7 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         req_id = generate_request_id()
         path = self.path.split("?", 1)[0]
-        if path not in ("/v1/chat/completions", "/v1/calibrate", "/v1/images/generate"):
+        if path not in ("/v1/chat/completions", "/v1/calibrate", "/v1/images/generate", "/v1/tts"):
             self._send_json(404, {"error": {"message": "Not found"}}, req_id=req_id)
             return
 
@@ -729,6 +729,98 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"status": "calibrated", "entry": saved}, req_id=req_id)
             except Exception as e:
                 self._send_json(400, {"error": {"message": str(e)}}, req_id=req_id)
+            return
+
+        if path == "/v1/tts":
+            try:
+                import base64
+                import shutil
+                import subprocess
+                import tempfile
+
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                turns = body.get("turns")
+                text = str(body.get("text", "")).strip()
+                voice_pref = str(body.get("voice", "female")).lower()
+                if not turns and not text:
+                    raise ValueError("`text` or `turns` is required.")
+
+                def _synth_edge_or_piper(txt: str, v_pref: str, out_mp3: str) -> str:
+                    edge_bin = shutil.which("edge-tts")
+                    edge_voice = "tr-TR-AhmetNeural" if v_pref == "male" else "tr-TR-EmelNeural"
+                    if edge_bin:
+                        res = subprocess.run(
+                            [edge_bin, "--voice", edge_voice, "--text", txt, "--write-media", out_mp3],
+                            capture_output=True,
+                            timeout=20,
+                        )
+                        if res.returncode == 0 and os.path.exists(out_mp3) and os.path.getsize(out_mp3) > 500:
+                            return edge_voice
+                    piper_bin = shutil.which("piper") or "/opt/synax-media/piper/piper"
+                    piper_model = os.environ.get("SYNAX_PIPER_MODEL", "/opt/synax-media/tr_TR-dfki-medium.onnx")
+                    ffmpeg_bin = shutil.which("ffmpeg")
+                    if os.path.exists(piper_bin) and os.path.exists(piper_model) and ffmpeg_bin:
+                        wav_tmp = out_mp3 + ".wav"
+                        p_res = subprocess.run(
+                            [piper_bin, "--model", piper_model, "--output_file", wav_tmp],
+                            input=txt.encode("utf-8"),
+                            capture_output=True,
+                            timeout=20,
+                        )
+                        if p_res.returncode == 0 and os.path.exists(wav_tmp):
+                            subprocess.run(
+                                [ffmpeg_bin, "-y", "-i", wav_tmp, "-codec:a", "libmp3lame", "-qscale:a", "3", out_mp3],
+                                capture_output=True,
+                                timeout=15,
+                            )
+                            if os.path.exists(out_mp3) and os.path.getsize(out_mp3) > 500:
+                                return "Piper tr_TR-dfki-medium"
+                    return ""
+
+                with tempfile.TemporaryDirectory() as td:
+                    final_mp3 = os.path.join(td, "out.mp3")
+                    used_voice = "Neural Türkçe"
+                    if isinstance(turns, list) and turns:
+                        part_files = []
+                        for idx, t in enumerate(turns[:10]):
+                            t_txt = str((t or {}).get("text", "")).strip()
+                            t_v = str((t or {}).get("voice", "female")).lower()
+                            if not t_txt:
+                                continue
+                            part_path = os.path.join(td, f"p_{idx}.mp3")
+                            uv = _synth_edge_or_piper(t_txt, t_v, part_path)
+                            if uv:
+                                part_files.append(part_path)
+                                used_voice = "Neural Çoklu Ses"
+                        ffmpeg_bin = shutil.which("ffmpeg")
+                        if part_files and ffmpeg_bin:
+                            list_file = os.path.join(td, "concat.txt")
+                            with open(list_file, "w", encoding="utf-8") as lf:
+                                for pf in part_files:
+                                    lf.write(f"file '{pf}'\n")
+                            subprocess.run(
+                                [ffmpeg_bin, "-y", "-f", "concat", "-safe", "0", "-i", list_file, "-c", "copy", final_mp3],
+                                capture_output=True,
+                                timeout=20,
+                            )
+                    else:
+                        used_voice = _synth_edge_or_piper(text, voice_pref, final_mp3)
+
+                    if not os.path.exists(final_mp3) or os.path.getsize(final_mp3) < 500:
+                        self._send_json(503, {"ok": False, "error": {"message": "TTS engine unavailable on host"}}, req_id=req_id)
+                        return
+
+                    with open(final_mp3, "rb") as af:
+                        b64_audio = base64.b64encode(af.read()).decode("ascii")
+                    est_words = len((text or " ".join(str(x.get("text", "")) for x in (turns or []))).split())
+                    self._send_json(200, {
+                        "ok": True,
+                        "b64_audio": b64_audio,
+                        "voice": used_voice,
+                        "duration_sec": max(2, round(est_words / 2.4)),
+                    }, req_id=req_id)
+            except Exception as e:
+                self._send_json(400, {"ok": False, "error": {"message": str(e)}}, req_id=req_id)
             return
 
         if path == "/v1/images/generate":

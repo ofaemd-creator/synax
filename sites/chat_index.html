@@ -557,6 +557,7 @@
         <div class="flex items-center gap-2 min-w-0">
           <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="bg-transparent border-0 text-[14px] font-semibold sx-ink focus:outline-none cursor-pointer max-w-[160px] sm:max-w-[235px] truncate">
             <option value="synax-omni-ultra">SYNAX-OMNI 2.0</option>
+            <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
             <option value="synax-core-1.5">SYNAX-Core 2.0</option>
             <option value="synax-med-scholar">SYNAX-Med &amp; Q1 Scholar</option>
             <option value="synax-silicon-code">SYNAX-Silicon &amp; Code</option>
@@ -564,7 +565,7 @@
             <option value="synax-turbo-flash">SYNAX-Turbo 2.0 Flash</option>
             <option value="synax-self">SYNAX Öz Çekirdek (kendi sunucum · kurucu)</option>
           </select>
-          <span class="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Ultra</span>
+          <span id="modelTierBadge" class="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-[5px] border border-[var(--line)] sx-muted shrink-0">Ultra</span>
         </div>
 
         <!-- Founder-Only Compact Control Group -->
@@ -810,7 +811,7 @@
         <!-- Active SYNAX Skills Chips Bar -->
         <div id="activeSkillsBar" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[var(--soft)] border border-[var(--accent)]/25 text-[11px] items-center justify-between gap-2 flex-wrap">
           <div id="activeSkillsChips" class="flex items-center gap-1.5 flex-wrap"></div>
-          <button type="button" onclick="clearActiveSkills()" class="text-[10px] sx-muted hover:text-rose-500 transition shrink-0">Temizle</button>
+          <button type="button" onclick="clearActiveSkills()" class="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition shrink-0">Temizle</button>
         </div>
 
         <!-- Multi-File & Image Attachment Queue Bar -->
@@ -1479,7 +1480,11 @@
           </h2>
           <p class="text-[11.5px] text-slate-400 mt-0.5">SYNAX bu becerileri bağlama göre otomatik uygular; isterseniz 3 yetkinliği manuel birleştirip doğrudan da çalıştırabilirsiniz.</p>
         </div>
-        <button type="button" onclick="closeSkillHubModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-bold shrink-0">✕ Kapat</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="skillHubSelectAllBtn" onclick="selectAllActiveSkills()" class="hidden px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500 hover:text-slate-950 text-xs font-bold transition">⚡ Tümünü Seç (Kurucu)</button>
+          <button type="button" onclick="clearActiveSkills()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 text-xs font-bold">Temizle</button>
+          <button type="button" onclick="closeSkillHubModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-bold shrink-0">✕ Kapat</button>
+        </div>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-2 shrink-0">
@@ -1615,6 +1620,7 @@
 
     const MODEL_DESCRIPTIONS = {
       'synax-omni-ultra': 'SYNAX-OMNI 2.0 Ultra · Canlı Kasım 2026 İnternet Çapalı & Sınırsız Çoklu-Motor',
+      'synax-nano': 'SYNAX-Nano 1.0 · Hafif, Ultra-Hızlı & Sıfır-Dolgu (Token-Diet) Sohbet',
       'synax-core-1.5': 'SYNAX-Core 2.0 · Öz Çekirdek (SynaxTransformer) + Sürekli Damıtma & 0-ULP',
       'synax-med-scholar': 'SYNAX-Med & Q1 Scholar 2.0 · Klinik Tıp, 2025-2026 PRISMA & Q1 SCIE Makale',
       'synax-silicon-code': 'SYNAX-Silicon & Code 2.0 · .SX Derleyici, ARM64 NEON / AVX2 & 0-ULP Kanıt',
@@ -1673,6 +1679,20 @@
       const val = document.getElementById('modelEngineSelect').value;
       const pill = document.getElementById('heroActiveModelPill');
       if (pill) pill.textContent = MODEL_DESCRIPTIONS[val] || MODEL_DESCRIPTIONS['synax-omni-ultra'];
+      const tier = document.getElementById('modelTierBadge');
+      if (tier) {
+        const tierMap = {
+          'synax-omni-ultra': 'Ultra',
+          'synax-nano': 'Nano',
+          'synax-core-1.5': 'Core',
+          'synax-med-scholar': 'Med',
+          'synax-silicon-code': 'Code',
+          'synax-biostat-lyapunov': 'Bio',
+          'synax-turbo-flash': 'Flash',
+          'synax-self': 'Sovereign'
+        };
+        tier.textContent = tierMap[val] || 'Ultra';
+      }
     }
 
     async function openTechInfoModal() {
@@ -3306,7 +3326,10 @@
       { cmd: '/iletisim', cat: 'yasam', icon: '✉️', desc: 'E-posta, mesaj, konuşma metni ve sosyal iletişim desteği' },
       { cmd: '/hikaye', cat: 'yasam', icon: '📖', desc: 'Yaratıcı hikâye, senaryo, sosyal medya kurgusu ve mizah' },
       { cmd: '/kariyer', cat: 'yasam', icon: '💼', desc: 'CV, mülakat hazırlığı, iş fikri ve kişisel gelişim' },
-      { cmd: '/oyun', cat: 'yasam', icon: '🎲', desc: 'Bilgi yarışması, bulmaca, rol yapma ve eğlenceli oyunlar' }
+      { cmd: '/oyun', cat: 'yasam', icon: '🎲', desc: 'Bilgi yarışması, bulmaca, rol yapma ve eğlenceli oyunlar' },
+      { cmd: '/butce', cat: 'yasam', icon: '💰', desc: 'Kişisel bütçe, aylık harcama planı ve taksit hesabı' },
+      { cmd: '/dil', cat: 'yasam', icon: '🗣️', desc: 'Günlük pratik çeviri, telaffuz ve konuşma pratiği' },
+      { cmd: '/ajanda', cat: 'yasam', icon: '🗓️', desc: 'Günlük ajanda, yapılacaklar listesi ve zaman bloklama' }
     ];
     let slashMatches = [];
     let slashSelectedIndex = 0;
@@ -3428,6 +3451,8 @@
     function openSkillHubModal() {
       const m = document.getElementById('skillHubModal');
       if (!m) return;
+      const selAllBtn = document.getElementById('skillHubSelectAllBtn');
+      if (selAllBtn) selAllBtn.classList.toggle('hidden', !founderToken);
       m.classList.remove('hidden');
       m.classList.add('flex');
       loadDynamicSkillCatalog();
@@ -3459,14 +3484,36 @@
       if (activeSkillIds.has(id)) {
         activeSkillIds.delete(id);
       } else {
-        if (activeSkillIds.size >= 3) {
-          showToast('⚠️ Aynı anda en fazla 3 yetkinlik birleştirilebilir');
+        if (!founderToken && activeSkillIds.size >= 3) {
+          showToast('⚠️ Misafir oturumunda aynı anda en fazla 3 yetkinlik birleştirilebilir');
           return;
         }
         activeSkillIds.add(id);
       }
       renderActiveSkillsBar();
       renderSkillHubCards();
+    }
+
+    function selectAllActiveSkills() {
+      if (!founderToken) {
+        showToast('🔒 Tüm yetkinlikleri aynı anda seçme yalnızca Kurucu hesabına açıktır');
+        return;
+      }
+      const sourceList = dynamicSkillCatalog.length > 0 ? dynamicSkillCatalog : SLASH_COMMANDS;
+      const q = (document.getElementById('skillHubSearch')?.value || '').trim().toLowerCase();
+      let added = 0;
+      for (const s of sourceList) {
+        if (skillHubCategory !== 'all' && s.cat !== skillHubCategory) continue;
+        if (q && !(s.cmd.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || (s.cat || '').includes(q))) continue;
+        const id = s.cmd.replace(/^\//, '');
+        if (id) {
+          activeSkillIds.add(id);
+          added++;
+        }
+      }
+      renderActiveSkillsBar();
+      renderSkillHubCards();
+      showToast(`⚡ ${activeSkillIds.size} yetkinlik aynı anda aktif edildi (${added} eklendi)`);
     }
 
     function clearActiveSkills() {
@@ -3487,14 +3534,18 @@
       }
       bar.classList.remove('hidden');
       bar.classList.add('flex');
-      chips.innerHTML = `<span class="text-[10px] font-mono text-cyan-300 font-bold mr-1">⚡ Aktif:</span>` +
-        Array.from(activeSkillIds).map(id => {
+      const allIds = Array.from(activeSkillIds);
+      const visibleIds = allIds.slice(0, 8);
+      const restCount = allIds.length - visibleIds.length;
+      chips.innerHTML = `<span class="text-[10.5px] font-mono sx-accent font-bold mr-1">⚡ Aktif (${allIds.length}):</span>` +
+        visibleIds.map(id => {
           const item = SLASH_COMMANDS.find(x => x.cmd === '/' + id);
-          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 font-mono text-[10.5px] font-bold">
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#087F83]/12 dark:bg-cyan-500/20 border border-[#087F83]/35 dark:border-cyan-400/45 text-slate-900 dark:text-cyan-100 font-mono text-[11px] font-bold">
             <span>${item ? item.icon : '⚡'} /${escapeHtml(id)}</span>
-            <button type="button" onclick="toggleActiveSkill('/${escapeHtml(id)}')" class="hover:text-rose-300 ml-0.5" aria-label="Kaldır">×</button>
+            <button type="button" onclick="toggleActiveSkill('/${escapeHtml(id)}')" class="text-slate-600 dark:text-cyan-200 hover:text-rose-600 dark:hover:text-rose-300 ml-0.5 font-bold" aria-label="Kaldır">×</button>
           </span>`;
-        }).join('');
+        }).join('') +
+        (restCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 border border-[#087F83]/30 dark:border-cyan-500/30 text-slate-800 dark:text-cyan-200 font-mono text-[10.5px] font-bold">+${restCount} diğer</span>` : '');
     }
 
     function runSlashFromHub(cmd) {
@@ -3886,10 +3937,61 @@
               </div>
             `;
           }
+          if (cleanLang === 'SYNAX-SOUND') {
+            const sndId = 'sxsnd_' + Math.random().toString(36).slice(2, 9);
+            window._sxStudioData = window._sxStudioData || {};
+            let snd = { title: 'SYNAX Ses Sentezi', category: 'lofi', bpm: 84, key: 'Am', duration: 14, mood: 'Sovereign Studio', description: '' };
+            try { snd = JSON.parse(codeStr.trim()); } catch (_) {}
+            window._sxStudioData[sndId] = snd;
+            const safeBase = escapeHtml((snd.title || 'synax_ses').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
+            setTimeout(() => { if (typeof sxSynthSoundCard === 'function') sxSynthSoundCard(sndId); }, 50);
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">🎵 SYNAX 3.0 SES &amp; MÜZİK STÜDYOSU · ${escapeHtml(snd.title || 'Ses')}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded bg-[var(--soft)] sx-muted uppercase">${escapeHtml(snd.category || 'lofi')} · ${escapeHtml(String(snd.duration || 14))}s</span>
+                    <a id="${sndId}_dl" download="${safeBase}.wav" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold opacity-50 pointer-events-none">⬇ WAV İndir</a>
+                  </div>
+                </div>
+                <div class="p-3.5 space-y-2.5">
+                  <canvas id="${sndId}_wave" width="640" height="72" class="w-full h-[64px] rounded-xl bg-[#07131C] border border-white/10 block"></canvas>
+                  <div id="${sndId}_status" class="text-[11px] font-mono sx-muted">🎛️ Stereofonik ses dalgası sentezleniyor…</div>
+                  <audio id="${sndId}_audio" controls class="w-full hidden"></audio>
+                  ${snd.description ? `<div class="text-xs leading-relaxed sx-muted">${escapeHtml(snd.description)}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }
+          if (cleanLang === 'SYNAX-PODCAST') {
+            const podId = 'sxpod_' + Math.random().toString(36).slice(2, 9);
+            window._sxStudioData = window._sxStudioData || {};
+            let pod = { title: 'SYNAX Podcast', lang: 'tr-TR', turns: [] };
+            try { pod = JSON.parse(codeStr.trim()); } catch (_) {}
+            window._sxStudioData[podId] = pod;
+            const turnsHtml = (pod.turns || []).map((t, i) => `
+              <div id="${podId}_turn_${i}" class="p-2.5 rounded-xl border border-[var(--line)] bg-[var(--soft)]/40 transition-all">
+                <div class="text-[10px] font-mono font-bold mb-1 ${t.voice === 'male' ? 'text-cyan-600 dark:text-cyan-400' : 'sx-accent'}">🎙️ ${escapeHtml(t.speaker || (t.voice === 'male' ? 'Ahmet' : 'Emel'))}</div>
+                <div class="text-xs leading-relaxed sx-ink">${escapeHtml(t.text || '')}</div>
+              </div>`).join('');
+            return `
+              <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
+                <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
+                  <span class="font-bold sx-accent">🎧 SYNAX 3.0 PODCAST STÜDYOSU · ${escapeHtml(pod.title || 'Podcast')}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="sxPlayPodcastCard('${podId}', 1.0)" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">▶ Yayını Başlat</button>
+                    <button type="button" onclick="sxPlayPodcastCard('${podId}', 1.2)" class="px-2 py-1 rounded border border-[var(--line)]">1.2x</button>
+                    <button type="button" onclick="sxStopAudioCard()" class="px-2 py-1 rounded border border-[var(--line)]">⏹ Durdur</button>
+                  </div>
+                </div>
+                <div class="p-3.5 space-y-2">${turnsHtml}</div>
+              </div>
+            `;
+          }
           if (cleanLang === 'SYNAX-AUDIO') {
             const auId = 'sxaud_' + Math.random().toString(36).slice(2, 9);
             window._sxStudioData = window._sxStudioData || {};
-            let aud = { title: 'SYNAX 2.0 Sesli Anlatım', lang: 'tr-TR', script: codeStr.trim() };
+            let aud = { title: 'SYNAX 3.0 Sesli Anlatım', lang: 'tr-TR', script: codeStr.trim() };
             try { aud = JSON.parse(codeStr.trim()); } catch (_) {}
             window._sxStudioData[auId] = aud;
             return `
@@ -3898,7 +4000,7 @@
                   <span class="font-bold sx-accent">🎙️ ${escapeHtml(aud.title || 'SYNAX Sesli Anlatım')}</span>
                   <div class="flex items-center gap-1.5">
                     <button type="button" onclick="sxPlayAudioCard('${auId}', 1.0)" class="px-2.5 py-1 rounded bg-[var(--accent)] text-white font-semibold">▶ Dinle</button>
-                    <button type="button" onclick="sxPlayAudioCard('${auId}', 1.25)" class="px-2 py-1 rounded border border-[var(--line)]">1.25x</button>
+                    <button type="button" onclick="sxPlayAudioCard('${auId}', 1.2)" class="px-2 py-1 rounded border border-[var(--line)]">1.2x</button>
                     <button type="button" onclick="sxStopAudioCard()" class="px-2 py-1 rounded border border-[var(--line)]">⏹ Durdur</button>
                   </div>
                 </div>
@@ -4783,50 +4885,110 @@
         if (bar) bar.style.width = p + '%';
         if (pct) pct.textContent = msg || `%${p} · Kalan %${100 - p}`;
       };
-      const spaces = [
-        'https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',
-        'https://evalstate-flux1-schnell.hf.space/gradio_api/call/infer',
-        'https://multimodalart-flux-1-merged.hf.space/gradio_api/call/infer'
-      ];
+      const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+      const showLoadedUrl = (srcUrl) => {
+        clearInterval(ticker);
+        if (imgEl) {
+          imgEl.onload = () => {
+            if (loader) loader.remove();
+            imgEl.classList.remove('hidden');
+            if (dlBtn) dlBtn.disabled = false;
+          };
+          imgEl.src = srcUrl;
+        }
+      };
+
+      const promptStr = String(cfg.prompt || cfg.title || 'SYNAX AI artwork');
+      const seedNum = Number(cfg.seed) || 4242;
       let curP = 18;
       const ticker = setInterval(() => {
         if (curP < 88) { curP += 4; setP(curP); }
       }, 900);
+
       try {
+        // Tier A: Reliable Pollinations Sana & FLUX endpoints (fetched as blob -> dataURL for zero CORS download taint)
+        for (const mdl of ['sana', 'flux']) {
+          try {
+            setP(Math.max(curP, 35), `%${Math.max(curP, 35)} · SYNAX HD (${mdl}) sentezleniyor…`);
+            const pUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptStr)}?width=1024&height=1024&nologo=true&enhance=true&seed=${seedNum}&model=${mdl}`;
+            const resp = await fetch(pUrl);
+            if (!resp.ok) continue;
+            const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+            if (!ct.includes('image/')) continue;
+            const blob = await resp.blob();
+            if (blob.size < 4000) continue;
+            const rawUrl = await blobToDataUrl(blob);
+            // Strip bottom watermark band on client fallback before displaying
+            const cleanUrl = await new Promise((resolve) => {
+              const tmp = new Image();
+              tmp.onload = () => {
+                try {
+                  const nw = tmp.naturalWidth || 1024, nh = tmp.naturalHeight || 1024;
+                  const ch = Math.floor(nh * 0.91);
+                  const cv = document.createElement('canvas');
+                  cv.width = nw; cv.height = ch;
+                  cv.getContext('2d').drawImage(tmp, 0, 0, nw, ch, 0, 0, nw, ch);
+                  resolve(cv.toDataURL('image/jpeg', 0.93));
+                } catch (_) { resolve(rawUrl); }
+              };
+              tmp.onerror = () => resolve(rawUrl);
+              tmp.src = rawUrl;
+            });
+            showLoadedUrl(cleanUrl);
+            return;
+          } catch (_) {}
+        }
+
+        // Tier B: HuggingFace ZeroGPU Spaces fallback
+        const spaces = [
+          'https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',
+          'https://evalstate-flux1-schnell.hf.space/gradio_api/call/infer'
+        ];
         for (const sp of spaces) {
           try {
             const r1 = await fetch(sp, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ data: [cfg.prompt || cfg.title, Number(cfg.seed) || 4242, false, 1024, 1024, 4] })
+              body: JSON.stringify({ data: [promptStr, seedNum, false, 1024, 1024, 4] })
             });
             if (!r1.ok) continue;
             const j1 = await r1.json();
             if (!j1 || !j1.event_id) continue;
-            setP(Math.max(curP, 42));
+            setP(Math.max(curP, 55));
             const r2 = await fetch(sp + '/' + encodeURIComponent(j1.event_id));
             if (!r2.ok) continue;
             const sseText = await r2.text();
+            if (/event:\s*error\b/i.test(sseText)) continue;
             const m = sseText.match(/event:\s*complete\s*\r?\ndata:\s*(\[[\s\S]*?\])(?:\r?\n|$)/);
             if (!m) continue;
             const arr = JSON.parse(m[1]);
             const fileUrl = arr && arr[0] && arr[0].url;
             if (!fileUrl) continue;
             setP(95, '%95 · Görsel indiriliyor…');
-            if (imgEl) {
-              imgEl.onload = () => {
-                clearInterval(ticker);
-                if (loader) loader.remove();
-                imgEl.classList.remove('hidden');
-                if (dlBtn) dlBtn.disabled = false;
-              };
-              imgEl.src = fileUrl;
-            }
+            try {
+              const fResp = await fetch(fileUrl);
+              if (fResp.ok) {
+                const fBlob = await fResp.blob();
+                if (fBlob.size > 4000) {
+                  showLoadedUrl(await blobToDataUrl(fBlob));
+                  return;
+                }
+              }
+            } catch (_) {}
+            showLoadedUrl(fileUrl);
             return;
           } catch (_) {}
         }
+
         clearInterval(ticker);
-        if (loader) loader.innerHTML = '<div class="text-amber-300">⚠️ Görsel motoru şu an yoğun. Lütfen birkaç saniye sonra tekrar deneyin.</div>';
+        if (loader) {
+          loader.innerHTML = `<div class="flex items-center justify-between gap-2 text-amber-300"><span>⚠️ Görsel motoru şu an yoğun.</span><button type="button" onclick="if(window._sxStudioData&&window._sxStudioData['${imId}']){window._sxStudioData['${imId}']._started=false;sxRunClientFlux('${imId}');}" class="px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/40 text-amber-100 font-semibold">🔄 Tekrar Dene</button></div>`;
+        }
       } catch (_) {
         clearInterval(ticker);
       }
@@ -4902,6 +5064,23 @@
       }
     }
 
+    function sxPickBestTurkishVoice(preferGender) {
+      if (!window.speechSynthesis) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const trVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('tr'));
+      if (!trVoices.length) return null;
+      const rank = (v) => {
+        const n = (v.name || '').toLowerCase();
+        let s = 0;
+        if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 40;
+        if (n.includes('emel') || n.includes('yelda') || n.includes('ahmet') || n.includes('cem')) s += 20;
+        if (preferGender === 'male' && (n.includes('ahmet') || n.includes('cem') || n.includes('tolga'))) s += 25;
+        if (preferGender === 'female' && (n.includes('emel') || n.includes('yelda') || n.includes('seda'))) s += 25;
+        return s;
+      };
+      return trVoices.slice().sort((a, b) => rank(b) - rank(a))[0] || trVoices[0];
+    }
+
     function sxPlayAudioCard(auId, rate) {
       const aud = window._sxStudioData && window._sxStudioData[auId];
       if (!aud || !aud.script || !window.speechSynthesis) { showToast('Ses sentezi desteklenmiyor.'); return; }
@@ -4909,9 +5088,271 @@
       const utt = new SpeechSynthesisUtterance(aud.script);
       utt.lang = aud.lang || 'tr-TR';
       utt.rate = rate || 1.0;
+      const v = sxPickBestTurkishVoice('female');
+      if (v) utt.voice = v;
       utt.onstart = () => setSynaxAvatarState('speaking', 'Sesli anlatım oynatılıyor…');
       utt.onend = () => { if (!isGenerating) setSynaxAvatarState('idle', 'Hazır'); };
       window.speechSynthesis.speak(utt);
+    }
+
+    function sxPlayPodcastCard(podId, rate) {
+      const pod = window._sxStudioData && window._sxStudioData[podId];
+      if (!pod || !Array.isArray(pod.turns) || !pod.turns.length || !window.speechSynthesis) {
+        showToast('Podcast oynatma desteklenmiyor.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      let idx = 0;
+      const nextTurn = () => {
+        pod.turns.forEach((_, i) => {
+          const el = document.getElementById(`${podId}_turn_${i}`);
+          if (el) el.classList.remove('ring-2', 'ring-[var(--accent)]');
+        });
+        if (idx >= pod.turns.length) {
+          if (!isGenerating) setSynaxAvatarState('idle', 'Hazır');
+          return;
+        }
+        const turn = pod.turns[idx];
+        const el = document.getElementById(`${podId}_turn_${idx}`);
+        if (el) el.classList.add('ring-2', 'ring-[var(--accent)]');
+        const utt = new SpeechSynthesisUtterance(turn.text || '');
+        utt.lang = pod.lang || 'tr-TR';
+        utt.rate = rate || 1.0;
+        const v = sxPickBestTurkishVoice(turn.voice === 'male' ? 'male' : 'female');
+        if (v) utt.voice = v;
+        if (turn.voice === 'male') utt.pitch = 0.88;
+        utt.onstart = () => setSynaxAvatarState('speaking', `Podcast · ${turn.speaker || 'Sunucu'}`);
+        utt.onend = () => { idx += 1; nextTurn(); };
+        window.speechSynthesis.speak(utt);
+      };
+      nextTurn();
+    }
+
+    function sxEncodeWavFromBuffer(audioBuffer) {
+      const numCh = audioBuffer.numberOfChannels;
+      const sr = audioBuffer.sampleRate;
+      const len = audioBuffer.length;
+      const dataSize = len * numCh * 2;
+      const buf = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buf);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numCh, true);
+      view.setUint32(24, sr, true);
+      view.setUint32(28, sr * numCh * 2, true);
+      view.setUint16(32, numCh * 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+      const channels = [];
+      for (let c = 0; c < numCh; c++) channels.push(audioBuffer.getChannelData(c));
+      let offset = 44;
+      for (let i = 0; i < len; i++) {
+        for (let c = 0; c < numCh; c++) {
+          const sample = Math.max(-1, Math.min(1, channels[c][i]));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    async function sxSynthSoundCard(sndId) {
+      const snd = window._sxStudioData && window._sxStudioData[sndId];
+      if (!snd || snd._rendered) return;
+      snd._rendered = true;
+      const statusEl = document.getElementById(sndId + '_status');
+      const audioEl = document.getElementById(sndId + '_audio');
+      const dlEl = document.getElementById(sndId + '_dl');
+      const waveCanvas = document.getElementById(sndId + '_wave');
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OfflineCtx) {
+        if (statusEl) statusEl.textContent = '⚠️ Tarayıcı Web Audio sentezini desteklemiyor.';
+        return;
+      }
+      try {
+        const sr = 44100;
+        const dur = Math.max(8, Math.min(22, Number(snd.duration) || 14));
+        const ctx = new OfflineCtx(2, sr * dur, sr);
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.001, 0);
+        master.gain.exponentialRampToValueAtTime(0.75, 0.6);
+        master.gain.setValueAtTime(0.75, dur - 1.2);
+        master.gain.exponentialRampToValueAtTime(0.001, dur);
+        master.connect(ctx.destination);
+
+        const mkNoiseBuffer = () => {
+          const b = ctx.createBuffer(2, sr * dur, sr);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = b.getChannelData(ch);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < d.length; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99765 * b0 + white * 0.099046;
+              b1 = 0.96300 * b1 + white * 0.2965164;
+              b2 = 0.57000 * b2 + white * 1.0526913;
+              d[i] = (b0 + b1 + b2 + white * 0.1848) * 0.12;
+            }
+          }
+          return b;
+        };
+
+        const cat = String(snd.category || 'lofi').toLowerCase();
+        const bpm = Math.max(55, Math.min(150, Number(snd.bpm) || 82));
+        const beat = 60 / bpm;
+
+        if (cat === 'rain' || cat === 'wind' || cat === 'ocean' || cat === 'fire') {
+          const nSrc = ctx.createBufferSource();
+          nSrc.buffer = mkNoiseBuffer();
+          const filt = ctx.createBiquadFilter();
+          filt.type = cat === 'wind' ? 'bandpass' : 'lowpass';
+          filt.frequency.value = cat === 'rain' ? 2200 : (cat === 'ocean' ? 520 : (cat === 'fire' ? 750 : 620));
+          filt.Q.value = cat === 'wind' ? 3.5 : 0.8;
+          const nGain = ctx.createGain();
+          nGain.gain.value = cat === 'rain' ? 0.65 : 0.75;
+          if (cat === 'ocean' || cat === 'wind') {
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            lfo.frequency.value = cat === 'ocean' ? 0.14 : 0.22;
+            lfoGain.gain.value = cat === 'ocean' ? 360 : 280;
+            lfo.connect(lfoGain);
+            lfoGain.connect(filt.frequency);
+            lfo.start(0);
+          }
+          nSrc.connect(filt);
+          filt.connect(nGain);
+          nGain.connect(master);
+          nSrc.start(0);
+          if (cat === 'rain' || cat === 'fire') {
+            for (let t = 0.2; t < dur - 0.3; t += (cat === 'rain' ? 0.18 : 0.28)) {
+              if (Math.random() > 0.65) continue;
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = cat === 'rain' ? 'sine' : 'triangle';
+              const f0 = cat === 'rain' ? (900 + Math.random() * 1800) : (180 + Math.random() * 600);
+              o.frequency.setValueAtTime(f0, t);
+              o.frequency.exponentialRampToValueAtTime(f0 * (cat === 'rain' ? 1.35 : 0.45), t + 0.045);
+              g.gain.setValueAtTime(0.08, t);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+              o.connect(g);
+              g.connect(master);
+              o.start(t);
+              o.stop(t + 0.07);
+            }
+          }
+        } else if (cat === 'heartbeat') {
+          for (let t = 0.2; t < dur - 0.4; t += beat) {
+            [[0, 62, 0.9], [0.22, 48, 0.65]].forEach(([off, freq, amp]) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(freq, t + off);
+              o.frequency.exponentialRampToValueAtTime(28, t + off + 0.13);
+              g.gain.setValueAtTime(amp, t + off);
+              g.gain.exponentialRampToValueAtTime(0.001, t + off + 0.16);
+              o.connect(g);
+              g.connect(master);
+              o.start(t + off);
+              o.stop(t + off + 0.18);
+            });
+          }
+        } else if (cat === 'alarm') {
+          for (let t = 0.1; t < dur - 0.4; t += 0.8) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(880, t);
+            o.frequency.setValueAtTime(660, t + 0.18);
+            g.gain.setValueAtTime(0.32, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+            o.connect(g);
+            g.connect(master);
+            o.start(t);
+            o.stop(t + 0.38);
+          }
+        } else {
+          // Musical polyphonic synthesizer (lofi / piano / cinematic / meditation)
+          const chords = cat === 'cinematic'
+            ? [[110, 164.81, 220, 261.63], [98, 146.83, 196, 233.08], [87.31, 130.81, 174.61, 220], [82.41, 123.47, 164.81, 207.65]]
+            : [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [130.81, 164.81, 196, 246.94], [196, 246.94, 293.66, 329.63]];
+          const chordDur = beat * 4;
+          let step = 0;
+          for (let t = 0; t < dur - 0.2; t += chordDur) {
+            const ch = chords[step % chords.length];
+            step++;
+            ch.forEach((freq, idx) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              const lp = ctx.createBiquadFilter();
+              o.type = cat === 'piano' ? 'triangle' : (cat === 'cinematic' ? 'sawtooth' : 'sine');
+              o.frequency.value = freq;
+              lp.type = 'lowpass';
+              lp.frequency.value = cat === 'cinematic' ? 900 : 1600;
+              const startAt = t + (cat === 'piano' ? idx * 0.12 : 0);
+              const env = cat === 'meditation' ? 0.12 : 0.16;
+              g.gain.setValueAtTime(0.001, startAt);
+              g.gain.linearRampToValueAtTime(env, startAt + 0.08);
+              g.gain.exponentialRampToValueAtTime(0.002, Math.min(dur, startAt + chordDur));
+              o.connect(lp);
+              lp.connect(g);
+              g.connect(master);
+              o.start(startAt);
+              o.stop(Math.min(dur, startAt + chordDur + 0.05));
+            });
+            if (cat === 'lofi') {
+              for (let b = 0; b < 4; b++) {
+                const bt = t + b * beat;
+                if (bt >= dur - 0.1) break;
+                if (b === 0 || b === 2) {
+                  const ko = ctx.createOscillator();
+                  const kg = ctx.createGain();
+                  ko.frequency.setValueAtTime(115, bt);
+                  ko.frequency.exponentialRampToValueAtTime(42, bt + 0.12);
+                  kg.gain.setValueAtTime(0.45, bt);
+                  kg.gain.exponentialRampToValueAtTime(0.001, bt + 0.15);
+                  ko.connect(kg);
+                  kg.connect(master);
+                  ko.start(bt);
+                  ko.stop(bt + 0.16);
+                }
+              }
+            }
+          }
+        }
+
+        const rendered = await ctx.startRendering();
+        if (waveCanvas) {
+          const wctx = waveCanvas.getContext('2d');
+          const data = rendered.getChannelData(0);
+          const cw = waveCanvas.width;
+          const ch = waveCanvas.height;
+          wctx.fillStyle = '#07131C';
+          wctx.fillRect(0, 0, cw, ch);
+          wctx.fillStyle = '#2EE6D6';
+          const stepSz = Math.max(1, Math.floor(data.length / 120));
+          for (let i = 0; i < 120; i++) {
+            let peak = 0;
+            for (let j = 0; j < stepSz; j++) {
+              const v = Math.abs(data[i * stepSz + j] || 0);
+              if (v > peak) peak = v;
+            }
+            const bh = Math.max(4, Math.min(ch - 8, peak * (ch * 1.35)));
+            wctx.fillRect(i * (cw / 120) + 1, (ch - bh) / 2, Math.max(2, cw / 120 - 2), bh);
+          }
+        }
+        const wavBlob = sxEncodeWavFromBuffer(rendered);
+        const wavUrl = URL.createObjectURL(wavBlob);
+        if (audioEl) { audioEl.src = wavUrl; audioEl.classList.remove('hidden'); }
+        if (dlEl) { dlEl.href = wavUrl; dlEl.classList.remove('opacity-50', 'pointer-events-none'); }
+        if (statusEl) statusEl.textContent = `✓ ${dur}s stereofonik WAV sentezlendi (${sr / 1000} kHz).`;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = '⚠️ Ses sentezlenirken hata oluştu.';
+      }
     }
     function sxStopAudioCard() {
       if (window.speechSynthesis) window.speechSynthesis.cancel();

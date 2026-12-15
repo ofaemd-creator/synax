@@ -92,19 +92,6 @@ $raw_input = file_get_contents('php://input');
 $data = json_decode($raw_input, true) ?: [];
 $action = $_GET['action'] ?? ($data['action'] ?? '');
 require_once __DIR__ . '/chat_commands.php';
-if ($action === '') {
-    $prepared_chat = synax_prepare_chat_request($data);
-    $data = $prepared_chat['data'];
-    if ($prepared_chat['response'] !== null) {
-        $command_response = $prepared_chat['response'];
-        http_response_code($command_response['status_code']);
-        unset($command_response['status_code']);
-        $command_response['timing_ms'] = ['total' => (int)round((microtime(true) - $request_started_at) * 1000)];
-        $command_response['provider_attempt_count'] = 0;
-        echo json_encode($command_response, JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-}
 
 // ============================================================================
 // 0. ZERO-TRUST FOUNDER BARRIER v7.2  (Dr. Ömer Faruk Aydın ONLY)
@@ -165,6 +152,20 @@ function synax_verify_token($secret, $token) {
 $sovereign_configured = ($sovereign_pass_hash !== '' && $sovereign_pass_salt !== '' && $sovereign_session_secret !== '');
 $client_token = trim((string)($_SERVER['HTTP_X_SYNAX_SOVEREIGN_TOKEN'] ?? ($data['sovereign_token'] ?? '')));
 $is_sovereign_founder = $sovereign_configured && synax_verify_token($sovereign_session_secret, $client_token);
+
+if ($action === '') {
+    $prepared_chat = synax_prepare_chat_request($data, $is_sovereign_founder);
+    $data = $prepared_chat['data'];
+    if ($prepared_chat['response'] !== null) {
+        $command_response = $prepared_chat['response'];
+        http_response_code($command_response['status_code']);
+        unset($command_response['status_code']);
+        $command_response['timing_ms'] = ['total' => (int)round((microtime(true) - $request_started_at) * 1000)];
+        $command_response['provider_attempt_count'] = 0;
+        echo json_encode($command_response, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
 
 if ($action === 'verify_sovereign') {
     if (!$sovereign_configured) {
@@ -229,35 +230,48 @@ if ($action === 'sovereign_tech_info') {
         exit;
     }
     $tech_html = <<<'SXHTML'
-<div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+<div class="space-y-3.5 text-xs text-slate-300 leading-relaxed">
         <div class="p-3.5 rounded-xl bg-[#070b14] border border-slate-800 space-y-2">
-          <div class="font-bold text-amber-300">🧬 1. SYNAX 4-Katmanlı Hibrit Sinirsel-Sembolik Öz-Modelleme (Self-Modeling Pipeline)</div>
-          <p>Standart dil modellerinden farklı olarak SYNAX, sinirsel dil üretimini deterministik matematiksel ve bilimsel doğrulama katmanlarıyla birleştirir:</p>
-          <ul class="list-disc pl-5 space-y-1 text-slate-400">
-            <li><strong class="text-slate-200">Katman 1 — Alan &amp; Niyet Vektörleme:</strong> Sorguyu klinik tıp, Q1 akademik makale, biyoistatistik veya silikon/yazılım uzayında sınıflandırır.</li>
-            <li><strong class="text-slate-200">Katman 2 — 9-Motorlu Paralel Gerçek Zamanlı İnternet &amp; Literatür Arama (`curl_multi`):</strong> DuckDuckGo Canlı Web, Google News RSS, Canlı URL Okuyucu, NCBI PubMed (<code>esearch</code> + <code>efetch</code>), CrossRef DOI, ArXiv, Wikipedia (TR/EN), GitHub ve HackerNews motorlarını aynı anda (&le;2.5 sn) tarayarak sıfır-halüsinasyonlu canlı kanıt bağlar.</li>
-            <li><strong class="text-slate-200">Katman 3 — Sembolik &amp; Matematiksel Öz-Denetim:</strong> 19-küme IEEE-754 <code>0-ULP</code> aralık soyut yorumlama, <code>V_{k+1} &lt; V_k</code> daralmalı Lyapunov kararlılığı ve DerSimonian-Laird rastgele etkiler denklemlerini doğrular.</li>
-            <li><strong class="text-slate-200">Katman 4 — Çoklu-Omurga LPU Hızlandırma:</strong> Yüksek hızlı LPU çıkarım düğümleri (120B MoE Reasoning, 70B Dense ve 27B/32B DeepThink omurgaları) üzerinde sıfır gecikmeyle çalışır.</li>
+          <div class="font-bold text-amber-300">🧬 1. SYNAX 3.0 Hibrit Sinirsel-Sembolik &amp; Çok Modlu Mimari</div>
+          <p class="text-slate-300">SYNAX, dil üretimini deterministik derleyici doğrulaması, canlı çoklu-motor kanıt toplama ve egemen çok modlu stüdyo motorlarıyla birleştirir:</p>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-400">
+            <li><strong class="text-slate-100">Katman 1 — Alan &amp; Niyet Yönlendirici:</strong> Sorguyu klinik/akademik, mühendislik/silikon, biyoistatistik, hızlı sohbet veya çok modlu üretim (<code>/resim</code>, <code>/ses</code>, <code>/reels</code>, <code>/sunum</code>) uzayında sınıflandırır.</li>
+            <li><strong class="text-slate-100">Katman 2 — Paralel Gerçek Zamanlı Kanıt Ağı (<code>curl_multi</code>):</strong> DuckDuckGo Canlı Web, Google News RSS, Canlı URL Okuyucu, NCBI PubMed (<code>esearch</code> + <code>efetch</code>), CrossRef DOI, ArXiv, Wikipedia (TR/EN), GitHub ve HackerNews kaynaklarını paralel tarayarak kanıta dayalı yanıt üretir.</li>
+            <li><strong class="text-slate-100">Katman 3 — Rust-Üstü <code>.sx</code> Öz-Tanı Derleyicisi &amp; 0-ULP Doğrulama:</strong> Çoklu hata/uyarı toplama (<code>E0001</code>–<code>E0312</code>, <code>W0001</code>–<code>W0003</code>), satır/sütun <code>^^^</code> işaretçili tanı raporları, Levenshtein yazım önerileri, tek tıkla <em>Quick Fix</em>, Ranvier <code>safety { nonfinite = heal(...) }</code> immün kalkanı ve IEEE-754 <code>0-ULP</code> aralık kanıtı.</li>
+            <li><strong class="text-slate-100">Katman 4 — Çoklu-Sağlayıcı Dayanıklılık Ağı &amp; Güvenlik:</strong> Groq LPU, NVIDIA NIM, OpenRouter Frontier ve egemen VPS düğümleri arasında otomatik geçiş; Kurucu oturumunda sınırsız eşzamanlı yetkinlik orkestrasyonu ve <code>PBKDF2 + TOTP + 12s HMAC</code> sıfır-güven bariyeri.</li>
+            <li><strong class="text-slate-100">Katman 5 — SYNAX 3.0 Çok Modlu Stüdyo:</strong> <code>/ses</code> ile stereofonik müzik/efekt WAV sentezi, 2 konuşmacılı podcast ve nöral Türkçe seslendirme; <code>/resim</code> ile yüksek çözünürlüklü Sana/FLUX difüzyon; <code>/reels</code> ile H.264 MP4 ve <code>/sunum</code> ile 8 slaytlık sunum destesi.</li>
           </ul>
         </div>
 
-        <div class="font-bold text-cyan-300 pt-1">🏛️ 2. SYNAX Özgün Model Ailesi (5 Uzmanlaşmış Model)</div>
+        <div class="font-bold text-cyan-300 pt-1">🏛️ 2. SYNAX Özgün Model Ailesi (7 Uzmanlaşmış Model)</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800">
-            <div class="font-bold text-white">⚡ SYNAX-OMNI 1.0 Ultra</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">120B MoE derin muhakeme omurgası + 8 Ajan orkestrasyonu + çok-turlu hafıza.</div>
+            <div class="font-bold text-white">⚡ SYNAX-OMNI 2.0 Ultra</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Amiral gemisi evrensel zekâ: canlı web çapalı çok-turlu muhakeme, görsel analiz ve tüm stüdyo araçları.</div>
           </div>
           <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800">
-            <div class="font-bold text-emerald-300">🩺 SYNAX-Med &amp; Q1 Scholar 1.0</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Klinik karar destek, canlı PubMed MeSH taraması, PRISMA 2020 ve 21 Q1 SCIE makale becerisi.</div>
+            <div class="font-bold text-teal-300">🪶 SYNAX-Nano 1.0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Hafif, milisaniye tepkili ve sıfır-dolgu (<em>token-diet</em>) günlük sohbet ve hızlı mühendislik modeli.</div>
           </div>
           <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800">
-            <div class="font-bold text-cyan-300">🔩 SYNAX-Silicon &amp; Code 1.0</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">.SX derleyici, C11, ARM64 NEON, x86 AVX2, Q16.16 MCU, Python TDD ve E-Graph optimizasyonu.</div>
+            <div class="font-bold text-sky-300">🧠 SYNAX-Core 2.0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">140+ dil, yerleşik görsel analiz, deterministik matematik ve tutarlı çok-turlu bellek takibi.</div>
           </div>
           <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800">
-            <div class="font-bold text-purple-300">📊 SYNAX-Biostat &amp; Lyapunov 1.0</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">DerSimonian-Laird meta-analiz, Forest Plot, SAMPL denetimi ve V_{k+1}&lt;V_k sıfır-sapma.</div>
+            <div class="font-bold text-emerald-300">🩺 SYNAX-Med &amp; Q1 Scholar 2.0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Klinik karar destek (araştırma/eğitim), canlı PubMed/DOI sentezi, PRISMA 2020 ve Q1 SCIE yazım protokolleri.</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800">
+            <div class="font-bold text-cyan-300">🔩 SYNAX-Silicon &amp; Code 2.0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5"><code>.sx</code> öz-tanı derleyici, C11, ARM64 NEON, x86 AVX2, E-Graph optimizasyonu, Web Code IDE &amp; VS Code <code>SYNAX Code 1.0</code>.</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800">
+            <div class="font-bold text-purple-300">📊 SYNAX-Biostat &amp; Lyapunov 2.0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">DerSimonian-Laird / REML+HKSJ meta-analiz, Forest Plot, SAMPL denetimi ve <code>V_{k+1}&lt;V_k</code> kararlılık.</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#070b14] border border-slate-800 sm:col-span-2">
+            <div class="font-bold text-amber-300">⚡ SYNAX-Turbo 2.0 Flash</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Düşük gecikmeli hızlı yanıt ve anlık web sentezi için optimize edilmiş akıcı sohbet omurgası.</div>
           </div>
         </div>
       </div>
@@ -1889,7 +1903,7 @@ function synax_analyze_nlu(string $prompt, array $history, bool $is_med, bool $i
         $score += 22;
     }
     $explicit_core = ($model_key === 'synax-core-1.5');
-    $explicit_flash = ($model_key === 'synax-turbo-flash');
+    $explicit_flash = ($model_key === 'synax-turbo-flash' || $model_key === 'synax-nano');
     $prefer_frontier = !$explicit_core && ($score >= 35 || $model_key === 'synax-omni-ultra' || !$explicit_flash);
     return [
         'complexity' => min(100, $score),
@@ -1982,9 +1996,20 @@ $synax_models_catalog = [
         'nvidia_model' => 'z-ai/glm-5.3-flash',
         'sys_focus' => 'Çok hızlı, akıcı, net, güncel ve pratik yanıtlar üreten SYNAX-Turbo 2.0 Flash modelisin.',
     ],
+    'synax-nano' => [
+        'label' => 'SYNAX-Nano 1.0',
+        'subtitle' => 'Hafif, Ultra-Hızlı & Sıfır-Dolgu (Token-Diet) Sohbet ve Mühendislik',
+        'groq_model' => 'llama-3.1-8b-instant',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
+        'nvidia_model' => 'z-ai/glm-5.3-flash',
+        'sys_focus' => 'Sen SYNAX-Nano 1.0 asistanısın: ultra hafif, milisaniye tepkili, gereksiz giriş/kapanış dolgu cümleleri olmadan (token-diet) doğrudan sonuca giden net sohbet ve temiz mühendislik modelisin.',
+    ],
 ];
 
 $model_alias_map = [
+    'SYNAX-Nano 1.0' => 'synax-nano',
+    'SYNAX-Nano' => 'synax-nano',
+    'synax-nano-1.0' => 'synax-nano',
     'SYNAX-OMNI 2.0 Ultra' => 'synax-omni-ultra',
     'SYNAX-OMNI 2.0' => 'synax-omni-ultra',
     'SYNAX-OMNI 1.5 Ultra' => 'synax-omni-ultra',
@@ -2855,7 +2880,7 @@ if (!empty($data['_command_instruction'])) {
     $system_prompt .= "\nKullanıcı komutu: /" . $data['_command'] . "\n" . $data['_command_instruction'];
 }
 if (!empty($data['_active_skill_instructions'])) {
-    $skill_proto_trimmed = mb_substr(trim((string)$data['_active_skill_instructions']), 0, 2600, 'UTF-8');
+    $skill_proto_trimmed = mb_substr(trim((string)$data['_active_skill_instructions']), 0, $is_sovereign_founder ? 12000 : 2600, 'UTF-8');
     $system_prompt .= "\nAKTİF SYNAX YETKİNLİK PROTOKOLLERİ (Yanıtında bu uzmanlık protokollerini doğrudan uygula):\n" . $skill_proto_trimmed;
 }
 
@@ -3169,9 +3194,9 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $clean_subject = trim((string)preg_replace('/\s+/', ' ', $clean_subject));
         if ($clean_subject === '') $clean_subject = $img_topic;
 
-        // 0a. Fast concise Turkish -> English prompt translator (CLIP-safe 8-20 words, zero studio-jargon pollution)
+        // 0a. Fast concise Turkish -> English prompt translator (anatomy-safe, vivid 12-25 words)
         $art_prompt = $clean_subject;
-        $tr_sys = 'Translate the user image request into ONE simple, concrete, vivid English image prompt (8 to 20 words max). Focus strictly on the exact subject, colors, setting, and natural lighting. Never add camera lens numbers, studio boilerplate, watermarks, or quotes. Output ONLY the English prompt.';
+        $tr_sys = 'Translate the user image request into ONE vivid, natural English image prompt (12 to 25 words). Specify the exact subject, natural realistic anatomy, symmetrical expressive eyes (if animal or person), clean composition, natural lighting, and crisp detail. Never add camera jargon, watermarks, text, or quotes. Output ONLY the English prompt.';
         if ($active_key) {
             $ch_ad = curl_init('https://api.groq.com/openai/v1/chat/completions');
             curl_setopt_array($ch_ad, [
@@ -3237,31 +3262,10 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
 
         $flux_seed = random_int(10000, 9999999);
-        $flux_prompt = $art_prompt . ', sharp detailed photo';
+        $flux_prompt = $art_prompt . ', natural anatomy, realistic eyes, high detail, clean composition';
+        $neg_prompt = 'deformed, ugly, distorted eyes, extra limbs, mutated, blurry, low quality, grotesque, disfigured';
 
-        // 0b. Tier 0 (PRIMARY — 100% SOVEREIGN SYNAX OWN SERVER DIFFUSION ENGINE, ZERO THIRD-PARTY APIS/KEYS/QUOTAS/WATERMARKS)
-        if ($png_b64_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
-            $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
-            $ch_sov = curl_init($gen_url);
-            curl_setopt_array($ch_sov, [
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => json_encode(['prompt' => $flux_prompt, 'seed' => $flux_seed, 'subtitle' => 'SYNAX Sovereign Vision 2.0'], JSON_UNESCAPED_UNICODE),
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_TIMEOUT => 55,
-            ]);
-            $sov_raw = curl_exec($ch_sov);
-            curl_close($ch_sov);
-            $sov_json = json_decode((string)$sov_raw, true);
-            if (!empty($sov_json['b64_png']) && strlen((string)$sov_json['b64_png']) > 4000) {
-                $png_b64_out = (string)$sov_json['b64_png'];
-                $img_mime_out = !empty($sov_json['format']) ? (string)$sov_json['format'] : 'image/jpeg';
-                $visual_engine_label = 'SYNAX Sovereign Vision 2.0';
-            }
-        }
-
-        // 0c. Optional Tier 1: Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) if configured in Vault
+        // 0b. Tier 1 (Flagship Quality): Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) if configured in Vault
         $cf_account_id = trim((string)($providers_vault['cf_account_id'] ?? (getenv('CLOUDFLARE_ACCOUNT_ID') ?: '')));
         $cf_api_token  = trim((string)($providers_vault['cf_api_token']  ?? (getenv('CLOUDFLARE_API_TOKEN') ?: '')));
         if ($png_b64_out === '' && $cf_account_id !== '' && $cf_api_token !== '') {
@@ -3276,7 +3280,7 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
                 ],
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_TIMEOUT => 22,
+                CURLOPT_TIMEOUT => 20,
             ]);
             $cf_raw = curl_exec($ch_cf);
             $cf_code = curl_getinfo($ch_cf, CURLINFO_HTTP_CODE);
@@ -3292,12 +3296,89 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             }
         }
 
-        // 0c. Tier 2 (100% Free Official Black Forest Labs FLUX.1-schnell ZeroGPU Spaces, ZERO watermark)
+        // 0c. Tier 1b: HuggingFace Router FLUX.1-schnell if configured in Vault
+        $hf_key = trim((string)($providers_vault['hf_api_key'] ?? (getenv('SYNAX_HF_API_KEY') ?: '')));
+        if ($png_b64_out === '' && $hf_key !== '') {
+            $ch_hf = curl_init('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
+            curl_setopt_array($ch_hf, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode(['inputs' => $flux_prompt], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $hf_key, 'Accept: image/png'],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 24,
+            ]);
+            $hf_raw = curl_exec($ch_hf);
+            $hf_code = curl_getinfo($ch_hf, CURLINFO_HTTP_CODE);
+            $hf_ct = strtolower((string)curl_getinfo($ch_hf, CURLINFO_CONTENT_TYPE));
+            curl_close($ch_hf);
+            if ($hf_code === 200 && is_string($hf_raw) && strlen($hf_raw) > 2000 && strpos($hf_ct, 'image/') !== false) {
+                $png_b64_out = base64_encode($hf_raw);
+                $visual_engine_label = 'SYNAX 2.0 Photorealistic Flux';
+            }
+        }
+
+        // 0d. Tier 2: High-Resolution Free Cloud Diffusion (Pollinations Sana/Flux, zero-key, strict image byte validation)
+        if ($png_b64_out === '') {
+            foreach (['sana', 'flux'] as $polli_model) {
+                if ($png_b64_out !== '') break;
+                $polli_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
+                    . '?width=1024&height=1024&nologo=true&enhance=true&seed=' . $flux_seed . '&model=' . $polli_model;
+                $ch_pl = curl_init($polli_url);
+                curl_setopt_array($ch_pl, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 22,
+                    CURLOPT_HTTPHEADER => ['User-Agent: SYNAX-Visual/2.0', 'Accept: image/jpeg,image/png,image/webp,image/*'],
+                ]);
+                $pl_raw = curl_exec($ch_pl);
+                $pl_code = curl_getinfo($ch_pl, CURLINFO_HTTP_CODE);
+                $pl_ct = strtolower((string)curl_getinfo($ch_pl, CURLINFO_CONTENT_TYPE));
+                curl_close($ch_pl);
+                if ($pl_code === 200 && is_string($pl_raw) && strlen($pl_raw) > 5000) {
+                    $is_jpg = substr($pl_raw, 0, 3) === "\xFF\xD8\xFF";
+                    $is_png = substr($pl_raw, 0, 4) === "\x89PNG";
+                    $is_webp = substr($pl_raw, 0, 4) === 'RIFF';
+                    if ($is_jpg || $is_png || $is_webp || strpos($pl_ct, 'image/') !== false) {
+                        $final_pl = $pl_raw;
+                        $final_mime = $is_png ? 'image/png' : ($is_webp ? 'image/webp' : 'image/jpeg');
+                        // Remove bottom watermark strip (if present) via GD crop so zero third-party branding appears
+                        if (function_exists('imagecreatefromstring') && function_exists('imagecrop') && function_exists('imagejpeg')) {
+                            $im_pl = @imagecreatefromstring($pl_raw);
+                            if ($im_pl !== false) {
+                                $pw = imagesx($im_pl);
+                                $ph = imagesy($im_pl);
+                                if ($pw >= 256 && $ph >= 256) {
+                                    $crop_h = (int)floor($ph * 0.91);
+                                    $cropped = @imagecrop($im_pl, ['x' => 0, 'y' => 0, 'width' => $pw, 'height' => $crop_h]);
+                                    if ($cropped !== false) {
+                                        ob_start();
+                                        imagejpeg($cropped, null, 93);
+                                        $jpg_pl = ob_get_clean();
+                                        imagedestroy($cropped);
+                                        if (is_string($jpg_pl) && strlen($jpg_pl) > 4000) {
+                                            $final_pl = $jpg_pl;
+                                            $final_mime = 'image/jpeg';
+                                        }
+                                    }
+                                }
+                                imagedestroy($im_pl);
+                            }
+                        }
+                        $png_b64_out = base64_encode($final_pl);
+                        $img_mime_out = $final_mime;
+                        $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+                    }
+                }
+            }
+        }
+
+        // 0e. Tier 3: Free Official HuggingFace ZeroGPU Spaces fallback
         if ($png_b64_out === '') {
             $hf_spaces = [
                 'https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',
                 'https://evalstate-flux1-schnell.hf.space/gradio_api/call/infer',
-                'https://multimodalart-flux-1-merged.hf.space/gradio_api/call/infer',
             ];
             foreach ($hf_spaces as $sp_url) {
                 if ($png_b64_out !== '') break;
@@ -3309,8 +3390,8 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
                     ], JSON_UNESCAPED_UNICODE),
                     CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'User-Agent: SYNAX-Visual/2.0'],
                     CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_CONNECTTIMEOUT => 5,
-                    CURLOPT_TIMEOUT => 10,
+                    CURLOPT_CONNECTTIMEOUT => 4,
+                    CURLOPT_TIMEOUT => 8,
                 ]);
                 $sp1_raw = curl_exec($ch_sp1);
                 $sp1_code = curl_getinfo($ch_sp1, CURLINFO_HTTP_CODE);
@@ -3324,8 +3405,8 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
                 curl_setopt_array($ch_sp2, [
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_FOLLOWLOCATION => true,
-                    CURLOPT_CONNECTTIMEOUT => 5,
-                    CURLOPT_TIMEOUT => 28,
+                    CURLOPT_CONNECTTIMEOUT => 4,
+                    CURLOPT_TIMEOUT => 14,
                     CURLOPT_HTTPHEADER => ['Accept: text/event-stream', 'User-Agent: SYNAX-Visual/2.0'],
                 ]);
                 $sp2_raw = curl_exec($ch_sp2);
@@ -3384,48 +3465,30 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
-    // 0b. Optional HuggingFace Flux.1-schnell if configured in Vault
-    $hf_key = trim((string)($providers_vault['hf_api_key'] ?? (getenv('SYNAX_HF_API_KEY') ?: '')));
-    if ($png_b64_out === '' && $hf_key !== '' && !$is_diagram_req) {
-        $ch_hf = curl_init('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
-        curl_setopt_array($ch_hf, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode(['inputs' => $img_topic], JSON_UNESCAPED_UNICODE),
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $hf_key, 'Accept: image/png'],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 28,
-        ]);
-        $hf_raw = curl_exec($ch_hf);
-        $hf_code = curl_getinfo($ch_hf, CURLINFO_HTTP_CODE);
-        $hf_ct = strtolower((string)curl_getinfo($ch_hf, CURLINFO_CONTENT_TYPE));
-        curl_close($ch_hf);
-        if ($hf_code === 200 && is_string($hf_raw) && strlen($hf_raw) > 2000 && strpos($hf_ct, 'image/') !== false) {
-            $png_b64_out = base64_encode($hf_raw);
-            $visual_engine_label = 'SYNAX 2.0 Photorealistic Flux';
-        }
-    }
-
-    // 1. Dedicated VPS Sovereign FLUX Bridge (uses dedicated VPS IP, zero shared-host quota limit)
+    // 0b. Tier 4 (Last-Resort CPU Fallback ONLY if all high-res FLUX/Sana models failed)
     if ($png_b64_out === '' && !$is_diagram_req && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
         $gen_url = preg_replace('#/v1/chat/completions$#', '/v1/images/generate', rtrim($server_self_hosted_url, '/'));
-        $vps_prompt = !empty($flux_prompt) ? $flux_prompt : $img_topic;
-        $ch_g = curl_init($gen_url);
-        curl_setopt_array($ch_g, [
+        $ch_sov = curl_init($gen_url);
+        curl_setopt_array($ch_sov, [
             CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode(['prompt' => $vps_prompt, 'seed' => ($flux_seed ?? random_int(1000, 999999)), 'subtitle' => 'SYNAX 2.0 Studio Visual HD'], JSON_UNESCAPED_UNICODE),
+            CURLOPT_POSTFIELDS => json_encode([
+                'prompt' => !empty($flux_prompt) ? $flux_prompt : $img_topic,
+                'negative_prompt' => $neg_prompt ?? 'deformed, ugly, distorted eyes, blurry',
+                'seed' => $flux_seed ?? random_int(1000, 999999),
+                'subtitle' => 'SYNAX Sovereign Vision 2.0'
+            ], JSON_UNESCAPED_UNICODE),
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT => 32,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 20,
         ]);
-        $g_raw = curl_exec($ch_g);
-        curl_close($ch_g);
-        $g_json = json_decode((string)$g_raw, true);
-        if (!empty($g_json['b64_png'])) {
-            $png_b64_out = (string)$g_json['b64_png'];
-            $img_mime_out = !empty($g_json['format']) ? (string)$g_json['format'] : 'image/jpeg';
-            $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+        $sov_raw = curl_exec($ch_sov);
+        curl_close($ch_sov);
+        $sov_json = json_decode((string)$sov_raw, true);
+        if (!empty($sov_json['b64_png']) && strlen((string)$sov_json['b64_png']) > 4000) {
+            $png_b64_out = (string)$sov_json['b64_png'];
+            $img_mime_out = !empty($sov_json['format']) ? (string)$sov_json['format'] : 'image/jpeg';
+            $visual_engine_label = 'SYNAX Sovereign Vision 2.0 (Fallback)';
         }
     }
 
@@ -3592,28 +3655,189 @@ if ($is_reels_cmd && $server_self_hosted_url !== '' && $server_self_hosted_key !
     }
 }
 
-if ($is_ses_cmd && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+if ($is_ses_cmd) {
     $ses_topic = trim((string)preg_replace('/^\/ses\b\s*/iu', '', $raw_prompt_trim));
-    if ($ses_topic === '') $ses_topic = 'Merhaba, ben SYNAX yerel Türkçe ses motoruyum.';
-    $ses_script = $ses_topic;
-    // If short topic (not already a full script), expand concisely in natural Turkish
-    if (mb_strlen($ses_topic, 'UTF-8') < 45 && $active_key && !preg_match('/\b(oku|seslendir)\b/iu', $raw_prompt_trim)) {
+    if ($ses_topic === '') $ses_topic = 'SYNAX 3.0 Ses ve Müzik Stüdyosu tanıtımı';
+
+    $is_sfx_or_music = (bool)preg_match(
+        '/\b(müzik|müziği|melodi|ritim|beat|lofi|lo-fi|piyano|gitar|keman|elektronik|synth|ambient|yağmur|rüzgar|deniz|dalga|orman|ateş|şömine|kalp\s*atışı|nabız|monitör|ekg|siren|alarm|alkış|zil|efekt|sfx|sound|music|arka\s*plan\s*sesi|beyaz\s*gürültü|white\s*noise|binaural|meditasyon\s*sesi|sinematik\s*intro|fon\s*sesi|doğa\s*sesi|doğa\s*sesleri)\b/iu',
+        $ses_topic
+    );
+    $is_podcast_ses = !$is_sfx_or_music && (bool)preg_match(
+        '/\b(podcast|diyalog|röportaj|tartışma|iki\s*kişi|konuşma\s*programı|radyo\s*programı)\b/iu',
+        $ses_topic
+    );
+    $is_verbatim_read = (bool)preg_match('/^(?:oku|seslendir|aynen\s*oku|metni\s*oku)\s*:/iu', $ses_topic)
+        || (bool)preg_match('/\b(aynen\s*oku|kelimesi\s*kelimesine|bunu\s*oku|metni\s*seslendir)\b/iu', $raw_prompt_trim);
+
+    // MODE 1: Real Synthesized Music / SFX / Ambient Audio (never read aloud as text!)
+    if ($is_sfx_or_music) {
+        $cat = 'lofi';
+        if (preg_match('/yağmur|fırtına|gök\s*gürültü/iu', $ses_topic)) $cat = 'rain';
+        elseif (preg_match('/deniz|dalga|okyanus|sahil/iu', $ses_topic)) $cat = 'ocean';
+        elseif (preg_match('/ateş|şömine|kamp/iu', $ses_topic)) $cat = 'fire';
+        elseif (preg_match('/rüzgar|orman|doğa/iu', $ses_topic)) $cat = 'wind';
+        elseif (preg_match('/kalp\s*atışı|nabız|ekg|monitör/iu', $ses_topic)) $cat = 'heartbeat';
+        elseif (preg_match('/piyano|klasik|hüzünlü|duygusal/iu', $ses_topic)) $cat = 'piano';
+        elseif (preg_match('/sinematik|gerilim|korku|epic|epik|intro/iu', $ses_topic)) $cat = 'cinematic';
+        elseif (preg_match('/meditasyon|binaural|uyku|rahatla|zen/iu', $ses_topic)) $cat = 'meditation';
+        elseif (preg_match('/alarm|siren|uyarı|zil/iu', $ses_topic)) $cat = 'alarm';
+
+        $sound_spec = [
+            'title' => mb_substr($ses_topic, 0, 52, 'UTF-8'),
+            'category' => $cat,
+            'bpm' => ($cat === 'heartbeat' ? 72 : ($cat === 'lofi' ? 84 : ($cat === 'cinematic' ? 92 : 76))),
+            'key' => 'Am',
+            'duration' => 14,
+            'mood' => 'Sovereign Studio',
+            'description' => 'Web Audio stereofonik sentez motoruyla gerçek zamanlı üretilen ' . $ses_topic . ' ses manzarası.',
+        ];
+        if ($active_key) {
+            $ch_snd = curl_init('https://api.groq.com/openai/v1/chat/completions');
+            curl_setopt_array($ch_snd, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode([
+                    'model' => 'llama-3.1-8b-instant',
+                    'messages' => [
+                        ['role' => 'system', 'content' => 'Output ONLY valid JSON: {"title":"max 45 chars Turkish title","category":"one of: rain,ocean,fire,wind,heartbeat,lofi,piano,cinematic,meditation,alarm","bpm":60-140,"key":"Am|Cm|Dm|Em|F|G","duration":10-20,"mood":"2-3 Turkish words","description":"1 concise Turkish sentence describing the audio"}'],
+                        ['role' => 'user', 'content' => $ses_topic],
+                    ],
+                    'temperature' => 0.35,
+                    'max_tokens' => 160,
+                ], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 5,
+            ]);
+            $snd_raw = curl_exec($ch_snd);
+            curl_close($ch_snd);
+            $snd_j = json_decode((string)$snd_raw, true);
+            $snd_txt = (string)($snd_j['choices'][0]['message']['content'] ?? '');
+            if (preg_match('/\{[\s\S]*\}/', $snd_txt, $sm)) {
+                $sp = json_decode($sm[0], true);
+                if (is_array($sp) && !empty($sp['category'])) {
+                    $sound_spec = array_merge($sound_spec, array_intersect_key($sp, $sound_spec));
+                }
+            }
+        }
+        $sound_card = json_encode($sound_spec, JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'reply' => "### SYNAX 3.0 Ses & Müzik Sentez Stüdyosu\n\n```synax-sound\n{$sound_card}\n```\n\n*Gerçek stereofonik ses dalgası tarayıcınızda sentezlendi. Dinleyebilir ve `.wav` olarak indirebilirsiniz.*",
+            'model_label' => 'SYNAX Sovereign Audio 3.0',
+            'sources' => [],
+            'thinking_steps' => ['Ses/müzik niyeti algılandı (' . $sound_spec['category'] . ') ve stereofonik sentez reçetesi oluşturuldu.'],
+            'follow_ups' => ['/ses ' . mb_substr($ses_topic, 0, 36, 'UTF-8') . ' hakkında kısa bilgi', '/reels ' . mb_substr($ses_topic, 0, 36, 'UTF-8')],
+            'quota' => $quota_info,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // MODE 2: Multi-Speaker Podcast / Dialogue
+    if ($is_podcast_ses) {
+        $pod_turns = [
+            ['speaker' => 'Emel', 'voice' => 'female', 'text' => 'Merhaba, SYNAX Podcast Stüdyosuna hoş geldiniz. Bugün konumuz: ' . $ses_topic . '.'],
+            ['speaker' => 'Ahmet', 'voice' => 'male', 'text' => 'Harika bir konu Emel. Dinleyicilerimiz için en kritik noktaları sade ve akıcı bir dille özetleyelim.'],
+        ];
+        if ($active_key) {
+            $ch_pod = curl_init('https://api.groq.com/openai/v1/chat/completions');
+            curl_setopt_array($ch_pod, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode([
+                    'model' => 'llama-3.1-8b-instant',
+                    'messages' => [
+                        ['role' => 'system', 'content' => 'Verilen konuda 2 sunuculu (Emel: female, Ahmet: male) 4-6 turluk doğal, akıcı Türkçe podcast diyaloğu yaz. SADECE geçerli JSON döndür: {"title":"Başlık","turns":[{"speaker":"Emel","voice":"female","text":"..."},{"speaker":"Ahmet","voice":"male","text":"..."}]}'],
+                        ['role' => 'user', 'content' => $ses_topic],
+                    ],
+                    'temperature' => 0.5,
+                    'max_tokens' => 450,
+                ], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 7,
+            ]);
+            $pod_raw = curl_exec($ch_pod);
+            curl_close($ch_pod);
+            $pod_j = json_decode((string)$pod_raw, true);
+            $pod_txt = (string)($pod_j['choices'][0]['message']['content'] ?? '');
+            if (preg_match('/\{[\s\S]*\}/', $pod_txt, $pm)) {
+                $pj = json_decode($pm[0], true);
+                if (is_array($pj) && !empty($pj['turns']) && is_array($pj['turns'])) {
+                    $pod_turns = $pj['turns'];
+                    $pod_title = trim((string)($pj['title'] ?? $ses_topic));
+                }
+            }
+        }
+        if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+            $tts_url = preg_replace('#/v1/chat/completions$#', '/v1/tts', rtrim($server_self_hosted_url, '/'));
+            $ch_pt = curl_init($tts_url);
+            curl_setopt_array($ch_pt, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode(['turns' => $pod_turns], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 4,
+                CURLOPT_TIMEOUT => 30,
+            ]);
+            $pt_raw = curl_exec($ch_pt);
+            curl_close($ch_pt);
+            $pt_j = json_decode((string)$pt_raw, true);
+            if (!empty($pt_j['ok']) && !empty($pt_j['b64_audio'])) {
+                $script_lines = array_map(static fn($t) => ($t['speaker'] ?? 'Sunucu') . ': ' . ($t['text'] ?? ''), $pod_turns);
+                $tts_card = json_encode([
+                    'title' => mb_substr($pod_title ?? $ses_topic, 0, 48, 'UTF-8'),
+                    'script' => implode("\n\n", $script_lines),
+                    'duration' => $pt_j['duration_sec'] ?? 15,
+                    'voice' => $pt_j['voice'] ?? 'Neural Çoklu Ses',
+                    'b64_audio' => $pt_j['b64_audio'],
+                ], JSON_UNESCAPED_UNICODE);
+                echo json_encode([
+                    'reply' => "### SYNAX 3.0 Podcast Stüdyosu (MP3)\n\n```synax-tts\n{$tts_card}\n```\n\n*İki konuşmacılı nöral Türkçe ses senteziyle üretildi.*",
+                    'model_label' => 'SYNAX Sovereign Podcast 3.0',
+                    'sources' => [],
+                    'thinking_steps' => ['2 konuşmacılı podcast senaryosu yazıldı ve MP3 olarak birleştirildi.'],
+                    'follow_ups' => ['/reels ' . mb_substr($ses_topic, 0, 40, 'UTF-8')],
+                    'quota' => $quota_info,
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+        }
+        $pod_card = json_encode([
+            'title' => mb_substr($pod_title ?? $ses_topic, 0, 52, 'UTF-8'),
+            'lang' => 'tr-TR',
+            'turns' => $pod_turns,
+        ], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'reply' => "### SYNAX 3.0 Podcast Stüdyosu\n\n```synax-podcast\n{$pod_card}\n```\n\n*İki konuşmacılı etkileşimli podcast yayını hazır.*",
+            'model_label' => 'SYNAX Podcast Studio 3.0',
+            'sources' => [],
+            'thinking_steps' => ['2 konuşmacılı Türkçe podcast diyaloğu oluşturuldu.'],
+            'follow_ups' => ['/reels ' . mb_substr($ses_topic, 0, 40, 'UTF-8')],
+            'quota' => $quota_info,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // MODE 3: Natural Neural Voiceover / Narration (always write a real script unless user asked for verbatim reading)
+    $ses_script = trim((string)preg_replace('/^(?:oku|seslendir|aynen\s*oku|metni\s*oku)\s*:\s*/iu', '', $ses_topic));
+    if (!$is_verbatim_read && $active_key) {
         $ch_ss = curl_init('https://api.groq.com/openai/v1/chat/completions');
         curl_setopt_array($ch_ss, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => json_encode([
                 'model' => 'llama-3.1-8b-instant',
                 'messages' => [
-                    ['role' => 'system', 'content' => 'Verilen konu hakkında doğal, akıcı, 3-4 cümlelik Türkçe seslendirme metni yaz. Sadece okunacak düz metni döndür, başlık veya markdown koyma.'],
+                    ['role' => 'system', 'content' => 'Verilen konu veya istek hakkında radyo/belgesel spikeri kalitesinde akıcı, doğal, dinlemesi keyifli 3-5 cümlelik Türkçe seslendirme metni yaz. Kullanıcının komutunu tekrar etme; doğrudan dinleyiciye hitap eden bilgi verici veya anlatımcı metin üret. Sadece okunacak düz metni döndür, başlık veya markdown koyma.'],
                     ['role' => 'user', 'content' => $ses_topic],
                 ],
-                'temperature' => 0.4,
-                'max_tokens' => 180,
+                'temperature' => 0.45,
+                'max_tokens' => 240,
             ], JSON_UNESCAPED_UNICODE),
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 5,
+            CURLOPT_TIMEOUT => 6,
         ]);
         $ss_raw = curl_exec($ch_ss);
         curl_close($ch_ss);
@@ -3621,35 +3845,39 @@ if ($is_ses_cmd && $server_self_hosted_url !== '' && $server_self_hosted_key !==
         $cand_s = trim((string)($ss_j['choices'][0]['message']['content'] ?? ''));
         if (mb_strlen($cand_s, 'UTF-8') >= 20) $ses_script = $cand_s;
     }
-    $tts_url = preg_replace('#/v1/chat/completions$#', '/v1/tts', rtrim($server_self_hosted_url, '/'));
-    $ch_tt = curl_init($tts_url);
-    curl_setopt_array($ch_tt, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode(['text' => $ses_script], JSON_UNESCAPED_UNICODE),
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT => 25,
-    ]);
-    $tt_raw = curl_exec($ch_tt);
-    curl_close($ch_tt);
-    $tt_j = json_decode((string)$tt_raw, true);
-    if (!empty($tt_j['ok']) && !empty($tt_j['b64_audio'])) {
-        $tts_card = json_encode([
-            'title' => mb_substr($ses_topic, 0, 48, 'UTF-8'),
-            'script' => $ses_script,
-            'duration' => $tt_j['duration_sec'] ?? 4,
-            'b64_audio' => $tt_j['b64_audio'],
-        ], JSON_UNESCAPED_UNICODE);
-        echo json_encode([
-            'reply' => "### SYNAX Sovereign Türkçe Ses Stüdyosu (MP3)\n\n```synax-tts\n{$tts_card}\n```\n\n*Kendi sunucumuzda yerel Piper Türkçe ses motoruyla sentezlendi (sıfır dış servis).*",
-            'model_label' => 'SYNAX Sovereign Voice 2.0',
-            'sources' => [],
-            'thinking_steps' => ['SYNAX yerel Türkçe ses motoru (Piper TTS) ile MP3 üretildi.'],
-            'follow_ups' => ['/reels ' . mb_substr($ses_topic, 0, 40, 'UTF-8')],
-            'quota' => $quota_info,
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
+    if ($server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
+        $tts_url = preg_replace('#/v1/chat/completions$#', '/v1/tts', rtrim($server_self_hosted_url, '/'));
+        $ses_voice = preg_match('/\b(erkek|ahmet|kalın|tok)\b/iu', $ses_topic) ? 'male' : 'female';
+        $ch_tt = curl_init($tts_url);
+        curl_setopt_array($ch_tt, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['text' => $ses_script, 'voice' => $ses_voice], JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 25,
+        ]);
+        $tt_raw = curl_exec($ch_tt);
+        curl_close($ch_tt);
+        $tt_j = json_decode((string)$tt_raw, true);
+        if (!empty($tt_j['ok']) && !empty($tt_j['b64_audio'])) {
+            $tts_card = json_encode([
+                'title' => mb_substr($ses_topic, 0, 48, 'UTF-8'),
+                'script' => $ses_script,
+                'duration' => $tt_j['duration_sec'] ?? 4,
+                'voice' => $tt_j['voice'] ?? 'Neural Türkçe',
+                'b64_audio' => $tt_j['b64_audio'],
+            ], JSON_UNESCAPED_UNICODE);
+            echo json_encode([
+                'reply' => "### SYNAX Sovereign Türkçe Ses Stüdyosu (MP3)\n\n```synax-tts\n{$tts_card}\n```\n\n*Nöral Türkçe ses motoruyla sentezlendi ve indirilebilir MP3 olarak hazırlandı.*",
+                'model_label' => 'SYNAX Sovereign Voice 3.0',
+                'sources' => [],
+                'thinking_steps' => ['Seslendirme metni hazırlandı ve nöral MP3 sentezlendi.'],
+                'follow_ups' => ['/reels ' . mb_substr($ses_topic, 0, 40, 'UTF-8')],
+                'quota' => $quota_info,
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
     }
 }
 

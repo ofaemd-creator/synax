@@ -16,6 +16,38 @@
 
 ---
 
+## 🗺️ Sürüm Haritası ve Yetkili Kaynak (Unified Version Matrix)
+
+Bu depo birden fazla bileşeni barındırır; bileşen sürümleri farklı yaşam döngülerine sahiptir ve tek yetkili kaynak bu deponun kök dizinidir (`src/synax/`, `sites/`, `editors/`). `releases/` altındaki dosyalar dondurulmuş dağıtım çıktılarıdır (kaynak olarak düzenlenmez).
+
+| Bileşen | Sürüm | Durum | Kaynak Konumu |
+| --- | --- | --- | --- |
+| **SYNAX Dil & Derleyici Çekirdeği (`.sx`)** | `1.0.0` (`pyproject.toml`) | Beta / Aktif | [`src/synax/`](./src/synax/), [`ROADMAP.md`](./ROADMAP.md) |
+| **SYNAX-OMNI Web & 3D Ajan Ofisi** | `v6.0` / `v7.4` | Üretim | [`sites/`](./sites/) |
+| **SYNAX Chat VS Code Eklentisi** | `v7.4.0` | Paketli `.vsix` | [`editors/vscode-synax/`](./editors/vscode-synax/) |
+| **SYNAX Code VS Code Eklentisi** | `v1.0.0` | Paketli `.vsix` | [`editors/vscode-synax-code/`](./editors/vscode-synax-code/) |
+| **SYNAX Social Studio** | `v2.0` | Üretim | `YAZILIM_PROJELERI/synax-instagram-automation` |
+
+---
+
+## ⚡ 30-Second Quickstart (Why Developers Star SYNAX)
+
+SYNAX combines **4 high-demand developer & AI workflows** in one zero-bloat Apache-2.0 repository:
+
+1. **Cut LLM Context Bloat (`Token Shield`)** — AST code skeletonizer, terminal log deduplicator & SHA-256 cache for Claude Code, Cursor & Codex:
+   ```bash
+   python3 src/synax/token_shield.py --file src/synax/parser.py
+   ```
+2. **Rust-Grade Self-Diagnostic Compiler (`.sx`) & VS Code Extensions** — Multi-diagnostic `E0xxx/W0xxx` caret reports, Levenshtein `did you mean?`, 1-click Quick Fixes, and 0-ULP interval verification:
+   ```bash
+   PYTHONPATH=src python3 -c "from synax.diagnostics import analyze_sx_json; print(analyze_sx_json('kernel k(x:f32)->f32{return meann(x)/0.0;}'))"
+   ```
+   - Ready-to-install `.vsix` extensions: [`SYNAX Chat v7.4.0`](./editors/vscode-synax/) & [`SYNAX Code v1.0.0`](./editors/vscode-synax-code/)
+3. **Open AI Studio Workbench & A/B Arena ([synaxcode.online](https://synaxcode.online))** — System Instructions, Side-by-Side Model Comparison, Structured JSON Schema & 1-click `cURL / Python / JS` code export.
+4. **65+ Agent Skills & House Rules (`SYNAX-NANO`)** — Lightweight checklists for security, TDD, anti-slop UI, and grounded research.
+
+---
+
 ## ⚡ 0. NEW in v7.4 — SYNAX Sovereign Multimodal Suite (100% Self-Hosted · Zero External APIs)
 
 > **No third-party image/voice/video API keys. No daily quotas. No external watermarks. `0 MB` idle RAM.**

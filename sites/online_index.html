@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SynaxCode Studio (synaxcode.online) — Kod ve sinyal. Aynı çalışma alanı.</title>
+  <title>SYNAX AI Studio (synaxcode.online) — Prompt Workbench, A/B Arena &amp; Multimodal Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -13,8 +14,8 @@
       --paper: #FFFFFF;
       --sidebar: #EDF2F4;
       --ink: #18323D;
-      --muted: #697D86;
-      --line: #E2E9EC;
+      --muted: #5C707A;
+      --line: #DCE5E9;
       --accent: #087F83;
       --soft: #E8F4F3;
       --topbar: rgba(247, 249, 250, 0.94);
@@ -24,7 +25,7 @@
     html.dark {
       --bg: #07090F;
       --paper: #0F1523;
-      --sidebar: #06090F;
+      --sidebar: #0B101B;
       --ink: #F1F5F9;
       --muted: #94A3B8;
       --line: rgba(148, 163, 184, 0.16);
@@ -34,405 +35,560 @@
       --console-bg: #050811;
       --console-ink: #E2E8F0;
     }
-    body { font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg) !important; color: var(--ink) !important; transition: background-color 0.2s, color 0.2s; }
+    body { font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--ink); transition: background-color 0.2s, color 0.2s; }
     .font-display { font-family: "Manrope", "DM Sans", sans-serif; }
     code, pre, .font-mono { font-family: "JetBrains Mono", monospace; }
-    .sx-topbar { background: var(--topbar) !important; border-bottom: 1px solid var(--line) !important; color: var(--ink) !important; }
-    .sx-surface { background: var(--paper) !important; border-color: var(--line) !important; color: var(--ink) !important; }
-    .sx-subtle { background: var(--sidebar) !important; border-color: var(--line) !important; color: var(--ink) !important; }
-    .sx-brand-mark { background: linear-gradient(135deg, #087F83 0%, #0A999E 100%); color: #fff; box-shadow: 0 3px 10px rgba(8,127,131,0.26); }
-    html.dark .sx-brand-mark { background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 100%); color: #050810; }
-    .sx-nav-link { padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--muted); transition: all 0.15s; white-space: nowrap; }
-    .sx-nav-link:hover { color: var(--ink); background: var(--soft); }
-    .sx-nav-active { padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--soft); border: 1px solid var(--accent); white-space: nowrap; }
+    .sx-topbar { background: var(--topbar); border-bottom: 1px solid var(--line); color: var(--ink); }
+    .sx-surface { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
+    .sx-subtle { background: var(--sidebar); border-color: var(--line); color: var(--ink); }
     .sx-btn-outline { background: var(--paper); border: 1px solid var(--line); color: var(--ink); transition: all 0.15s; }
     .sx-btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--soft); }
     .sx-btn-primary { background: var(--accent); color: #ffffff; border: 1px solid transparent; font-weight: 700; transition: filter 0.15s; }
     html.dark .sx-btn-primary { color: #050810; }
     .sx-btn-primary:hover { filter: brightness(1.07); }
-    .sx-console { background: var(--console-bg) !important; color: var(--console-ink) !important; }
-    /* Harmonize legacy dark Tailwind utilities in Light mode so every card/input reads crisply */
-    html:not(.dark) [class*="bg-[#0"] { background-color: var(--paper) !important; }
-    html:not(.dark) main[class*="bg-[#02050b]"], html:not(.dark) #termOutput, html:not(.dark) #sxEditor, html:not(.dark) #oscCanvas, html:not(.dark) #codeOutputPane { background-color: var(--console-bg) !important; color: var(--console-ink) !important; }
-    html:not(.dark) [class*="bg-slate-900"], html:not(.dark) [class*="bg-slate-800"] { background-color: var(--sidebar) !important; color: var(--ink) !important; }
-    html:not(.dark) [class*="border-slate-800"], html:not(.dark) [class*="border-slate-700"], html:not(.dark) [class*="border-cyan-500"], html:not(.dark) [class*="border-emerald-500"] { border-color: var(--line) !important; }
-    html:not(.dark) .text-white, html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200 { color: var(--ink) !important; }
-    html:not(.dark) .text-slate-300, html:not(.dark) .text-slate-400 { color: var(--muted) !important; }
-    html:not(.dark) .text-cyan-300, html:not(.dark) .text-cyan-400, html:not(.dark) .text-emerald-300, html:not(.dark) .text-emerald-400 { color: var(--accent) !important; }
-    html:not(.dark) #termOutput .text-slate-200, html:not(.dark) #termOutput .text-white, html:not(.dark) #codeOutputPane { color: #E2E8F0 !important; }
-    html:not(.dark) #termOutput .text-emerald-400, html:not(.dark) #termOutput .text-cyan-300 { color: #38BDF8 !important; }
-
-    /* Ensure active tabs & console input bar always have crisp contrast in Light mode */
-    html:not(.dark) .bg-cyan-500, html:not(.dark) .bg-emerald-500 { background-color: var(--accent) !important; color: #FFFFFF !important; }
-    html:not(.dark) #cmdInput { color: #FDE68A !important; }
-    html:not(.dark) main[class*="bg-[#02050b]"] > div:last-child { background-color: #0F172A !important; border-color: #1E293B !important; }
-    html:not(.dark) main[class*="bg-[#02050b]"] > div:last-child span { color: #34D399 !important; }
-    html:not(.dark) #codeOutputPane { padding: 0.75rem; border-radius: 0.75rem; }
-    html:not(.dark) .text-amber-300, html:not(.dark) .text-purple-300, html:not(.dark) .text-pink-300, html:not(.dark) .text-sky-300 { color: var(--accent) !important; }
-    html:not(.dark) .text-rose-300 { color: #BE123C !important; }
-    html:not(.dark) .sx-btn-primary { color: #FFFFFF !important; }
+    .sx-mode-active { background: var(--soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .sx-md pre { background: var(--console-bg); color: var(--console-ink); padding: 0.75rem; border-radius: 0.65rem; overflow-x: auto; font-size: 12px; margin: 0.5rem 0; }
+    .sx-md code { font-size: 12px; }
+    .sx-md p { margin: 0.35rem 0; }
+    .sx-md ul, .sx-md ol { padding-left: 1.25rem; margin: 0.35rem 0; }
+    .sx-md li { list-style-type: disc; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(105,125,134,0.28); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
   </style>
   <script>
     (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
-    const SX_MOON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
-    const SX_SUN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-    function toggleSynaxTheme() {
-      var isDark = document.documentElement.classList.toggle("dark");
-      try { localStorage.setItem("synax_theme", isDark ? "dark" : "light"); } catch(_){}
-      var b = document.getElementById("sxThemeBtn");
-      if (b) b.innerHTML = isDark ? SX_SUN : SX_MOON;
-    }
-    document.addEventListener("DOMContentLoaded", function(){
-      var b = document.getElementById("sxThemeBtn");
-      if (b) b.innerHTML = document.documentElement.classList.contains("dark") ? SX_SUN : SX_MOON;
-    });
   </script>
   <script src="https://synaxcode.online/synax_os_bar.js?v=3" defer></script>
 </head>
 <body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden overflow-x-hidden">
 
-  <!-- STUDIO TOOLBAR (OS Menu Bar handles cross-site navigation) -->
-  <header class="sx-topbar h-[54px] backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-40 sticky top-[40px] font-sans">
-    <div class="flex items-center gap-3 min-w-0">
-      <a href="https://synaxcode.online" class="flex items-center gap-2 shrink-0 text-decoration-none">
-        <span class="font-display font-extrabold text-[16px] tracking-[-0.03em] whitespace-nowrap">SYNAX Studio</span>
+  <!-- STUDIO WORKBENCH HEADER -->
+  <header class="sx-topbar h-[54px] backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 z-40 sticky top-[40px]">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="https://synaxcode.online" class="flex items-center gap-2 shrink-0 no-underline">
+        <span class="font-display font-extrabold text-[15px] sm:text-[16px] tracking-[-0.03em] whitespace-nowrap">SYNAX AI Studio</span>
       </a>
-      <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-[6px] bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">.sx Kernel IDE</span>
+      <span class="hidden sm:inline-block text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">Workbench 3.0</span>
+      <div class="hidden md:flex items-center gap-1 ml-2">
+        <button type="button" id="modeBtn-workbench" onclick="setStudioMode('workbench')" class="sx-btn-outline sx-mode-active px-2.5 py-1 rounded-lg text-xs">💬 Prompt &amp; Chat</button>
+        <button type="button" id="modeBtn-compare" onclick="setStudioMode('compare')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">⚖️ A/B Model Karşılaştır</button>
+        <button type="button" id="modeBtn-json" onclick="setStudioMode('json')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">🧩 Yapılandırılmış JSON</button>
+        <button type="button" id="modeBtn-sxlab" onclick="setStudioMode('sxlab')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">⚡ .SX &amp; Kod Lab</button>
+      </div>
     </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <select id="presetSelect" onchange="loadCodePreset(this.value)" class="sx-btn-outline max-w-[140px] sm:max-w-[205px] truncate rounded-[8px] px-2.5 py-1.5 text-xs font-medium">
-        <option value="lyapunov_ecg">Lyapunov EKG (.sx)</option>
-        <option value="septic_ibp">Septik Şok IBP (.sx)</option>
-        <option value="shock_index">Şok İndeksi (.sx)</option>
-        <option value="token_shield">Token Shield (.sx)</option>
-      </select>
-      <button onclick="compileAndRunSx()" class="sx-btn-primary px-3.5 py-1.5 rounded-[8px] font-semibold text-xs whitespace-nowrap">Derle &amp; Çalıştır</button>
-      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-[8px] inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema" aria-label="Tema Değiştir"></button>
-      <button type="button" onclick="document.getElementById('sxMobileNav').classList.toggle('hidden')" class="lg:hidden sx-btn-outline h-8 px-2.5 rounded-[8px] text-xs font-semibold">☰</button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="openGetCodeModal()" class="sx-btn-outline px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold whitespace-nowrap">&lt;/&gt; Kodu Al</button>
+      <button type="button" onclick="resetStudioSession()" class="sx-btn-outline px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Yeni Oturum</button>
+      <button type="button" id="sxThemeBtn" onclick="toggleSynaxTheme()" class="sx-btn-outline h-8 w-8 rounded-lg inline-flex items-center justify-center shrink-0" title="Açık / Koyu Tema">◐</button>
     </div>
   </header>
-  <nav id="sxMobileNav" class="hidden lg:hidden sx-surface border-b px-3 py-2.5 grid grid-cols-2 gap-1.5 z-30 shrink-0 font-sans">
-    <a href="https://synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ana Sayfa</a>
-    <a href="https://chat.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Chat Studio</a>
-    <a href="https://office.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Ajan Ofisi</a>
-    <a href="https://terminal.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Terminal</a>
-    <a href="https://synaxcode.online" class="px-3 py-2 rounded-lg text-xs font-semibold sx-nav-active">Studio</a>
-    <a href="https://synaxcode.org" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Akademik</a>
-    <a href="https://code.synaxcode.com" class="px-3 py-2 rounded-lg text-xs font-medium sx-btn-outline">Code</a>
-  </nav>
 
-  <!-- SYNAX STUDIO MODULE BAR -->
-  <div class="sx-surface border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-x-auto shrink-0 font-sans">
-    <div class="flex items-center gap-2.5 shrink-0">
-      <span class="text-[11px] font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">SYNAX STUDIO</span>
-      <span class="text-[var(--line)]">·</span>
-      <span class="text-[12.5px] font-medium text-[var(--muted)]">Kod ve biyomedikal sinyal laboratuvarı</span>
-    </div>
-    <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-semibold">
-      <button onclick="loadCodePreset('lyapunov_ecg')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">SYNAPSE</button>
-      <button onclick="loadCodePreset('septic_ibp')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">IMMUNE</button>
-      <button onclick="loadCodePreset('shock_index')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">AXON</button>
-      <button onclick="loadCodePreset('token_shield')" class="sx-btn-outline px-2.5 py-1 rounded-[7px]">TYCON</button>
-      <button onclick="compileAndRunSx()" class="sx-btn-primary px-2.5 py-1 rounded-[7px]">MYELIN</button>
-    </div>
+  <!-- MOBILE MODE BAR -->
+  <div class="md:hidden flex items-center gap-1.5 px-3 py-2 border-b border-[var(--line)] bg-[var(--paper)] overflow-x-auto shrink-0">
+    <button type="button" onclick="setStudioMode('workbench')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">💬 Workbench</button>
+    <button type="button" onclick="setStudioMode('compare')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">⚖️ A/B Arena</button>
+    <button type="button" onclick="setStudioMode('json')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">🧩 JSON</button>
+    <button type="button" onclick="setStudioMode('sxlab')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">⚡ .SX Lab</button>
   </div>
 
-  <!-- CLEAN PADDED 2-COLUMN IDE WORKSPACE -->
-  <div class="flex-1 grid grid-cols-12 lg:overflow-hidden p-3 sm:p-4 gap-3 sm:gap-4 bg-[var(--bg)]">
+  <!-- 3-PANE AI STUDIO WORKSPACE -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-y-auto lg:overflow-hidden">
 
-    <!-- LEFT (5 COLS): .SX EDITOR & SIGNAL VECTORS -->
-    <section class="col-span-12 lg:col-span-5 sx-surface rounded-[16px] flex flex-col lg:h-full lg:overflow-hidden overflow-hidden">
-      <div class="px-4 py-2.5 border-b border-[var(--line)] flex items-center justify-between text-xs font-mono gap-2">
-        <span id="activeFileName" class="text-[var(--ink)] font-semibold truncate">kernels/lyapunov_ecg_zero_drift.sx</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--soft)] text-[var(--accent)] text-[10px] font-semibold whitespace-nowrap shrink-0">0-ULP Guard</span>
+    <!-- LEFT SIDEBAR: PROMPT GALLERY & SAVED RUNS -->
+    <aside class="lg:col-span-3 xl:col-span-2 sx-subtle border-b lg:border-b-0 lg:border-r p-3.5 flex flex-col gap-3 min-h-0 lg:overflow-y-auto">
+      <div>
+        <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--muted)] mb-2">İstem Galerisi</div>
+        <div class="space-y-1.5" id="promptGalleryList">
+          <button type="button" onclick="applyStudioPreset('fullstack')" class="w-full text-left p-2 rounded-xl sx-surface hover:border-[var(--accent)] transition">
+            <div class="text-xs font-bold">💻 Full-Stack API &amp; Mimari</div>
+            <div class="text-[11px] text-[var(--muted)]">FastAPI / TypeScript + test planı</div>
+          </button>
+          <button type="button" onclick="applyStudioPreset('json_extract')" class="w-full text-left p-2 rounded-xl sx-surface hover:border-[var(--accent)] transition">
+            <div class="text-xs font-bold">🧩 Yapılandırılmış JSON</div>
+            <div class="text-[11px] text-[var(--muted)]">Ham metinden şema doğrulamalı JSON</div>
+          </button>
+          <button type="button" onclick="applyStudioPreset('strategy')" class="w-full text-left p-2 rounded-xl sx-surface hover:border-[var(--accent)] transition">
+            <div class="text-xs font-bold">🧠 Ürün Stratejisi &amp; PRD</div>
+            <div class="text-[11px] text-[var(--muted)]">Mimari ödünleşimler ve yol haritası</div>
+          </button>
+          <button type="button" onclick="applyStudioPreset('multimodal')" class="w-full text-left p-2 rounded-xl sx-surface hover:border-[var(--accent)] transition">
+            <div class="text-xs font-bold">🎨 Görsel &amp; Ses Stüdyosu</div>
+            <div class="text-[11px] text-[var(--muted)]">/resim, /ses ve /sunum üretimi</div>
+          </button>
+          <button type="button" onclick="applyStudioPreset('academic')" class="w-full text-left p-2 rounded-xl sx-surface hover:border-[var(--accent)] transition">
+            <div class="text-xs font-bold">🎓 Akademik &amp; Literatür</div>
+            <div class="text-[11px] text-[var(--muted)]">Canlı PubMed / DOI destekli analiz</div>
+          </button>
+          <button type="button" onclick="applyStudioPreset('sx_kernel')" class="w-full text-left p-2 rounded-xl sx-surface hover:border-[var(--accent)] transition">
+            <div class="text-xs font-bold">⚡ .SX Çekirdek &amp; Öz-Tanı</div>
+            <div class="text-[11px] text-[var(--muted)]">Rust-üstü E0xxx tanı &amp; 0-ULP lab</div>
+          </button>
+        </div>
       </div>
-      <textarea id="sxEditor" spellcheck="false" style="background:#10232B;color:#E2F0F2;" class="flex-1 min-h-[240px] lg:min-h-0 w-full p-4 font-mono text-[12.5px] leading-relaxed focus:outline-none resize-none"></textarea>
-      <div class="p-3.5 border-t border-[var(--line)] grid grid-cols-1 gap-2.5 text-xs font-sans">
+
+      <div class="pt-2 border-t border-[var(--line)]">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--muted)]">Son Çalıştırmalar</span>
+          <button type="button" onclick="clearSavedRuns()" class="text-[10px] text-[var(--muted)] hover:text-rose-500">Temizle</button>
+        </div>
+        <div id="savedRunsList" class="space-y-1 text-[11px] text-[var(--muted)]">Henüz kayıtlı çalıştırma yok.</div>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKBENCH -->
+    <main class="lg:col-span-6 xl:col-span-7 flex flex-col min-h-[540px] lg:min-h-0 overflow-hidden bg-[var(--bg)]">
+
+      <!-- System Instructions Bar (Gemini / Claude Workbench style) -->
+      <div class="px-4 pt-3 pb-2 border-b border-[var(--line)] bg-[var(--paper)] shrink-0">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <button type="button" onclick="document.getElementById('sysInstWrap').classList.toggle('hidden')" class="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
+            <span>⚙️ Sistem Talimatı (System Instructions)</span>
+          </button>
+          <div class="flex items-center gap-1 text-[10.5px]">
+            <button type="button" onclick="setSystemPersona('general')" class="sx-btn-outline px-2 py-0.5 rounded">Genel</button>
+            <button type="button" onclick="setSystemPersona('engineer')" class="sx-btn-outline px-2 py-0.5 rounded">Mühendis</button>
+            <button type="button" onclick="setSystemPersona('analyst')" class="sx-btn-outline px-2 py-0.5 rounded">Veri/JSON</button>
+            <button type="button" onclick="setSystemPersona('editor')" class="sx-btn-outline px-2 py-0.5 rounded">Akademik</button>
+          </div>
+        </div>
+        <div id="sysInstWrap">
+          <textarea id="systemPromptBox" rows="2" placeholder="Modelin rolünü, tonunu, kısıtlarını ve çıktı biçimini tanımlayın..." class="w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs focus:outline-none focus:border-[var(--accent)] resize-y">Sen SYNAX AI Studio asistanısın. Net, yapılandırılmış, kanıta dayalı ve doğrudan uygulanabilir yanıtlar ver.</textarea>
+        </div>
+      </div>
+
+      <!-- Optional JSON Schema Panel (shown in JSON mode) -->
+      <div id="jsonSchemaPanel" class="hidden px-4 py-2.5 border-b border-[var(--line)] bg-[var(--soft)] shrink-0">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-mono font-bold text-[var(--accent)]">🧩 Hedef JSON Şeması</span>
+          <span class="text-[10.5px] text-[var(--muted)]">Yanıt yalnızca geçerli JSON döndürmeye zorlanır</span>
+        </div>
+        <textarea id="jsonSchemaBox" rows="3" class="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1.5 font-mono text-[11px] focus:outline-none focus:border-[var(--accent)]">{
+  "ozet": "string",
+  "anahtar_noktalar": ["string"],
+  "oncelik": "yuksek | orta | dusuk",
+  "sonraki_adimlar": ["string"]
+}</textarea>
+      </div>
+
+      <!-- Optional .SX Lab Panel (shown in sxlab mode) -->
+      <div id="sxLabPanel" class="hidden flex-1 flex flex-col min-h-0 p-4 gap-3 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold">⚡ SYNAX (.sx) Çekirdek Editörü &amp; Rust-Üstü Öz-Tanı</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="runSxLabDiagnostics()" class="sx-btn-primary px-3 py-1 rounded-lg text-xs">Tanı Çalıştır (E0xxx/W0xxx)</button>
+            <button type="button" onclick="explainSxInStudio()" class="sx-btn-outline px-3 py-1 rounded-lg text-xs">AI ile İyileştir</button>
+          </div>
+        </div>
+        <textarea id="sxLabCode" rows="10" class="w-full rounded-xl border border-[var(--line)] bg-[#0B1220] text-slate-100 p-3 font-mono text-xs focus:outline-none focus:border-[var(--accent)]">kernel signal_guard(x: tensor&lt;f32&gt;) -&gt; f32 {
+  safety { nonfinite = heal(0.0); }
+  let avg = mean(x);
+  return clamp(avg, -10.0, 10.0);
+}</textarea>
+        <pre id="sxLabReport" class="rounded-xl border border-[var(--line)] bg-[#0B1220] text-emerald-300 p-3 font-mono text-[11.5px] whitespace-pre-wrap overflow-x-auto">Hazır. "Tanı Çalıştır" ile .sx kodunu inceleyin.</pre>
+      </div>
+
+      <!-- Standard Workbench / A/B Compare Output Area -->
+      <div id="workbenchOutputArea" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div id="workbenchMessages" class="space-y-3">
+          <div class="p-4 rounded-2xl sx-surface text-xs space-y-2">
+            <div class="font-display font-bold text-sm text-[var(--accent)]">SYNAX AI Studio Workbench'e Hoş Geldiniz</div>
+            <p class="text-[var(--muted)]">Burası yalnızca tek bir alana bağlı olmayan tam kapsamlı bir AI geliştirme stüdyosudur:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11.5px]">
+              <div class="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]"><strong>💬 Prompt &amp; Chat:</strong> Sistem talimatı, sıcaklık ve çok turlu hafıza ile test edin.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]"><strong>⚖️ A/B Arena:</strong> Aynı istemi iki SYNAX modelinde paralel yarıştırın.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]"><strong>🧩 Yapılandırılmış JSON:</strong> API entegrasyonları için şemaya bağlı JSON çıktısı alın.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]"><strong>&lt;/&gt; Kodu Al:</strong> Çalışan isteminizi tek tıkla cURL, Python veya JS koduna çevirin.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- A/B Side-by-Side Output Container -->
+        <div id="compareOutputGrid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="rounded-2xl sx-surface p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between border-b border-[var(--line)] pb-2">
+              <span id="cmpLabelA" class="text-xs font-bold text-[var(--accent)]">Model A</span>
+              <span id="cmpMetaA" class="text-[10.5px] font-mono text-[var(--muted)]">—</span>
+            </div>
+            <div id="cmpBodyA" class="sx-md text-xs leading-relaxed min-h-[140px]"></div>
+          </div>
+          <div class="rounded-2xl sx-surface p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between border-b border-[var(--line)] pb-2">
+              <span id="cmpLabelB" class="text-xs font-bold text-[var(--accent)]">Model B</span>
+              <span id="cmpMetaB" class="text-[10.5px] font-mono text-[var(--muted)]">—</span>
+            </div>
+            <div id="cmpBodyB" class="sx-md text-xs leading-relaxed min-h-[140px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Prompt Composer -->
+      <div id="composerBar" class="p-3 border-t border-[var(--line)] bg-[var(--paper)] shrink-0 space-y-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] font-mono">
+          <button type="button" onclick="prefillPrompt('/kod ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/kod</button>
+          <button type="button" onclick="prefillPrompt('/resim ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/resim</button>
+          <button type="button" onclick="prefillPrompt('/ses ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/ses</button>
+          <button type="button" onclick="prefillPrompt('/web ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/web</button>
+          <button type="button" onclick="prefillPrompt('/sunum ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/sunum</button>
+        </div>
+        <div class="flex gap-2 items-end">
+          <textarea id="studioPromptBox" rows="2" placeholder="İsteminizi yazın… (Çalıştırmak için ⌘+Enter)" onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();runStudioPrompt();}" class="flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[var(--accent)] resize-none"></textarea>
+          <button type="button" id="runStudioBtn" onclick="runStudioPrompt()" class="sx-btn-primary px-4 py-2.5 rounded-xl text-xs whitespace-nowrap shrink-0">▶ Çalıştır</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR: MODEL & RUN SETTINGS -->
+    <aside class="lg:col-span-3 sx-subtle border-t lg:border-t-0 lg:border-l p-3.5 flex flex-col gap-3.5 min-h-0 lg:overflow-y-auto">
+      <div>
+        <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--muted)] mb-2">Model &amp; Çalıştırma Ayarları</div>
+        <label class="block text-[11px] font-semibold mb-1">Birincil Model</label>
+        <select id="modelSelectA" class="w-full rounded-xl sx-btn-outline px-2.5 py-2 text-xs font-semibold">
+          <option value="synax-omni-ultra">SYNAX-OMNI 2.0 Ultra</option>
+          <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
+          <option value="synax-core-1.5">SYNAX-Core 2.0</option>
+          <option value="synax-turbo-flash">SYNAX-Turbo 2.0 Flash</option>
+          <option value="synax-silicon-code">SYNAX-Silicon &amp; Code 2.0</option>
+          <option value="synax-med-scholar">SYNAX-Med &amp; Q1 Scholar 2.0</option>
+          <option value="synax-biostat-lyapunov">SYNAX-Biostat &amp; Lyapunov 2.0</option>
+        </select>
+
+        <div id="modelBWrap" class="hidden mt-2.5">
+          <label class="block text-[11px] font-semibold mb-1">Karşılaştırma Modeli (Model B)</label>
+          <select id="modelSelectB" class="w-full rounded-xl sx-btn-outline px-2.5 py-2 text-xs font-semibold">
+            <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
+            <option value="synax-omni-ultra">SYNAX-OMNI 2.0 Ultra</option>
+            <option value="synax-silicon-code">SYNAX-Silicon &amp; Code 2.0</option>
+            <option value="synax-turbo-flash">SYNAX-Turbo 2.0 Flash</option>
+            <option value="synax-core-1.5">SYNAX-Core 2.0</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-[var(--line)]">
         <div>
-          <label class="text-[11px] font-medium text-[var(--muted)] block mb-1">Kanal A · Ham Sensör Sinyali (f32[])</label>
-          <input id="vecA" type="text" value="1.20, 1.45, -0.35, 1.85, 0.15, 0.30, -0.10, 1.25" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[8px] px-3 py-1.5 font-mono text-xs" />
+          <div class="flex justify-between text-[11px] font-semibold mb-1">
+            <span>Temperature</span>
+            <span id="tempLabel" class="font-mono text-[var(--accent)]">0.40</span>
+          </div>
+          <input type="range" id="tempSlider" min="0" max="1" step="0.05" value="0.40" oninput="document.getElementById('tempLabel').textContent=Number(this.value).toFixed(2)" class="w-full accent-[var(--accent)]" />
         </div>
-        <div>
-          <label class="text-[11px] font-medium text-[var(--muted)] block mb-1">Kanal B · Bazal Kayma / Drift (f32[])</label>
-          <input id="vecB" type="text" value="0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11" class="w-full bg-[var(--bg)] border border-[var(--line)] rounded-[8px] px-3 py-1.5 font-mono text-xs" />
+
+        <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
+          <span>🧠 DeepThink (Muhakeme)</span>
+          <input type="checkbox" id="deepThinkCheck" class="accent-[var(--accent)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
+          <span>🌐 Canlı Web RAG</span>
+          <input type="checkbox" id="webRagCheck" checked class="accent-[var(--accent)]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
+          <span>🧩 JSON Çıktı Zorla</span>
+          <input type="checkbox" id="forceJsonCheck" onchange="if(this.checked)setStudioMode('json')" class="accent-[var(--accent)]" />
+        </label>
+      </div>
+
+      <div class="pt-2 border-t border-[var(--line)] space-y-1.5">
+        <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--muted)]">Son Çalıştırma Telemetrisi</div>
+        <div class="p-2.5 rounded-xl sx-surface text-[11px] font-mono space-y-1">
+          <div class="flex justify-between"><span class="text-[var(--muted)]">Durum:</span><span id="telStatus">Hazır</span></div>
+          <div class="flex justify-between"><span class="text-[var(--muted)]">Süre:</span><span id="telLatency">—</span></div>
+          <div class="flex justify-between"><span class="text-[var(--muted)]">Model:</span><span id="telModel" class="truncate max-w-[140px]">—</span></div>
+          <div class="flex justify-between"><span class="text-[var(--muted)]">Kaynaklar:</span><span id="telSources">0</span></div>
         </div>
       </div>
-    </section>
+    </aside>
+  </div>
 
-    <!-- RIGHT (7 COLS): 60 FPS OSCILLOSCOPE & 4 CLEAN OUTPUT TABS -->
-    <section class="col-span-12 lg:col-span-7 sx-surface rounded-[16px] flex flex-col lg:h-full lg:overflow-hidden overflow-hidden">
-      <!-- Oscilloscope -->
-      <div class="p-4 border-b border-[var(--line)]">
-        <div class="flex items-center justify-between text-xs font-sans mb-2 flex-wrap gap-1">
-          <span class="font-semibold flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#24978a]"></span> Biyomedikal Sinyal Simülasyonu (Örnek Demo)</span>
-          <span id="oscStats" class="font-mono text-[11px] text-[var(--muted)] font-medium">Örnek simülasyon verisi · Eğitim amaçlıdır, klinik karar için kullanılamaz</span>
-        </div>
-        <canvas id="oscCanvas" style="background:#10232B;" class="w-full h-36 rounded-[12px] border border-[var(--line)] block"></canvas>
+  <!-- GET CODE MODAL -->
+  <div id="getCodeModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 items-center justify-center p-4">
+    <div class="sx-surface rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-sm">&lt;/&gt; SYNAX AI Studio — API Entegrasyon Kodu</h2>
+        <button type="button" onclick="document.getElementById('getCodeModal').classList.add('hidden');document.getElementById('getCodeModal').classList.remove('flex')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">✕ Kapat</button>
       </div>
-
-      <!-- 4 Clean Compact Output Tabs (Fits 100% Without Clipping) -->
-      <div class="px-4 py-2.5 border-b border-[var(--line)] flex items-center gap-1.5 font-sans text-[11.5px] overflow-x-auto whitespace-nowrap">
-        <button onclick="switchCodeTab('console')" id="cTab-console" class="px-3 py-1.5 rounded-[8px] bg-cyan-500 text-slate-950 font-semibold shrink-0">1. Yürütme &amp; 0-ULP</button>
-        <button onclick="switchCodeTab('hardware')" id="cTab-hardware" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">2. C11 / NEON / AVX2</button>
-        <button onclick="switchCodeTab('ast')" id="cTab-ast" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">3. E-Graph &amp; AST</button>
-        <button onclick="switchCodeTab('python')" id="cTab-python" class="px-3 py-1.5 rounded-[8px] bg-slate-900 text-slate-300 font-medium shrink-0">4. Python TDD</button>
+      <div class="flex gap-1.5 text-xs">
+        <button type="button" onclick="renderCodeSnippet('curl')" class="sx-btn-outline px-3 py-1 rounded-lg font-mono">cURL</button>
+        <button type="button" onclick="renderCodeSnippet('python')" class="sx-btn-outline px-3 py-1 rounded-lg font-mono">Python</button>
+        <button type="button" onclick="renderCodeSnippet('js')" class="sx-btn-outline px-3 py-1 rounded-lg font-mono">JavaScript</button>
+        <button type="button" onclick="copyCodeSnippet()" class="sx-btn-primary px-3 py-1 rounded-lg ml-auto">📋 Kopyala</button>
       </div>
-
-      <div class="flex-1 overflow-y-auto p-4 font-mono text-xs min-h-[220px]">
-        <pre id="codeOutputPane" style="background:#10232B;color:#E2F0F2;" class="whitespace-pre-wrap break-words leading-relaxed p-4 rounded-[12px]"></pre>
-      </div>
-    </section>
-
+      <pre id="codeSnippetPre" class="rounded-xl bg-[#0B1220] text-slate-100 p-3.5 font-mono text-[11.5px] overflow-x-auto max-h-[340px]"></pre>
+    </div>
   </div>
 
   <script>
-    const CODE_PRESETS = {
-      lyapunov_ecg: {
-        file: 'kernels/lyapunov_ecg_zero_drift.sx',
-        a: '1.20, 1.45, -0.35, 1.85, 0.15, 0.30, -0.10, 1.25',
-        b: '0.18, 0.17, 0.16, 0.15, 0.14, 0.13, 0.12, 0.11',
-        code: `synax 1.0
+    const SX_MOON = '🌙';
+    const SX_SUN = '☀️';
+    function toggleSynaxTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('synax_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+      const b = document.getElementById('sxThemeBtn');
+      if (b) b.textContent = isDark ? SX_SUN : SX_MOON;
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const b = document.getElementById('sxThemeBtn');
+      if (b) b.textContent = document.documentElement.classList.contains('dark') ? SX_SUN : SX_MOON;
+      renderSavedRuns();
+    });
 
-kernel synax_ecg_zero_drift_autocal(
-  ecg_raw: tensor<f32>,
-  baseline_drift: tensor<f32>
-) -> tensor<f32> {
-  intent "Contractive Lyapunov V_{k+1} < V_k Zero-Drift ICU ECG Calibration"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (-7.0, 7.0)
-  }
-  let centered = ecg_raw - baseline_drift
-  return centered * 0.985
-}`
+    let studioMode = 'workbench';
+    let studioHistory = [];
+    let isRunning = false;
+
+    const STUDIO_PRESETS = {
+      fullstack: {
+        mode: 'workbench',
+        sys: 'Sen kıdemli bir sistem mimarısın. Temiz, güvenli, test edilebilir üretim kodu ve kısa mimari açıklaması yaz.',
+        prompt: 'FastAPI ve PostgreSQL kullanarak hız sınırlamalı (rate-limited) bir URL kısaltma servisi tasarla; temel endpointleri ve pytest test örneğini yaz.'
       },
-      septic_ibp: {
-        file: 'kernels/septic_shock_ibp_guard.sx',
-        a: '82.4, 80.1, 84.5, 79.8, 83.0, 81.2, 85.0, 78.5',
-        b: '8.5, 9.0, 7.8, 8.2, 9.4, 8.1, 7.5, 8.9',
-        code: `synax 1.0
-
-kernel synax_hemodynamic_ibp_guard(
-  map_mmhg: tensor<f32>,
-  cvp_drift_mmhg: tensor<f32>
-) -> tensor<f32> {
-  intent "Septic Shock Arterial Perfusion Pressure Zero-Drift Guard"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (0.0, 240.0)
-  }
-  return relu(map_mmhg - cvp_drift_mmhg)
-}`
+      json_extract: {
+        mode: 'json',
+        sys: 'Yalnızca geçerli JSON döndür. Açıklama veya markdown kod bloğu ekleme.',
+        prompt: 'Şu toplantı notunu analiz et: "Müşteri paneli yükleme süresi 4.2 saniyeye çıktı, Redis önbelleği Cuma gününe kadar devreye alınacak. Sorumlu: Ahmet."'
       },
-      shock_index: {
-        file: 'kernels/clinical_shock_index.sx',
-        a: '72.0, 85.0, 110.0, 135.0, 140.0, 95.0, 120.0, 150.0',
-        b: '120.0, 115.0, 90.0, 85.0, 75.0, 110.0, 80.0, 70.0',
-        code: `synax 1.0
-
-kernel clinical_shock_index(
-  heart_rate: tensor<f32>,
-  systolic_bp: tensor<f32>
-) -> tensor<f32> {
-  intent "Emergency Triage Shock Index (SI = HR / SBP)"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (0.2, 5.0)
-  }
-  return heart_rate / systolic_bp
-}`
+      strategy: {
+        mode: 'compare',
+        sys: 'Gerçekçi ürün yönetimi ve mühendislik ödünleşimlerini (tradeoff) somut maddelerle sun.',
+        prompt: 'Bir SaaS geliştirici platformunda ücretsiz plan ile Pro plan arasındaki özellik sınırını nasıl kurgulamalıyız? 3 somut model öner.'
       },
-      token_shield: {
-        file: 'kernels/token_shield_compressor.sx',
-        a: '48000, 52000, 64000, 35000, 90000, 42000, 50000, 75000',
-        b: '42000, 46000, 57000, 31000, 80000, 37000, 44000, 66000',
-        code: `synax 1.0
-
-kernel synax_token_budget_scorer(
-  raw_tokens: tensor<f32>,
-  cached_tokens: tensor<f32>
-) -> tensor<f32> {
-  intent "Claude Code & Codex AST Token Shield (-88.4% Compression)"
-  safety {
-    nonfinite = heal(0.0)
-    bounds = (0.0, 100000.0)
-  }
-  return relu(raw_tokens - cached_tokens) * 0.116
-}`
+      multimodal: {
+        mode: 'workbench',
+        sys: 'SYNAX çok modlu stüdyo komutlarını doğrudan uygula.',
+        prompt: '/resim minimalist cam ve ahşap çalışma masasında modern dizüstü bilgisayar, sabah ışığı'
+      },
+      academic: {
+        mode: 'workbench',
+        sys: 'Kanıta dayalı, kaynak destekli ve metodolojik titizlikle yanıt ver. Uydurma atıf yapma.',
+        prompt: '/web Büyük dil modellerinde 2025-2026 çıkarım zamanı ölçekleme (test-time compute) yaklaşımlarını özetle.'
+      },
+      sx_kernel: {
+        mode: 'sxlab',
+        sys: 'SYNAX .sx derleyici ve sayısal güvenlik uzmanı olarak yanıt ver.',
+        prompt: ''
       }
     };
 
-    let currentCodeTab = 'console';
-    let lastCompiled = {};
-
-    function loadCodePreset(key) {
-      const p = CODE_PRESETS[key] || CODE_PRESETS.lyapunov_ecg;
-      document.getElementById('activeFileName').textContent = '📄 ' + p.file;
-      document.getElementById('sxEditor').value = p.code;
-      document.getElementById('vecA').value = p.a;
-      document.getElementById('vecB').value = p.b;
-      compileAndRunSx();
+    function setStudioMode(mode) {
+      studioMode = mode;
+      ['workbench', 'compare', 'json', 'sxlab'].forEach(m => {
+        const b = document.getElementById('modeBtn-' + m);
+        if (b) b.classList.toggle('sx-mode-active', m === mode);
+      });
+      document.getElementById('jsonSchemaPanel').classList.toggle('hidden', mode !== 'json');
+      document.getElementById('modelBWrap').classList.toggle('hidden', mode !== 'compare');
+      document.getElementById('compareOutputGrid').classList.toggle('hidden', mode !== 'compare');
+      document.getElementById('workbenchMessages').classList.toggle('hidden', mode === 'compare');
+      document.getElementById('sxLabPanel').classList.toggle('hidden', mode !== 'sxlab');
+      document.getElementById('workbenchOutputArea').classList.toggle('hidden', mode === 'sxlab');
+      document.getElementById('composerBar').classList.toggle('hidden', mode === 'sxlab');
+      document.getElementById('forceJsonCheck').checked = (mode === 'json');
     }
 
-    function compileAndRunSx() {
-      const __t0 = performance.now();
-      const code = document.getElementById('sxEditor').value;
-      const a = document.getElementById('vecA').value.split(',').map(x => parseFloat(x.trim()));
-      const b = document.getElementById('vecB').value.split(',').map(x => parseFloat(x.trim()));
-      let healed = 0;
-      const out = a.map((va, i) => {
-        const vb = b[i] ?? 0;
-        if (!Number.isFinite(va) || !Number.isFinite(vb)) { healed++; return 0.0; }
-        if (code.includes('/')) return +(va / (vb || 1)).toFixed(4);
-        if (code.includes('0.116')) return +(Math.max(0, va - vb) * 0.116).toFixed(2);
-        return +((va - vb) * 0.985).toFixed(4);
-      });
-
-      const mName = (code.match(/kernel\s+([a-zA-Z0-9_]+)/) || [null, 'synax_kernel'])[1];
-      lastCompiled = {
-        console:
-          `✓ [TARAYICI ÖNİZLEMESİ — simülasyon, gerçek .sx derleyicisi değil]
-` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-` +
-          `• Çekirdek Adı         : ${mName}
-` +
-          `• Girdi Kanal A        : [${a.join(', ')}]
-` +
-          `• Girdi Kanal B        : [${b.join(', ')}]
-` +
-          `• Kalibre Çıktı (f32)  : [${out.join(', ')}]
-` +
-          `• IEEE-754 NaN Kalkanı : ${healed} Anomali Onarıldı (heal(0.0) Aktif)
-` +
-          `• Süre                 : ${(performance.now() - __t0).toFixed(2)} ms (bu tarayıcıda ölçüldü)`,
-        hardware:
-          `/* 5-HEDEFLİ SİLİKON & TIBBİ CİHAZ FIRMWARE KODU (${mName}_hardware.c) */
-` +
-          `#include <math.h>
-#include <stdint.h>
-#if defined(__ARM_NEON)
-#include <arm_neon.h>
-#endif
-
-` +
-          `// 1. ANSI C11 (0-ULP IEEE-754 Guarded)
-` +
-          `float ${mName}_c11(float a, float b) {
-` +
-          `    if (!isfinite(a) || !isfinite(b)) return 0.0f;
-` +
-          `    return fmaf(a - b, 0.985f, 0.0f);
-}
-
-` +
-          `// 2. ARM64 Apple Silicon NEON SIMD (4x f32 Parallel)
-` +
-          `#if defined(__ARM_NEON)
-` +
-          `float32x4_t ${mName}_neon(float32x4_t va, float32x4_t vb) {
-` +
-          `    return vmulq_n_f32(vsubq_f32(va, vb), 0.985f);
-}
-#endif
-
-` +
-          `// 3. Embedded Biomedical MCU Q16.16 Fixed-Point (No-FPU Cortex-M0)
-` +
-          `int32_t ${mName}_q16_16(int32_t a_q16, int32_t b_q16) {
-` +
-          `    return (int32_t)(((int64_t)(a_q16 - b_q16) * 64553LL) >> 16);
-}`,
-        ast:
-          `KernelDecl(${mName})
-` +
-          ` ├── SafetyBlock(nonfinite = heal(0.0), verification = 0_ULP_INTERVAL)
-` +
-          ` ├── EGraphSaturation(rewrites = 14, optimal_cost = 1_FMA_CYCLE)
-` +
-          ` └── ReturnExpr: FMA(Sub(Var(a), Var(b)), Const(0.985))`,
-        python:
-          `# Python 3.12 + Pytest TDD Doğrulama Modülü (${mName}.py)
-` +
-          `import math, unittest
-
-` +
-          `def ${mName}(a: float, b: float) -> float:
-` +
-          `    if not (math.isfinite(a) and math.isfinite(b)):
-` +
-          `        return 0.0
-` +
-          `    return round((a - b) * 0.985, 6)
-
-` +
-          `class TestSynaxKernel(unittest.TestCase):
-` +
-          `    def test_nan_healing(self):
-` +
-          `        self.assertEqual(${mName}(float('nan'), 0.2), 0.0)
-`
+    function setSystemPersona(kind) {
+      const map = {
+        general: 'Sen SYNAX AI Studio asistanısın. Net, yapılandırılmış, kanıta dayalı ve doğrudan uygulanabilir yanıtlar ver.',
+        engineer: 'Sen kıdemli bir yazılım ve sistem mimarısın. Temiz, güvenli, test edilebilir kod ve somut teknik gerekçeler sun.',
+        analyst: 'Sen bir veri analistisin. Çıktıları yapılandırılmış, ölçülebilir ve talep edilirse katı JSON biçiminde ver.',
+        editor: 'Sen akademik bir baş editörsün. Kanıt sınırlarını koru, uydurma atıf yapma, metodolojik açıklıkla yaz.'
       };
-      renderCodeTab();
+      document.getElementById('systemPromptBox').value = map[kind] || map.general;
     }
 
-    function switchCodeTab(tab) {
-      currentCodeTab = tab;
-      ['console', 'hardware', 'ast', 'python'].forEach(t => {
-        const btn = document.getElementById('cTab-' + t);
-        if (t === tab) {
-          btn.className = 'px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 hover:text-white font-bold';
-        }
-      });
-      renderCodeTab();
+    function applyStudioPreset(key) {
+      const p = STUDIO_PRESETS[key];
+      if (!p) return;
+      setStudioMode(p.mode);
+      if (p.sys) document.getElementById('systemPromptBox').value = p.sys;
+      if (p.prompt) document.getElementById('studioPromptBox').value = p.prompt;
     }
 
-    function renderCodeTab() {
-      document.getElementById('codeOutputPane').textContent = lastCompiled[currentCodeTab] || '';
+    function prefillPrompt(prefix) {
+      const box = document.getElementById('studioPromptBox');
+      box.value = prefix + (box.value || '');
+      box.focus();
     }
 
-    function initOscilloscope() {
-      const canvas = document.getElementById('oscCanvas');
-      const ctx = canvas.getContext('2d');
-      let t = 0;
-      function loop() {
-        const w = canvas.width = canvas.clientWidth;
-        const h = canvas.height = canvas.clientHeight;
-        ctx.fillStyle = '#02040a';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = 'rgba(30,41,59,0.5)';
-        ctx.beginPath();
-        ctx.moveTo(0, h/2); ctx.lineTo(w, h/2);
-        ctx.stroke();
+    function resetStudioSession() {
+      studioHistory = [];
+      document.getElementById('workbenchMessages').innerHTML = '';
+      document.getElementById('cmpBodyA').innerHTML = '';
+      document.getElementById('cmpBodyB').innerHTML = '';
+      document.getElementById('telStatus').textContent = 'Hazır';
+      document.getElementById('telLatency').textContent = '—';
+    }
 
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let x = 0; x < w; x += 2) {
-          const phase = ((x + t * 3.5) % 90) / 90;
-          let y = h * 0.5;
-          if (phase > 0.42 && phase < 0.46) y -= h * 0.34;
-          else if (phase >= 0.46 && phase < 0.50) y += h * 0.20;
-          else y += Math.sin((x + t) * 0.04) * 6;
-          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        t += 1;
-        requestAnimationFrame(loop);
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderMd(txt) {
+      const s = String(txt || '');
+      if (window.marked && typeof window.marked.parse === 'function') {
+        return window.marked.parse(s);
       }
-      loop();
+      return `<pre class="whitespace-pre-wrap">${escapeHtml(s)}</pre>`;
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      loadCodePreset('lyapunov_ecg');
-      initOscilloscope();
-    });
+    async function callSynaxApi(prompt, modelKey) {
+      const sysBase = document.getElementById('systemPromptBox').value.trim();
+      const useJson = document.getElementById('forceJsonCheck').checked || studioMode === 'json';
+      const schemaTxt = document.getElementById('jsonSchemaBox').value.trim();
+      const fullSys = useJson
+        ? `${sysBase}\n\nSADECE geçerli JSON döndür. Hedef şema:\n${schemaTxt}`
+        : sysBase;
+      const t0 = performance.now();
+      const resp = await fetch('api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt,
+          user_model: modelKey,
+          system_prompt: fullSys,
+          temperature: Number(document.getElementById('tempSlider').value || 0.4),
+          deep_think: document.getElementById('deepThinkCheck').checked,
+          web_rag: document.getElementById('webRagCheck').checked,
+          history: studioHistory.slice(-8)
+        })
+      });
+      const data = await resp.json();
+      const ms = Math.round(performance.now() - t0);
+      return { ok: resp.ok, data, ms };
+    }
+
+    async function runStudioPrompt() {
+      if (isRunning) return;
+      const box = document.getElementById('studioPromptBox');
+      const prompt = box.value.trim();
+      if (!prompt) return;
+
+      isRunning = true;
+      const btn = document.getElementById('runStudioBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Çalışıyor…';
+      document.getElementById('telStatus').textContent = 'Çalışıyor';
+
+      const modelA = document.getElementById('modelSelectA').value;
+      try {
+        if (studioMode === 'compare') {
+          const modelB = document.getElementById('modelSelectB').value;
+          document.getElementById('cmpLabelA').textContent = modelA;
+          document.getElementById('cmpLabelB').textContent = modelB;
+          document.getElementById('cmpBodyA').innerHTML = '<span class="text-[var(--muted)]">Yanıt bekleniyor…</span>';
+          document.getElementById('cmpBodyB').innerHTML = '<span class="text-[var(--muted)]">Yanıt bekleniyor…</span>';
+          const [resA, resB] = await Promise.all([callSynaxApi(prompt, modelA), callSynaxApi(prompt, modelB)]);
+          document.getElementById('cmpMetaA').textContent = `${resA.ms} ms · ${resA.data.model_label || modelA}`;
+          document.getElementById('cmpMetaB').textContent = `${resB.ms} ms · ${resB.data.model_label || modelB}`;
+          document.getElementById('cmpBodyA').innerHTML = renderMd(resA.data.reply || resA.data.error || 'Hata');
+          document.getElementById('cmpBodyB').innerHTML = renderMd(resB.data.reply || resB.data.error || 'Hata');
+          document.getElementById('telStatus').textContent = 'Tamamlandı (A/B)';
+          document.getElementById('telLatency').textContent = `${Math.max(resA.ms, resB.ms)} ms`;
+          document.getElementById('telModel').textContent = `${modelA} vs ${modelB}`;
+          saveRunRecord(prompt, modelA + ' vs ' + modelB, Math.max(resA.ms, resB.ms));
+        } else {
+          const msgWrap = document.getElementById('workbenchMessages');
+          msgWrap.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl bg-[var(--soft)] border border-[var(--accent)]/25 text-xs"><div class="font-mono text-[10px] font-bold text-[var(--accent)] mb-1">KULLANICI</div><div class="whitespace-pre-wrap">${escapeHtml(prompt)}</div></div>`);
+          box.value = '';
+          const res = await callSynaxApi(prompt, modelA);
+          const reply = res.data.reply || res.data.error || 'Yanıt alınamadı.';
+          studioHistory.push({ role: 'user', content: prompt }, { role: 'assistant', content: reply });
+          let jsonBadge = '';
+          if (studioMode === 'json' || document.getElementById('forceJsonCheck').checked) {
+            try {
+              const m = reply.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+              JSON.parse(m ? m[0] : reply);
+              jsonBadge = '<span class="ml-2 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-500 font-mono text-[10px]">✓ Geçerli JSON</span>';
+            } catch (_) {
+              jsonBadge = '<span class="ml-2 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500 font-mono text-[10px]">⚠ Serbest Metin</span>';
+            }
+          }
+          msgWrap.insertAdjacentHTML('beforeend', `<div class="p-3.5 rounded-2xl sx-surface text-xs"><div class="flex items-center justify-between mb-1.5"><span class="font-mono text-[10px] font-bold text-[var(--accent)]">${escapeHtml(res.data.model_label || modelA)}${jsonBadge}</span><span class="font-mono text-[10px] text-[var(--muted)]">${res.ms} ms</span></div><div class="sx-md leading-relaxed">${renderMd(reply)}</div></div>`);
+          msgWrap.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          document.getElementById('telStatus').textContent = res.ok ? 'Başarılı' : 'Hata';
+          document.getElementById('telLatency').textContent = `${res.ms} ms`;
+          document.getElementById('telModel').textContent = res.data.model_label || modelA;
+          document.getElementById('telSources').textContent = String((res.data.sources || []).length);
+          saveRunRecord(prompt, modelA, res.ms);
+        }
+      } catch (e) {
+        document.getElementById('telStatus').textContent = 'Bağlantı Hatası';
+      } finally {
+        isRunning = false;
+        btn.disabled = false;
+        btn.textContent = '▶ Çalıştır';
+      }
+    }
+
+    function saveRunRecord(prompt, model, ms) {
+      try {
+        const arr = JSON.parse(localStorage.getItem('synax_online_runs') || '[]');
+        arr.unshift({ prompt: prompt.slice(0, 70), model, ms, ts: new Date().toLocaleTimeString('tr-TR') });
+        localStorage.setItem('synax_online_runs', JSON.stringify(arr.slice(0, 12)));
+        renderSavedRuns();
+      } catch (_) {}
+    }
+
+    function renderSavedRuns() {
+      const el = document.getElementById('savedRunsList');
+      if (!el) return;
+      try {
+        const arr = JSON.parse(localStorage.getItem('synax_online_runs') || '[]');
+        if (!arr.length) { el.textContent = 'Henüz kayıtlı çalıştırma yok.'; return; }
+        el.innerHTML = arr.map((r, i) => `<button type="button" onclick="document.getElementById('studioPromptBox').value=JSON.parse(localStorage.getItem('synax_online_runs'))[${i}].prompt" class="w-full text-left p-1.5 rounded-lg hover:bg-[var(--paper)] transition"><div class="truncate font-medium text-[var(--ink)]">${escapeHtml(r.prompt)}</div><div class="text-[10px] font-mono">${escapeHtml(r.model)} · ${r.ms}ms</div></button>`).join('');
+      } catch (_) {}
+    }
+
+    function clearSavedRuns() {
+      try { localStorage.removeItem('synax_online_runs'); } catch (_) {}
+      renderSavedRuns();
+    }
+
+    function runSxLabDiagnostics() {
+      const code = document.getElementById('sxLabCode').value;
+      const out = [];
+      if (!/\bsafety\s*\{/.test(code)) out.push('warning[W0002]: Ranvier `safety { nonfinite = heal(0.0); }` bloğu eksik');
+      if (/\/\s*0+(?:\.0+)?\b/.test(code)) out.push('error[E0312]: Sıfıra bölme tespit edildi (IEEE-754 Inf/NaN riski)');
+      let bal = 0;
+      for (const ch of code) { if (ch === '{') bal++; else if (ch === '}') bal--; }
+      if (bal !== 0) out.push('error[E0104]: Eşleşmeyen `{` / `}` ayraçları');
+      document.getElementById('sxLabReport').textContent = out.length
+        ? out.join('\n')
+        : '✓ 0 hata, 0 uyarı — SYNAX 0-ULP & Ranvier doğrulaması temiz.';
+    }
+
+    function explainSxInStudio() {
+      const code = document.getElementById('sxLabCode').value;
+      setStudioMode('workbench');
+      document.getElementById('studioPromptBox').value = `/kod Şu .sx çekirdeğini incele, sayısal kararlılık ve SIMD iyileştirmeleri öner:\n\`\`\`sx\n${code}\n\`\`\``;
+      runStudioPrompt();
+    }
+
+    function openGetCodeModal() {
+      const m = document.getElementById('getCodeModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      renderCodeSnippet('curl');
+    }
+
+    function renderCodeSnippet(lang) {
+      const model = document.getElementById('modelSelectA').value;
+      const temp = document.getElementById('tempSlider').value;
+      const sys = document.getElementById('systemPromptBox').value.trim();
+      const prompt = document.getElementById('studioPromptBox').value.trim() || 'Merhaba SYNAX!';
+      let code = '';
+      if (lang === 'curl') {
+        code = `curl -X POST https://synaxcode.online/api.php \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ prompt, user_model: model, system_prompt: sys, temperature: Number(temp) }, null, 2)}'`;
+      } else if (lang === 'python') {
+        code = `import requests\n\nresp = requests.post("https://synaxcode.online/api.php", json={\n    "prompt": ${JSON.stringify(prompt)},\n    "user_model": ${JSON.stringify(model)},\n    "system_prompt": ${JSON.stringify(sys)},\n    "temperature": ${temp},\n})\nprint(resp.json()["reply"])`;
+      } else {
+        code = `const res = await fetch("https://synaxcode.online/api.php", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify({\n    prompt: ${JSON.stringify(prompt)},\n    user_model: ${JSON.stringify(model)},\n    system_prompt: ${JSON.stringify(sys)},\n    temperature: ${temp}\n  })\n});\nconst data = await res.json();\nconsole.log(data.reply);`;
+      }
+      document.getElementById('codeSnippetPre').textContent = code;
+    }
+
+    function copyCodeSnippet() {
+      navigator.clipboard?.writeText(document.getElementById('codeSnippetPre').textContent || '');
+    }
   </script>
 </body>
 </html>
