@@ -3169,8 +3169,9 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         $clean_subject = trim((string)preg_replace('/\s+/', ' ', $clean_subject));
         if ($clean_subject === '') $clean_subject = $img_topic;
 
-        // 0a. Fast 0.5s AI Art-Director: convert Turkish/raw request into a rich English studio photography / illustration prompt
+        // 0a. Fast concise Turkish -> English prompt translator (CLIP-safe 8-20 words, zero studio-jargon pollution)
         $art_prompt = $clean_subject;
+        $tr_sys = 'Translate the user image request into ONE simple, concrete, vivid English image prompt (8 to 20 words max). Focus strictly on the exact subject, colors, setting, and natural lighting. Never add camera lens numbers, studio boilerplate, watermarks, or quotes. Output ONLY the English prompt.';
         if ($active_key) {
             $ch_ad = curl_init('https://api.groq.com/openai/v1/chat/completions');
             curl_setopt_array($ch_ad, [
@@ -3178,11 +3179,11 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
                 CURLOPT_POSTFIELDS => json_encode([
                     'model' => 'llama-3.1-8b-instant',
                     'messages' => [
-                        ['role' => 'system', 'content' => 'You are an award-winning commercial art director and photographer. Rewrite the user image request into ONE vivid, photorealistic English FLUX image prompt (max 55 words). Specify subject details, lighting (soft studio/golden hour/volumetric), camera lens (e.g. 85mm f/1.8 shallow depth of field), rich textures, and clean composition. Never include words like watermark, logo, text, or UI unless the user explicitly asked for text. Output ONLY the English prompt.'],
+                        ['role' => 'system', 'content' => $tr_sys],
                         ['role' => 'user', 'content' => $clean_subject],
                     ],
-                    'temperature' => 0.5,
-                    'max_tokens' => 110,
+                    'temperature' => 0.3,
+                    'max_tokens' => 60,
                 ], JSON_UNESCAPED_UNICODE),
                 CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
                 CURLOPT_RETURNTRANSFER => true,
@@ -3195,15 +3196,48 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             if ($ad_code === 200 && is_string($ad_raw)) {
                 $adj = json_decode($ad_raw, true);
                 $ad_txt = trim((string)($adj['choices'][0]['message']['content'] ?? ''));
-                $ad_txt = trim($ad_txt, "\"' \n\r");
-                if (strlen($ad_txt) >= 12 && strlen($ad_txt) <= 450) {
+                $ad_txt = trim($ad_txt, "\"' \n\r.");
+                if (strlen($ad_txt) >= 6 && strlen($ad_txt) <= 220) {
                     $art_prompt = $ad_txt;
                 }
             }
         }
+        // Fallback: if still untranslated (Groq unavailable or returned same Turkish text), translate via our own VPS LLM
+        if ($art_prompt === $clean_subject && $server_self_hosted_url !== '' && $server_self_hosted_key !== '' && preg_match('/[çğıöşüÇĞİÖŞÜ]|(?:\b(?:bir|ve|ile|üzerinde|içinde|kırmızı|mavi|yeşil|sarı|beyaz|siyah|elma|kedi|köpek|deniz|dağ|orman|güneş|hastane|doktor|kalp|akciğer)\b)/iu', $clean_subject)) {
+            $ch_vtr = curl_init($server_self_hosted_url);
+            curl_setopt_array($ch_vtr, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => json_encode([
+                    'model' => $server_self_hosted_model ?: 'synax-sovereign',
+                    'messages' => [
+                        ['role' => 'system', 'content' => $tr_sys],
+                        ['role' => 'user', 'content' => $clean_subject],
+                    ],
+                    'temperature' => 0.2,
+                    'max_tokens' => 55,
+                    'stream' => false,
+                ], JSON_UNESCAPED_UNICODE),
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $server_self_hosted_key],
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 8,
+            ]);
+            $vtr_raw = curl_exec($ch_vtr);
+            $vtr_code = curl_getinfo($ch_vtr, CURLINFO_HTTP_CODE);
+            curl_close($ch_vtr);
+            if ($vtr_code === 200 && is_string($vtr_raw)) {
+                $vtrj = json_decode($vtr_raw, true);
+                $vtr_txt = trim((string)($vtrj['choices'][0]['message']['content'] ?? ''));
+                $vtr_txt = trim((string)preg_replace('/<think>[\s\S]*?<\/think>/i', '', $vtr_txt));
+                $vtr_txt = trim($vtr_txt, "\"' \n\r.");
+                if (strlen($vtr_txt) >= 6 && strlen($vtr_txt) <= 220) {
+                    $art_prompt = $vtr_txt;
+                }
+            }
+        }
 
-        $flux_seed = random_int(1000, 999999);
-        $flux_prompt = $art_prompt . ', masterpiece, ultra sharp focus, natural textures, studio lighting, photorealistic, clean composition';
+        $flux_seed = random_int(10000, 9999999);
+        $flux_prompt = $art_prompt . ', sharp detailed photo';
 
         // 0b. Tier 0 (PRIMARY — 100% SOVEREIGN SYNAX OWN SERVER DIFFUSION ENGINE, ZERO THIRD-PARTY APIS/KEYS/QUOTAS/WATERMARKS)
         if ($png_b64_out === '' && $server_self_hosted_url !== '' && $server_self_hosted_key !== '') {
