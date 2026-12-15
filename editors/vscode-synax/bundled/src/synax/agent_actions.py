@@ -319,6 +319,11 @@ def generate_synax_video(topic: str = "Serebral Perfüzyon & ARM64 NEON Evrimi",
 
     from PIL import Image, ImageDraw, ImageFont
 
+    import tempfile as _tempfile
+    _tmp_fd, _tmp_mp4_str = _tempfile.mkstemp(prefix="synax_render_", suffix=".mp4", dir=str(base_dir))
+    os.close(_tmp_fd)
+    tmp_mp4 = Path(_tmp_mp4_str)
+
     cmd = [
         ffmpeg_bin,
         "-y",
@@ -342,7 +347,7 @@ def generate_synax_video(topic: str = "Serebral Perfüzyon & ARM64 NEON Evrimi",
         "ultrafast",
         "-crf",
         "20",
-        str(out_mp4),
+        str(tmp_mp4),
     ]
 
     try:
@@ -437,9 +442,11 @@ def generate_synax_video(topic: str = "Serebral Perfüzyon & ARM64 NEON Evrimi",
         proc.stderr.close()
     proc.wait(timeout=20)
 
-    if proc.returncode != 0 or not out_mp4.exists():
+    if proc.returncode != 0 or not tmp_mp4.exists():
+        tmp_mp4.unlink(missing_ok=True)
         err = stderr_bytes.decode("utf-8", errors="ignore")
         raise RuntimeError(f"Video oluşturulamadı: {err}")
+    os.replace(tmp_mp4, out_mp4)
 
     if auto_open and sys.platform == "darwin" and not os.environ.get("SYNAX_DISABLE_VIDEO_OPEN"):
         try:

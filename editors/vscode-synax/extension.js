@@ -810,10 +810,20 @@ class SynaxChatViewProvider {
             if (!approved) return { ok: false, output: 'Kullanıcı terminal komutunu reddetti.' };
             const tokens = cmd.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
             if (!tokens.length) return { ok: false, output: 'Geçersiz komut.' };
-            const exe = tokens[0].replace(/^["']|["']$/g, '');
+            const rawExe = tokens[0].replace(/^["']|["']$/g, '');
+            const ALLOWED_BINS = Object.freeze({
+                python3: 'python3', python: 'python', node: 'node', npm: 'npm', npx: 'npx',
+                git: 'git', pytest: 'pytest', php: 'php', cargo: 'cargo', go: 'go',
+                ls: 'ls', pwd: 'pwd', grep: 'grep', rg: 'rg', make: 'make', cmake: 'cmake',
+                clang: 'clang', gcc: 'gcc', tsc: 'tsc', eslint: 'eslint', ruff: 'ruff'
+            });
+            const safeExe = Object.prototype.hasOwnProperty.call(ALLOWED_BINS, rawExe) ? ALLOWED_BINS[rawExe] : null;
+            if (!safeExe) {
+                return { ok: false, output: `🛡️ Güvenlik Kalkanı: İzin listesi dışındaki ikili engellendi (${rawExe})` };
+            }
             const argv = tokens.slice(1).map(a => a.replace(/^["']|["']$/g, ''));
             return await new Promise((resolve) => {
-                child_process.execFile(exe, argv, { cwd: rootDir, shell: false, timeout: 20000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
+                child_process.execFile(safeExe, argv, { cwd: rootDir, shell: false, timeout: 20000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
                     const out = ((stdout || '') + (stderr ? '\n[stderr]\n' + stderr : '')).trim();
                     const clipped = out.length > 8000 ? out.slice(0, 8000) + '\n...[kısaltıldı]' : out;
                     resolve({
