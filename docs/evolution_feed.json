@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 63,
+  "evolution_epoch": 64,
   "total_installed_skills": 63,
-  "last_updated_utc": "2026-12-21 14:36:20 UTC",
+  "last_updated_utc": "2026-12-22 00:12:33 UTC",
   "latest_evolved_skill": {
-    "id": "diagnostic-roc-delong-audit",
-    "epoch": 63,
-    "title_tr": "Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi",
-    "desc_tr": "STARD 2015 uyumlu tanısal doğruluk, ROC/AUC, DeLong testi, duyarlılık/özgüllük ve olabilirlik oranları (LR+/LR-) analizi",
-    "desc_en": "Diagnostic accuracy evaluation compliant with STARD 2015: ROC-AUC confidence intervals, DeLong pairwise AUC comparison, Youden J index, Fagan nomogram, and likelihood ratios (LR+/LR-).",
-    "agent_owner": "Agent-Scholar & Agent-Biostat",
-    "sha256": "8efa2ac81b96da98aaa65a82dd8205d20432070c664bb9d5d4dd7eedef220366",
-    "installed_path": "skills/diagnostic-roc-delong-audit/SKILL.md",
-    "timestamp_utc": "2026-12-21 14:36:20 UTC"
+    "id": "clinical-trial-power-simulator",
+    "epoch": 64,
+    "title_tr": "Klinik Araştırma Örneklem Büyüklüğü & Monte Carlo Güç Simülatörü",
+    "desc_tr": "Klinik araştırmalarda a-priori örneklem büyüklüğü, ardışık alfa-harcama sınırları ve Monte Carlo istatistiksel güç simülasyonu",
+    "desc_en": "A-priori and adaptive clinical trial sample size calculation, O'Brien-Fleming alpha-spending sequential boundaries, and Monte Carlo power (1 - beta) simulation.",
+    "agent_owner": "Agent-Biostat (Masa 3)",
+    "sha256": "0a49a0fa59e99a2f9455b0351454a6886d6ba95cb88a9b59253c547a03940d09",
+    "installed_path": "skills/clinical-trial-power-simulator/SKILL.md",
+    "timestamp_utc": "2026-12-22 00:12:33 UTC"
   },
   "evolved_skills": [
     {
@@ -51,14 +51,14 @@
     },
     {
       "id": "clinical-trial-power-simulator",
-      "epoch": 54,
+      "epoch": 64,
       "title_tr": "Klinik Araştırma Örneklem Büyüklüğü & Monte Carlo Güç Simülatörü",
       "desc_tr": "Klinik araştırmalarda a-priori örneklem büyüklüğü, ardışık alfa-harcama sınırları ve Monte Carlo istatistiksel güç simülasyonu",
       "desc_en": "A-priori and adaptive clinical trial sample size calculation, O'Brien-Fleming alpha-spending sequential boundaries, and Monte Carlo power (1 - beta) simulation.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "095d3789dbca982295f9a2ba658fecea647286498f737283fbd5404d334fe5d0",
+      "sha256": "0a49a0fa59e99a2f9455b0351454a6886d6ba95cb88a9b59253c547a03940d09",
       "installed_path": "skills/clinical-trial-power-simulator/SKILL.md",
-      "timestamp_utc": "2026-12-19 04:28:10 UTC"
+      "timestamp_utc": "2026-12-22 00:12:33 UTC"
     },
     {
       "id": "equator-consort-ai-extension",
@@ -128,7 +128,7 @@
     }
   ],
   "recent_website_improvements": [
-    "Epoch #063: Yeni otonom beceri `diagnostic-roc-delong-audit` (Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi) sentezlendi ve doğrulandı.",
+    "Epoch #064: Yeni otonom beceri `clinical-trial-power-simulator` (Klinik Araştırma Örneklem Büyüklüğü & Monte Carlo Güç Simülatörü) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 63 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
