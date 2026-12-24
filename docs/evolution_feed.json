@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 69,
+  "evolution_epoch": 70,
   "total_installed_skills": 63,
-  "last_updated_utc": "2026-12-23 22:40:54 UTC",
+  "last_updated_utc": "2026-12-24 05:25:39 UTC",
   "latest_evolved_skill": {
-    "id": "individual-participant-data-ipd",
-    "epoch": 69,
-    "title_tr": "Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli",
-    "desc_tr": "PRISMA-IPD uyumlu tek ve iki aşamalı Bireysel Hasta Verisi meta-analizi ve karma etkili alt-grup etkileşim modellemesi",
-    "desc_en": "PRISMA-IPD compliant one-stage and two-stage Individual Participant Data meta-analysis with mixed-effects treatment-by-covariate interaction modeling.",
-    "agent_owner": "Agent-Biostat (Masa 3)",
-    "sha256": "c27c739c89d1f5e3333e6632a08ee1abd5e2a03e25814fc2261304c8a05f1b4c",
-    "installed_path": "skills/individual-participant-data-ipd/SKILL.md",
-    "timestamp_utc": "2026-12-23 22:40:54 UTC"
+    "id": "propensity-score-causal-matching",
+    "epoch": 70,
+    "title_tr": "Eğilim Skoru Eşleştirme (PSM) & Ters Olasılık Ağırlıklandırma (IPTW)",
+    "desc_tr": "Gözlemsel çalışmalarda Eğilim Skoru Eşleştirme (PSM), IPTW ağırlıklandırma, SMD denge kontrolü ve E-değeri nedensellik analizi",
+    "desc_en": "Observational causal inference via Propensity Score Matching (PSM), Inverse Probability of Treatment Weighting (IPTW), standardized mean difference (SMD < 0.10) balance diagnostics, and E-value sensitivity.",
+    "agent_owner": "Agent-Critical-Thinking & Agent-Biostat",
+    "sha256": "88d46befad77e825a22235d6f70e7d74614a7577515cc0a0cb3ca7b02c65bb64",
+    "installed_path": "skills/propensity-score-causal-matching/SKILL.md",
+    "timestamp_utc": "2026-12-24 05:25:39 UTC"
   },
   "evolved_skills": [
     {
@@ -117,18 +117,18 @@
     },
     {
       "id": "propensity-score-causal-matching",
-      "epoch": 60,
+      "epoch": 70,
       "title_tr": "Eğilim Skoru Eşleştirme (PSM) & Ters Olasılık Ağırlıklandırma (IPTW)",
       "desc_tr": "Gözlemsel çalışmalarda Eğilim Skoru Eşleştirme (PSM), IPTW ağırlıklandırma, SMD denge kontrolü ve E-değeri nedensellik analizi",
       "desc_en": "Observational causal inference via Propensity Score Matching (PSM), Inverse Probability of Treatment Weighting (IPTW), standardized mean difference (SMD < 0.10) balance diagnostics, and E-value sensitivity.",
       "agent_owner": "Agent-Critical-Thinking & Agent-Biostat",
-      "sha256": "08e5adf621670c8906307a33a3bda67b2d800f66bb5d21e52831ffd340fc4896",
+      "sha256": "88d46befad77e825a22235d6f70e7d74614a7577515cc0a0cb3ca7b02c65bb64",
       "installed_path": "skills/propensity-score-causal-matching/SKILL.md",
-      "timestamp_utc": "2026-12-20 17:00:14 UTC"
+      "timestamp_utc": "2026-12-24 05:25:39 UTC"
     }
   ],
   "recent_website_improvements": [
-    "Epoch #069: Yeni otonom beceri `individual-participant-data-ipd` (Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli) sentezlendi ve doğrulandı.",
+    "Epoch #070: Yeni otonom beceri `propensity-score-causal-matching` (Eğilim Skoru Eşleştirme (PSM) & Ters Olasılık Ağırlıklandırma (IPTW)) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 63 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
