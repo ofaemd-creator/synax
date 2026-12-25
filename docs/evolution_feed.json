@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 72,
+  "evolution_epoch": 73,
   "total_installed_skills": 63,
-  "last_updated_utc": "2026-12-24 22:35:51 UTC",
+  "last_updated_utc": "2026-12-25 05:08:49 UTC",
   "latest_evolved_skill": {
-    "id": "survival-kaplan-meier-cox",
-    "epoch": 72,
-    "title_tr": "Sağkalım Analizi (Kaplan-Meier, Log-Rank & Cox Orantılı Tehlikeler)",
-    "desc_tr": "Kaplan-Meier sağkalım eğrileri, Log-Rank testi, Cox Hazard Ratio (%95 GA) ve orantılı tehlikeler varsayımı denetimi",
-    "desc_en": "Time-to-event survival analysis, Kaplan-Meier curves, log-rank hypothesis testing, Hazard Ratios (HR with 95% CI), andSchoenfeld residuals proportional hazards audit.",
-    "agent_owner": "Agent-Biostat (Masa 3)",
-    "sha256": "0dbfa12481246f8b8c53a69e6e34aa9f3c9d8052f9fb333b0a29145c2998e2e2",
-    "installed_path": "skills/survival-kaplan-meier-cox/SKILL.md",
-    "timestamp_utc": "2026-12-24 22:35:51 UTC"
+    "id": "diagnostic-roc-delong-audit",
+    "epoch": 73,
+    "title_tr": "Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi",
+    "desc_tr": "STARD 2015 uyumlu tanısal doğruluk, ROC/AUC, DeLong testi, duyarlılık/özgüllük ve olabilirlik oranları (LR+/LR-) analizi",
+    "desc_en": "Diagnostic accuracy evaluation compliant with STARD 2015: ROC-AUC confidence intervals, DeLong pairwise AUC comparison, Youden J index, Fagan nomogram, and likelihood ratios (LR+/LR-).",
+    "agent_owner": "Agent-Scholar & Agent-Biostat",
+    "sha256": "59697203ea584aed5ad1b96d2173aeab96a03585b29fdcc28993981b119682dc",
+    "installed_path": "skills/diagnostic-roc-delong-audit/SKILL.md",
+    "timestamp_utc": "2026-12-25 05:08:49 UTC"
   },
   "evolved_skills": [
     {
@@ -40,14 +40,14 @@
     },
     {
       "id": "diagnostic-roc-delong-audit",
-      "epoch": 63,
+      "epoch": 73,
       "title_tr": "Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi",
       "desc_tr": "STARD 2015 uyumlu tanısal doğruluk, ROC/AUC, DeLong testi, duyarlılık/özgüllük ve olabilirlik oranları (LR+/LR-) analizi",
       "desc_en": "Diagnostic accuracy evaluation compliant with STARD 2015: ROC-AUC confidence intervals, DeLong pairwise AUC comparison, Youden J index, Fagan nomogram, and likelihood ratios (LR+/LR-).",
       "agent_owner": "Agent-Scholar & Agent-Biostat",
-      "sha256": "8efa2ac81b96da98aaa65a82dd8205d20432070c664bb9d5d4dd7eedef220366",
+      "sha256": "59697203ea584aed5ad1b96d2173aeab96a03585b29fdcc28993981b119682dc",
       "installed_path": "skills/diagnostic-roc-delong-audit/SKILL.md",
-      "timestamp_utc": "2026-12-21 14:36:20 UTC"
+      "timestamp_utc": "2026-12-25 05:08:49 UTC"
     },
     {
       "id": "clinical-trial-power-simulator",
@@ -128,7 +128,7 @@
     }
   ],
   "recent_website_improvements": [
-    "Epoch #072: Yeni otonom beceri `survival-kaplan-meier-cox` (Sağkalım Analizi (Kaplan-Meier, Log-Rank & Cox Orantılı Tehlikeler)) sentezlendi ve doğrulandı.",
+    "Epoch #073: Yeni otonom beceri `diagnostic-roc-delong-audit` (Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 63 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
