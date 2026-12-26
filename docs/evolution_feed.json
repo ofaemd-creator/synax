@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 75,
+  "evolution_epoch": 76,
   "total_installed_skills": 63,
-  "last_updated_utc": "2026-12-25 22:36:05 UTC",
+  "last_updated_utc": "2026-12-26 05:07:05 UTC",
   "latest_evolved_skill": {
-    "id": "equator-consort-ai-extension",
-    "epoch": 75,
-    "title_tr": "CONSORT-AI & SPIRIT-AI Klinik Yapay Zeka Araştırma Protokol Denetçisi",
-    "desc_tr": "Klinik yapay zeka çalışmalarının CONSORT-AI ve SPIRIT-AI uluslararası protokol standartlarına tam uyum denetimi",
-    "desc_en": "Audits clinical artificial intelligence trial protocols and reports against CONSORT-AI and SPIRIT-AI extensions (human-AI interaction, input data handling, error failure modes).",
-    "agent_owner": "Agent-Peer-Reviewer",
-    "sha256": "1a61f7af688e91c842c1f8c1892f119f9829550e7bdb00076550f71395d2c52b",
-    "installed_path": "skills/equator-consort-ai-extension/SKILL.md",
-    "timestamp_utc": "2026-12-25 22:36:05 UTC"
+    "id": "icu-waveform-kalman-denoiser",
+    "epoch": 76,
+    "title_tr": "Yoğun Bakım Dalga Formu Adaptif Kalman-Lyapunov Gürültü Bastırıcı",
+    "desc_tr": "500 Hz yoğun bakım EKG ve arter basıncı dalga formlarında hareket artefaktı ve elektrokoter gürültüsünü bastıran Kalman-Lyapunov çekirdeği",
+    "desc_en": "Real-time adaptive Kalman-Lyapunov state estimation suppressing motion artifacts and electrosurgical interference in 500 Hz ICU ECG and arterial pressure waveforms.",
+    "agent_owner": "Agent-Lyapunov (Masa 4)",
+    "sha256": "73bb557d81884ffd17763bd4375e05981f1cda771fe86a4d3d05055d74f8d305",
+    "installed_path": "skills/icu-waveform-kalman-denoiser/SKILL.md",
+    "timestamp_utc": "2026-12-26 05:07:05 UTC"
   },
   "evolved_skills": [
     {
@@ -73,14 +73,14 @@
     },
     {
       "id": "icu-waveform-kalman-denoiser",
-      "epoch": 66,
+      "epoch": 76,
       "title_tr": "Yoğun Bakım Dalga Formu Adaptif Kalman-Lyapunov Gürültü Bastırıcı",
       "desc_tr": "500 Hz yoğun bakım EKG ve arter basıncı dalga formlarında hareket artefaktı ve elektrokoter gürültüsünü bastıran Kalman-Lyapunov çekirdeği",
       "desc_en": "Real-time adaptive Kalman-Lyapunov state estimation suppressing motion artifacts and electrosurgical interference in 500 Hz ICU ECG and arterial pressure waveforms.",
       "agent_owner": "Agent-Lyapunov (Masa 4)",
-      "sha256": "fd2d228b628484f6075076b0d04ea9b98a50578740d33299e67917bd18d44897",
+      "sha256": "73bb557d81884ffd17763bd4375e05981f1cda771fe86a4d3d05055d74f8d305",
       "installed_path": "skills/icu-waveform-kalman-denoiser/SKILL.md",
-      "timestamp_utc": "2026-12-22 22:50:26 UTC"
+      "timestamp_utc": "2026-12-26 05:07:05 UTC"
     },
     {
       "id": "multisilicon-simd-autotuner",
@@ -128,7 +128,7 @@
     }
   ],
   "recent_website_improvements": [
-    "Epoch #075: Yeni otonom beceri `equator-consort-ai-extension` (CONSORT-AI & SPIRIT-AI Klinik Yapay Zeka Araştırma Protokol Denetçisi) sentezlendi ve doğrulandı.",
+    "Epoch #076: Yeni otonom beceri `icu-waveform-kalman-denoiser` (Yoğun Bakım Dalga Formu Adaptif Kalman-Lyapunov Gürültü Bastırıcı) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 63 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
