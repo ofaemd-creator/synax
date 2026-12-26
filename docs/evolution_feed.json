@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 77,
+  "evolution_epoch": 78,
   "total_installed_skills": 63,
-  "last_updated_utc": "2026-12-26 12:39:45 UTC",
+  "last_updated_utc": "2026-12-26 21:31:39 UTC",
   "latest_evolved_skill": {
-    "id": "multisilicon-simd-autotuner",
-    "epoch": 77,
-    "title_tr": "Çatı-Çizgisi (Roofline) Güdümlü ARM64 NEON & AVX2 SIMD Otomatik İyileştirici",
-    "desc_tr": "ARM64 NEON ve x86_64 AVX2 çekirdekleri için Roofline modeli tabanlı otomatik vektör yazmaç bloklama ve FMA zamanlayıcı",
-    "desc_en": "Roofline-model-guided SIMD register blocking, FMA instruction scheduling, and cache-line alignment autotuner for ARM64 NEON and x86_64 AVX2 kernels.",
-    "agent_owner": "Agent-FullStack & Silicon (Masa 8)",
-    "sha256": "819eb915a85cceffdb0c9bfe951491a968bb57a80742fc58666f8d404c5084a0",
-    "installed_path": "skills/multisilicon-simd-autotuner/SKILL.md",
-    "timestamp_utc": "2026-12-26 12:39:45 UTC"
+    "id": "network-meta-analysis-grade",
+    "epoch": 78,
+    "title_tr": "Ağ Meta-Analizi (Network Meta-Analysis), SUCRA Sıralaması & CINeMA/GRADE",
+    "desc_tr": "Çoklu tedavi karşılaştırmalı Ağ Meta-Analizi (NMA), tutarsızlık (node-splitting) kontrolü ve SUCRA tedavi başarı sıralaması",
+    "desc_en": "Frequentist and Bayesian Network Meta-Analysis (NMA), node-splitting inconsistency checks, SUCRA treatment ranking probabilities, and CINeMA/GRADE certainty evaluation.",
+    "agent_owner": "Agent-Biostat & Agent-Scholar",
+    "sha256": "a0b7f6d6bc8f6cd6e28ee881d37879f3ee568099a92fc4da9a6bbaaac7832874",
+    "installed_path": "skills/network-meta-analysis-grade/SKILL.md",
+    "timestamp_utc": "2026-12-26 21:31:39 UTC"
   },
   "evolved_skills": [
     {
@@ -95,14 +95,14 @@
     },
     {
       "id": "network-meta-analysis-grade",
-      "epoch": 68,
+      "epoch": 78,
       "title_tr": "Ağ Meta-Analizi (Network Meta-Analysis), SUCRA Sıralaması & CINeMA/GRADE",
       "desc_tr": "Çoklu tedavi karşılaştırmalı Ağ Meta-Analizi (NMA), tutarsızlık (node-splitting) kontrolü ve SUCRA tedavi başarı sıralaması",
       "desc_en": "Frequentist and Bayesian Network Meta-Analysis (NMA), node-splitting inconsistency checks, SUCRA treatment ranking probabilities, and CINeMA/GRADE certainty evaluation.",
       "agent_owner": "Agent-Biostat & Agent-Scholar",
-      "sha256": "8b686683b0cfc5ac610753cc887af1caff9614c8eed2c85b2a88fa78d36a750f",
+      "sha256": "a0b7f6d6bc8f6cd6e28ee881d37879f3ee568099a92fc4da9a6bbaaac7832874",
       "installed_path": "skills/network-meta-analysis-grade/SKILL.md",
-      "timestamp_utc": "2026-12-23 13:21:12 UTC"
+      "timestamp_utc": "2026-12-26 21:31:39 UTC"
     },
     {
       "id": "individual-participant-data-ipd",
@@ -128,7 +128,7 @@
     }
   ],
   "recent_website_improvements": [
-    "Epoch #077: Yeni otonom beceri `multisilicon-simd-autotuner` (Çatı-Çizgisi (Roofline) Güdümlü ARM64 NEON & AVX2 SIMD Otomatik İyileştirici) sentezlendi ve doğrulandı.",
+    "Epoch #078: Yeni otonom beceri `network-meta-analysis-grade` (Ağ Meta-Analizi (Network Meta-Analysis), SUCRA Sıralaması & CINeMA/GRADE) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 63 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
