@@ -59,7 +59,7 @@
   <script>
     (function(){ try { if (localStorage.getItem("synax_theme") === "dark") document.documentElement.classList.add("dark"); } catch(_){} })();
   </script>
-  <script src="https://synaxcode.online/synax_os_bar.js?v=3" defer></script>
+  <script src="https://synaxcode.online/synax_os_bar.js?v=4" defer></script>
 </head>
 <body class="min-h-[100dvh] lg:h-[100dvh] flex flex-col lg:overflow-hidden overflow-x-hidden">
 
@@ -69,12 +69,13 @@
       <a href="https://synaxcode.online" class="flex items-center gap-2 shrink-0 no-underline">
         <span class="font-display font-extrabold text-[15px] sm:text-[16px] tracking-[-0.03em] whitespace-nowrap">SYNAX AI Studio</span>
       </a>
-      <span class="hidden sm:inline-block text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">Workbench 3.0</span>
+      <span class="hidden sm:inline-block text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--soft)] text-[var(--accent)] whitespace-nowrap">Studio 4.0</span>
       <div class="hidden md:flex items-center gap-1 ml-2">
-        <button type="button" id="modeBtn-workbench" onclick="setStudioMode('workbench')" class="sx-btn-outline sx-mode-active px-2.5 py-1 rounded-lg text-xs">💬 Prompt &amp; Chat</button>
-        <button type="button" id="modeBtn-compare" onclick="setStudioMode('compare')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">⚖️ A/B Model Karşılaştır</button>
-        <button type="button" id="modeBtn-json" onclick="setStudioMode('json')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">🧩 Yapılandırılmış JSON</button>
-        <button type="button" id="modeBtn-sxlab" onclick="setStudioMode('sxlab')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">⚡ .SX &amp; Kod Lab</button>
+        <button type="button" id="modeBtn-workbench" onclick="setStudioMode('workbench')" class="sx-btn-outline sx-mode-active px-2.5 py-1 rounded-lg text-xs">Prompt &amp; Chat</button>
+        <button type="button" id="modeBtn-compare" onclick="setStudioMode('compare')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">A/B Arena</button>
+        <button type="button" id="modeBtn-build" onclick="setStudioMode('build')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">Canlı Build</button>
+        <button type="button" id="modeBtn-json" onclick="setStudioMode('json')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">JSON Şema</button>
+        <button type="button" id="modeBtn-sxlab" onclick="setStudioMode('sxlab')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-xs">.SX Lab</button>
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
@@ -88,6 +89,7 @@
   <div class="md:hidden flex items-center gap-1.5 px-3 py-2 border-b border-[var(--line)] bg-[var(--paper)] overflow-x-auto shrink-0">
     <button type="button" onclick="setStudioMode('workbench')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">💬 Workbench</button>
     <button type="button" onclick="setStudioMode('compare')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">⚖️ A/B Arena</button>
+    <button type="button" onclick="setStudioMode('build')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">👁️ Build</button>
     <button type="button" onclick="setStudioMode('json')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">🧩 JSON</button>
     <button type="button" onclick="setStudioMode('sxlab')" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] whitespace-nowrap">⚡ .SX Lab</button>
   </div>
@@ -188,6 +190,22 @@
         <pre id="sxLabReport" class="rounded-xl border border-[var(--line)] bg-[#0B1220] text-emerald-300 p-3 font-mono text-[11.5px] whitespace-pre-wrap overflow-x-auto">Hazır. "Tanı Çalıştır" ile .sx kodunu inceleyin.</pre>
       </div>
 
+      <!-- Live Build Preview Panel (shown in build mode: Split Code Editor + Live Sandbox Preview) -->
+      <div id="buildPreviewPanel" class="hidden flex-1 flex flex-col min-h-0 p-4 gap-2.5 overflow-hidden">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <span class="text-xs font-bold">Canlı Uygulama &amp; Artifact Stüdyosu (Split View)</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="syncBuildFromEditor()" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] font-semibold">Yenile</button>
+            <button type="button" onclick="openBuildInNewTab()" class="sx-btn-outline px-2.5 py-1 rounded-lg text-[11px] font-semibold">↗ Yeni Sekme</button>
+            <button type="button" onclick="downloadBuildHtml()" class="sx-btn-primary px-2.5 py-1 rounded-lg text-[11px]">İndir (.html)</button>
+          </div>
+        </div>
+        <div class="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-3 min-h-0">
+          <textarea id="buildCodeEditor" oninput="syncBuildFromEditor()" class="w-full h-full min-h-[240px] rounded-xl border border-[var(--line)] bg-[#0B1220] text-slate-100 p-3 font-mono text-[11.5px] leading-relaxed focus:outline-none focus:border-[var(--accent)] resize-none" placeholder="HTML / SVG kodunu burada düzenleyin..."></textarea>
+          <iframe id="buildPreviewFrame" sandbox="allow-scripts" class="w-full h-full rounded-xl border border-[var(--line)] bg-white min-h-[300px]"></iframe>
+        </div>
+      </div>
+
       <!-- Standard Workbench / A/B Compare Output Area -->
       <div id="workbenchOutputArea" class="flex-1 overflow-y-auto p-4 space-y-3">
         <div id="workbenchMessages" class="space-y-3">
@@ -224,7 +242,13 @@
 
       <!-- Bottom Prompt Composer -->
       <div id="composerBar" class="p-3 border-t border-[var(--line)] bg-[var(--paper)] shrink-0 space-y-2">
+        <div id="studioAttachPill" class="hidden items-center justify-between px-2.5 py-1 rounded-lg bg-[var(--soft)] text-[11px] font-mono">
+          <span id="studioAttachName" class="truncate text-[var(--accent)] font-semibold"></span>
+          <button type="button" onclick="clearStudioAttachment()" class="text-[var(--muted)] hover:text-rose-500 ml-2">✕</button>
+        </div>
         <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] font-mono">
+          <input type="file" id="studioFileInput" accept=".txt,.md,.py,.js,.ts,.html,.css,.json,.csv,.sx,.png,.jpg,.jpeg,.webp" class="hidden" onchange="handleStudioFile(event)" />
+          <button type="button" onclick="document.getElementById('studioFileInput').click()" class="sx-btn-outline px-2 py-0.5 rounded-md">📎 Dosya/Görsel</button>
           <button type="button" onclick="prefillPrompt('/kod ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/kod</button>
           <button type="button" onclick="prefillPrompt('/resim ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/resim</button>
           <button type="button" onclick="prefillPrompt('/ses ')" class="sx-btn-outline px-2 py-0.5 rounded-md">/ses</button>
@@ -244,6 +268,8 @@
         <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[var(--muted)] mb-2">Model &amp; Çalıştırma Ayarları</div>
         <label class="block text-[11px] font-semibold mb-1">Birincil Model</label>
         <select id="modelSelectA" class="w-full rounded-xl sx-btn-outline px-2.5 py-2 text-xs font-semibold">
+          <option value="synaxcode-apex">SynaxCode Apex 1.0 (Konsensüs + Ajan)</option>
+          <option value="synax-strata">SYNAX + Strata Mini (1.1 GB · Tool-Ready)</option>
           <option value="synax-omni-ultra">SYNAX-OMNI 2.0 Ultra</option>
           <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
           <option value="synax-core-1.5">SYNAX-Core 2.0</option>
@@ -256,8 +282,9 @@
         <div id="modelBWrap" class="hidden mt-2.5">
           <label class="block text-[11px] font-semibold mb-1">Karşılaştırma Modeli (Model B)</label>
           <select id="modelSelectB" class="w-full rounded-xl sx-btn-outline px-2.5 py-2 text-xs font-semibold">
-            <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
             <option value="synax-omni-ultra">SYNAX-OMNI 2.0 Ultra</option>
+            <option value="synaxcode-apex">SynaxCode Apex 1.0 (Konsensüs + Ajan)</option>
+            <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
             <option value="synax-silicon-code">SYNAX-Silicon &amp; Code 2.0</option>
             <option value="synax-turbo-flash">SYNAX-Turbo 2.0 Flash</option>
             <option value="synax-core-1.5">SYNAX-Core 2.0</option>
@@ -274,6 +301,10 @@
           <input type="range" id="tempSlider" min="0" max="1" step="0.05" value="0.40" oninput="document.getElementById('tempLabel').textContent=Number(this.value).toFixed(2)" class="w-full accent-[var(--accent)]" />
         </div>
 
+        <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
+          <span>⚡ Otonom Ajan (Çok Adımlı)</span>
+          <input type="checkbox" id="agentModeCheck" checked class="accent-[var(--accent)]" />
+        </label>
         <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
           <span>🧠 DeepThink (Muhakeme)</span>
           <input type="checkbox" id="deepThinkCheck" class="accent-[var(--accent)]" />
@@ -335,6 +366,82 @@
     let studioMode = 'workbench';
     let studioHistory = [];
     let isRunning = false;
+    let studioAttachedText = '';
+    let studioAttachedImage = '';
+    let currentBuildHtml = '<!DOCTYPE html><html><body style="font-family:system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh;color:#64748b;">Henüz canlı HTML/SVG çıktısı üretilmedi. Bir web uygulaması veya grafik isteyin.</body></html>';
+
+    function handleStudioFile(ev) {
+      const f = ev.target && ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const pill = document.getElementById('studioAttachPill');
+      const nameEl = document.getElementById('studioAttachName');
+      if (f.type && f.type.startsWith('image/')) {
+        const r = new FileReader();
+        r.onload = () => {
+          studioAttachedImage = String(r.result || '');
+          studioAttachedText = '';
+          if (nameEl) nameEl.textContent = '🖼️ ' + f.name;
+          if (pill) { pill.classList.remove('hidden'); pill.classList.add('flex'); }
+        };
+        r.readAsDataURL(f);
+      } else {
+        const r = new FileReader();
+        r.onload = () => {
+          studioAttachedText = `\n\n[EK DOSYA: ${f.name}]\n` + String(r.result || '').slice(0, 12000);
+          studioAttachedImage = '';
+          if (nameEl) nameEl.textContent = '📄 ' + f.name;
+          if (pill) { pill.classList.remove('hidden'); pill.classList.add('flex'); }
+        };
+        r.readAsText(f);
+      }
+    }
+
+    function clearStudioAttachment() {
+      studioAttachedText = '';
+      studioAttachedImage = '';
+      const inp = document.getElementById('studioFileInput');
+      if (inp) inp.value = '';
+      const pill = document.getElementById('studioAttachPill');
+      if (pill) { pill.classList.add('hidden'); pill.classList.remove('flex'); }
+    }
+
+    function extractStudioBuildHtml(txt) {
+      const s = String(txt || '');
+      const mHtml = s.match(/```html\s*([\s\S]*?)```/i);
+      if (mHtml && mHtml[1]) return mHtml[1].trim();
+      const mSvg = s.match(/```svg\s*([\s\S]*?)```/i);
+      if (mSvg && mSvg[1]) return `<!DOCTYPE html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0b121e;">${mSvg[1].trim()}</body></html>`;
+      return '';
+    }
+
+    function openBuildPreview(html) {
+      if (html) currentBuildHtml = html;
+      const frame = document.getElementById('buildPreviewFrame');
+      const ed = document.getElementById('buildCodeEditor');
+      if (ed) ed.value = currentBuildHtml;
+      if (frame) frame.srcdoc = currentBuildHtml;
+      setStudioMode('build');
+    }
+
+    function syncBuildFromEditor() {
+      const ed = document.getElementById('buildCodeEditor');
+      const frame = document.getElementById('buildPreviewFrame');
+      if (ed) currentBuildHtml = ed.value;
+      if (frame) frame.srcdoc = currentBuildHtml;
+    }
+
+    function openBuildInNewTab() {
+      const blob = new Blob([currentBuildHtml], { type: 'text/html;charset=utf-8' });
+      window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+    }
+
+    function downloadBuildHtml() {
+      const blob = new Blob([currentBuildHtml], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'synax-studio-app.html';
+      a.click();
+    }
 
     const STUDIO_PRESETS = {
       fullstack: {
@@ -371,7 +478,7 @@
 
     function setStudioMode(mode) {
       studioMode = mode;
-      ['workbench', 'compare', 'json', 'sxlab'].forEach(m => {
+      ['workbench', 'compare', 'build', 'json', 'sxlab'].forEach(m => {
         const b = document.getElementById('modeBtn-' + m);
         if (b) b.classList.toggle('sx-mode-active', m === mode);
       });
@@ -379,10 +486,17 @@
       document.getElementById('modelBWrap').classList.toggle('hidden', mode !== 'compare');
       document.getElementById('compareOutputGrid').classList.toggle('hidden', mode !== 'compare');
       document.getElementById('workbenchMessages').classList.toggle('hidden', mode === 'compare');
+      document.getElementById('buildPreviewPanel').classList.toggle('hidden', mode !== 'build');
       document.getElementById('sxLabPanel').classList.toggle('hidden', mode !== 'sxlab');
-      document.getElementById('workbenchOutputArea').classList.toggle('hidden', mode === 'sxlab');
+      document.getElementById('workbenchOutputArea').classList.toggle('hidden', mode === 'sxlab' || mode === 'build');
       document.getElementById('composerBar').classList.toggle('hidden', mode === 'sxlab');
       document.getElementById('forceJsonCheck').checked = (mode === 'json');
+      if (mode === 'build') {
+        const frame = document.getElementById('buildPreviewFrame');
+        const ed = document.getElementById('buildCodeEditor');
+        if (ed && !ed.value) ed.value = currentBuildHtml;
+        if (frame && !frame.srcdoc) frame.srcdoc = currentBuildHtml;
+      }
     }
 
     function setSystemPersona(kind) {
@@ -430,27 +544,39 @@
       return `<pre class="whitespace-pre-wrap">${escapeHtml(s)}</pre>`;
     }
 
-    async function callSynaxApi(prompt, modelKey) {
+    function buildStudioRequest(prompt, modelKey, stream) {
       const sysBase = document.getElementById('systemPromptBox').value.trim();
       const useJson = document.getElementById('forceJsonCheck').checked || studioMode === 'json';
       const schemaTxt = document.getElementById('jsonSchemaBox').value.trim();
       const fullSys = useJson
         ? `${sysBase}\n\nSADECE geçerli JSON döndür. Hedef şema:\n${schemaTxt}`
         : sysBase;
-      const t0 = performance.now();
-      const resp = await fetch('api.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const headers = { 'Content-Type': 'application/json' };
+      if (stream) headers['Accept'] = 'text/event-stream, application/json';
+      const tok = (window.SYNAX_VAULT && window.SYNAX_VAULT.getToken) ? window.SYNAX_VAULT.getToken() : '';
+      if (tok) headers['X-SYNAX-SOVEREIGN-TOKEN'] = tok;
+      return {
+        headers,
         body: JSON.stringify({
-          prompt,
-          user_model: modelKey,
-          system_prompt: fullSys,
+          prompt: prompt + (studioAttachedText || ''),
+          user_model: modelKey === 'synax-strata' ? 'synax-core-1.5' : modelKey,
+          provider_preference: modelKey === 'synax-strata' ? 'strata' : 'auto',
+          custom_system_prompt: fullSys,
           temperature: Number(document.getElementById('tempSlider').value || 0.4),
           deep_think: document.getElementById('deepThinkCheck').checked,
-          web_rag: document.getElementById('webRagCheck').checked,
-          history: studioHistory.slice(-8)
+          agent_mode: document.getElementById('agentModeCheck') ? document.getElementById('agentModeCheck').checked : true,
+          web_search: document.getElementById('webRagCheck').checked,
+          messages: studioHistory.slice(-12),
+          image_data_url: studioAttachedImage || '',
+          stream: !!stream
         })
-      });
+      };
+    }
+
+    async function callSynaxApi(prompt, modelKey) {
+      const t0 = performance.now();
+      const req = buildStudioRequest(prompt, modelKey, false);
+      const resp = await fetch('api.php', { method: 'POST', headers: req.headers, body: req.body });
       const data = await resp.json();
       const ms = Math.round(performance.now() - t0);
       return { ok: resp.ok, data, ms };
@@ -486,12 +612,94 @@
           document.getElementById('telModel').textContent = `${modelA} vs ${modelB}`;
           saveRunRecord(prompt, modelA + ' vs ' + modelB, Math.max(resA.ms, resB.ms));
         } else {
+          if (studioMode === 'build') setStudioMode('workbench');
           const msgWrap = document.getElementById('workbenchMessages');
           msgWrap.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-2xl bg-[var(--soft)] border border-[var(--accent)]/25 text-xs"><div class="font-mono text-[10px] font-bold text-[var(--accent)] mb-1">KULLANICI</div><div class="whitespace-pre-wrap">${escapeHtml(prompt)}</div></div>`);
           box.value = '';
-          const res = await callSynaxApi(prompt, modelA);
-          const reply = res.data.reply || res.data.error || 'Yanıt alınamadı.';
+
+          const cardId = 'stCard_' + Date.now();
+          msgWrap.insertAdjacentHTML('beforeend', `<div id="${cardId}" class="p-3.5 rounded-2xl sx-surface text-xs space-y-2"><div class="flex items-center justify-between"><span class="font-mono text-[10px] font-bold text-[var(--accent)]" data-role="label">${escapeHtml(modelA)}</span><span class="font-mono text-[10px] text-[var(--muted)]" data-role="meta">Canlı akış…</span></div><div class="hidden flex-wrap gap-1.5" data-role="tools"></div><details class="hidden rounded-xl border border-[var(--line)] px-2.5 py-1.5" data-role="thinkWrap"><summary class="cursor-pointer font-mono text-[10.5px] font-semibold text-[var(--accent)]">🧠 Canlı Düşünme Süreci</summary><div class="mt-1 font-mono text-[10.5px] text-[var(--muted)] whitespace-pre-wrap max-h-40 overflow-y-auto" data-role="thinkBody"></div></details><div class="sx-md leading-relaxed" data-role="body"><span class="text-[var(--muted)]">Bağlanıyor…</span></div></div>`);
+          const cardEl = document.getElementById(cardId);
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+          const t0 = performance.now();
+          const req = buildStudioRequest(prompt, modelA, true);
+          clearStudioAttachment();
+          const resp = await fetch('api.php', { method: 'POST', headers: req.headers, body: req.body });
+          const ct = (resp.headers.get('content-type') || '').toLowerCase();
+
+          let reply = '';
+          let doneData = null;
+          const toolsEl = cardEl.querySelector('[data-role="tools"]');
+          const thinkWrap = cardEl.querySelector('[data-role="thinkWrap"]');
+          const thinkBody = cardEl.querySelector('[data-role="thinkBody"]');
+          const bodyEl = cardEl.querySelector('[data-role="body"]');
+          const labelEl = cardEl.querySelector('[data-role="label"]');
+          const metaEl = cardEl.querySelector('[data-role="meta"]');
+
+          if (resp.ok && ct.includes('text/event-stream') && resp.body) {
+            const reader = resp.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buf = '';
+            let sseEv = 'message';
+            let lastMdTs = 0;
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buf += decoder.decode(value, { stream: true });
+              let nl;
+              while ((nl = buf.indexOf('\n')) !== -1) {
+                const line = buf.slice(0, nl).trim();
+                buf = buf.slice(nl + 1);
+                if (line.startsWith('event:')) {
+                  sseEv = line.slice(6).trim();
+                } else if (line.startsWith('data:')) {
+                  const raw = line.slice(5).trim();
+                  if (!raw) continue;
+                  try {
+                    const ev = JSON.parse(raw);
+                    if (sseEv === 'tool' && ev.name) {
+                      toolsEl.classList.remove('hidden');
+                      toolsEl.classList.add('flex');
+                      const icon = ev.name === 'web_search' ? '🔍' : (ev.name === 'fetch_url' ? '🌐' : (ev.name === 'pubmed_search' ? '🧬' : (ev.name === 'calc_eval' ? '🧮' : (ev.name === 'consensus' ? '⚡' : '🎬'))));
+                      const tid = cardId + '_t_' + String(ev.name).replace(/[^a-zA-Z0-9]/g, '');
+                      let pill = document.getElementById(tid);
+                      if (!pill) {
+                        pill = document.createElement('span');
+                        pill.id = tid;
+                        pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--soft)] border border-[var(--line)] font-mono text-[10px]';
+                        toolsEl.appendChild(pill);
+                      }
+                      pill.innerHTML = `${icon} ${escapeHtml(ev.name)} · <span class="text-[var(--accent)]">${escapeHtml(ev.summary || ev.status || '')}</span>`;
+                    } else if (sseEv === 'think' && ev.token) {
+                      thinkWrap.classList.remove('hidden');
+                      thinkBody.textContent += ev.token;
+                    } else if (sseEv === 'delta' && ev.token) {
+                      reply += ev.token;
+                      const now = performance.now();
+                      if ((now - lastMdTs) >= 85) {
+                        lastMdTs = now;
+                        bodyEl.innerHTML = renderMd(reply);
+                      }
+                    } else if (sseEv === 'done') {
+                      doneData = ev;
+                    } else if (sseEv === 'error') {
+                      reply = ev.reply || ev.error || 'Akış hatası.';
+                    }
+                  } catch (_) {}
+                }
+              }
+            }
+          } else {
+            const j = await resp.json().catch(() => ({}));
+            doneData = j;
+            reply = j.reply || j.error || 'Yanıt alınamadı.';
+          }
+
+          if (doneData && doneData.reply) reply = doneData.reply;
+          const ms = Math.round(performance.now() - t0);
           studioHistory.push({ role: 'user', content: prompt }, { role: 'assistant', content: reply });
+
           let jsonBadge = '';
           if (studioMode === 'json' || document.getElementById('forceJsonCheck').checked) {
             try {
@@ -502,13 +710,24 @@
               jsonBadge = '<span class="ml-2 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500 font-mono text-[10px]">⚠ Serbest Metin</span>';
             }
           }
-          msgWrap.insertAdjacentHTML('beforeend', `<div class="p-3.5 rounded-2xl sx-surface text-xs"><div class="flex items-center justify-between mb-1.5"><span class="font-mono text-[10px] font-bold text-[var(--accent)]">${escapeHtml(res.data.model_label || modelA)}${jsonBadge}</span><span class="font-mono text-[10px] text-[var(--muted)]">${res.ms} ms</span></div><div class="sx-md leading-relaxed">${renderMd(reply)}</div></div>`);
-          msgWrap.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          document.getElementById('telStatus').textContent = res.ok ? 'Başarılı' : 'Hata';
-          document.getElementById('telLatency').textContent = `${res.ms} ms`;
-          document.getElementById('telModel').textContent = res.data.model_label || modelA;
-          document.getElementById('telSources').textContent = String((res.data.sources || []).length);
-          saveRunRecord(prompt, modelA, res.ms);
+
+          const finalLabel = (doneData && doneData.model_label) || modelA;
+          labelEl.innerHTML = `${escapeHtml(finalLabel)}${jsonBadge}`;
+          metaEl.textContent = `${ms} ms`;
+          bodyEl.innerHTML = renderMd(reply);
+
+          const builtHtml = extractStudioBuildHtml(reply);
+          if (builtHtml) {
+            currentBuildHtml = builtHtml;
+            cardEl.insertAdjacentHTML('beforeend', `<div class="pt-1 flex justify-end"><button type="button" onclick="openBuildPreview(currentBuildHtml)" class="sx-btn-primary px-3 py-1 rounded-lg text-[11px]">👁️ Canlı Build Önizle</button></div>`);
+          }
+
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          document.getElementById('telStatus').textContent = resp.ok ? 'Başarılı' : 'Hata';
+          document.getElementById('telLatency').textContent = `${ms} ms`;
+          document.getElementById('telModel').textContent = finalLabel;
+          document.getElementById('telSources').textContent = String(((doneData && doneData.sources) || []).length);
+          saveRunRecord(prompt, finalLabel, ms);
         }
       } catch (e) {
         document.getElementById('telStatus').textContent = 'Bağlantı Hatası';

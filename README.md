@@ -2,15 +2,14 @@
 
 <img src="https://raw.githubusercontent.com/ofaemd-creator/synax/main/assets/studio/synax-master-logo.jpg" alt="SYNAX Master Logo v6.0" width="175" style="border-radius: 28px;" />
 
-# 🚀 SYNAX-OMNI v6.0 — Süper-LLM & 3D Pixar-Tycoon Agent Office Ekosistemi
-### **Dr. Ömer Faruk Aydın (`@ofaemd-creator`) · Klinik Karar Destek, Otonom Biyomedikal Sıfır-Sapma (`V_{k+1} < V_k`), 0-ULP Formal Doğrulama ve Çoklu-Ajan Yapay Zeka Stüdyosu**
+# 🚀 SYNAX 2.0 & SYNAX-OMNI v7.6 — Sovereign AI, SynaxMagicZIP (SMZ) & Polyglot Ekosistemi
+### **Dr. Ömer Faruk Aydın (`@ofaemd-creator`) · SYNAX 2.0 (`.sx`) Programlama Dili, SynaxMagicZIP (SMZ) Sıkıştırılmış Vektör Bellek, Akıllı Görev Yönlendiricisi, 3D Kasa Kapısı & Çoklu-Ajan Stüdyosu**
 
 [![Canlı Web Stüdyosu](https://img.shields.io/badge/🌐_Canlı_Süper--LLM_&_3D_Ofis-synaxcode.com-f59e0b?style=for-the-badge)](https://synaxcode.com)
 [![Akademik Portal](https://img.shields.io/badge/🏛️_Akademik_&_PRISMA_2020-synaxcode.org-10b981?style=for-the-badge)](https://synaxcode.org)
 [![Bulut游Playground](https://img.shields.io/badge/⚡_Bulut_Derleyici-synaxcode.online-06b6d4?style=for-the-badge)](https://synaxcode.online)
-[![macOS Masaüstü Uygulaması](https://img.shields.io/badge/💻_Masaüstü_Uygulaması-SYNAX_Studio_v6.0-a855f7?style=for-the-badge)](https://github.com/ofaemd-creator/synax-agent-office/releases/latest)
-[![VS Code Marketplace](https://img.shields.io/badge/🧩_VS_Code_&_Cursor_Eklentisi-v7.4.0-38bdf8?style=for-the-badge)](https://github.com/ofaemd-creator/synax/tree/main/editors/vscode-synax)
-[![Agent Skill Packs](https://img.shields.io/badge/✨_Agent_Skill_Packs-55+_Production_Skills-ec4899?style=for-the-badge)](./skills/README.md)
+[![SynaxMagicZIP](https://img.shields.io/badge/🧬_SMZ_Core-synax--magic--zip-14b8a6?style=for-the-badge)](https://github.com/ofaemd-creator/synax-magic-zip)
+[![Agent Skills](https://img.shields.io/badge/✨_İndirilebilir_Skiller-synax--skills-ec4899?style=for-the-badge)](https://github.com/ofaemd-creator/synax-skills)
 
 </div>
 
@@ -18,15 +17,15 @@
 
 ## 🗺️ Sürüm Haritası ve Yetkili Kaynak (Unified Version Matrix)
 
-Bu depo birden fazla bileşeni barındırır; bileşen sürümleri farklı yaşam döngülerine sahiptir ve tek yetkili kaynak bu deponun kök dizinidir (`src/synax/`, `sites/`, `editors/`). `releases/` altındaki dosyalar dondurulmuş dağıtım çıktılarıdır (kaynak olarak düzenlenmez).
+Bu depo birden fazla bileşeni barındırır; tek yetkili kaynak bu deponun kök dizinidir (`src/synax/`, `sites/`, `deploy/sovereign-llm/`, `editors/`).
 
 | Bileşen | Sürüm | Durum | Kaynak Konumu |
 | --- | --- | --- | --- |
-| **SYNAX Dil & Derleyici Çekirdeği (`.sx`)** | `1.0.0` (`pyproject.toml`) | Beta / Aktif | [`src/synax/`](./src/synax/), [`ROADMAP.md`](./ROADMAP.md) |
-| **SYNAX-OMNI Web & 3D Ajan Ofisi** | `v6.0` / `v7.4` | Üretim | [`sites/`](./sites/) |
-| **SYNAX Chat VS Code Eklentisi** | `v7.4.0` | Paketli `.vsix` | [`editors/vscode-synax/`](./editors/vscode-synax/) |
-| **SYNAX Code VS Code Eklentisi** | `v1.0.0` | Paketli `.vsix` | [`editors/vscode-synax-code/`](./editors/vscode-synax-code/) |
-| **SYNAX Social Studio** | `v2.0` | Üretim | `YAZILIM_PROJELERI/synax-instagram-automation` |
+| **SYNAX 2.0 Dil & Program Runtime (`.sx`)** | `2.0.0` | Üretim / Aktif | [`src/synax/`](./src/synax/), [`docs/SYNAX_LANGUAGE_SPEC.md`](./docs/SYNAX_LANGUAGE_SPEC.md) |
+| **SynaxMagicZIP (SMZ) & `synax-strata-mini`** | `3.0` | Üretim (`<1.2 GB RAM`) | [`deploy/sovereign-llm/`](./deploy/sovereign-llm/), [`ofaemd-creator/synax-magic-zip`](https://github.com/ofaemd-creator/synax-magic-zip) |
+| **SYNAX-OMNI Web, 3D Kasa & Çalışma Modları** | `v7.6` | Üretim | [`sites/`](./sites/) (`Hızlı` · `Dengeli` · `Derin`, Native Vector Art 3.0, AlterSend) |
+| **SYNAX Chat & Code VS Code Eklentileri** | `v7.4.0` / `v1.0.0` | Paketli `.vsix` | [`editors/vscode-synax/`](./editors/vscode-synax/), [`editors/vscode-synax-code/`](./editors/vscode-synax-code/) |
+| **Açık İndirilebilir Agent Skill Paketi** | `v1.0` | Public | [`ofaemd-creator/synax-skills`](https://github.com/ofaemd-creator/synax-skills) |
 
 ---
 
