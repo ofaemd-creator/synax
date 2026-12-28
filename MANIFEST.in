@@ -16,4 +16,5 @@ include synapse_brain.json
 recursive-include include *.h *.hpp
 recursive-include spec *.ebnf *.md
 recursive-include examples *.sx *.lock
-recursive-include src/synax *.py
+recursive-include src/synax *.py *.h
+recursive-include programs *.sx

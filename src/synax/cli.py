@@ -92,6 +92,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     sub.add_parser("list-ops", help="List SYNAX 1.0 keywords, safety rules, and builtins")
 
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("run", "check"):
+        from synax.program import komut
+        if (rc := komut(argv[0], argv[1:])) is not None:
+            return rc
     args = parser.parse_args(argv)
     if args.command == "check":
         return cmd_check(args.file)

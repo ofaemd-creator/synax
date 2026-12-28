@@ -1,0 +1,300 @@
+synax 2.0
+// SynaxMagicZIP: bağlam karıştırmalı kayıpsız arşivleyici.
+// Yalnız tamsayı hesabı kullanır; aynı arşiv her makinede bit bit aynı açılır.
+//   smz paketle ARSIV.smz DOSYA_VEYA_KLASOR...   |   smz ac ARSIV.smz HEDEF   |   smz liste ARSIV.smz
+
+struct Model {
+  tablo: [[u32]],      // bağlam -> olasılık (22 bit) + sayaç (10 bit)
+  baglam: [int],       // bayt sınırında hesaplanan bağlam özetleri
+  yer: [int],          // bu bit için tablo konumları
+  giris: [int],
+  agirlik1: [int], agirlik2: [int],
+  sikma: [u16], germe: [int], ters: [int],
+  apm1: [u16], apm2: [u16],
+  gecmis: [u8], sonyer: [u32],
+  durum: [int]         // aşağıdaki D_ konumları
+}
+
+fn N() -> int { return 9 }                 // bağlam sayısı
+fn G() -> int { return 20 }                // karıştırıcı girişi: 2*N + eşleşme + sabit
+fn MASKE() -> int { return 4194303 }
+// durum konumları
+fn C0() -> int { return 0 }  fn ESLEN() -> int { return 1 }  fn ESYER() -> int { return 2 }  fn KELIME() -> int { return 3 }
+fn ONCEKI() -> int { return 4 }  fn P1() -> int { return 5 }  fn P2() -> int { return 6 }  fn A1() -> int { return 7 }
+fn A2() -> int { return 8 }  fn S1() -> int { return 9 }  fn S2() -> int { return 10 }  fn BEK() -> int { return 11 }
+
+fn karis(a: int, b: int) -> int {
+  let x = ((a ^ (b * 40503)) & 0x7fffffff) * 2654435761
+  return (x ^ (x >> 29)) & 0xffffffffff
+}
+
+fn yeni_model() -> Model {
+  let n: [int] = [22, 36, 60, 98, 162, 267, 439, 720, 1179, 1921, 3108, 4971, 7812, 11955, 17625, 24743, 32768, 40793, 47911, 53581, 57724, 60565, 62428, 63615, 64357, 64816, 65097, 65269, 65374, 65438, 65476, 65500, 65514]
+  let sikma: [u16] = []
+  for i in 0..4096 {
+    let d = i & 127  let k = i >> 7
+    push(sikma, (n[k] * (128 - d) + n[k + 1] * d + 64) >> 7)
+  }
+  let germe: [int] = []
+  var j = 0
+  for p in 0..4096 {
+    while j < 4095 && sikma[j] < p * 16 + 8 { j += 1 }
+    push(germe, j - 2048)
+  }
+  let ters: [int] = []
+  for i in 0..1024 { push(ters, 1310720 / (20 * i + 26)) }
+  let tablo: [[u32]] = []
+  for i in 0..N() { push(tablo, fill(MASKE() + 1, 2147483648)) }
+  let apm: [u16] = []
+  for c in 0..65536 { for k in 0..33 { push(apm, n[k]) } }
+  let d: [int] = fill(12, 0)
+  d[C0()] = 1
+  let m = Model{
+    tablo: tablo, baglam: fill(N(), 0), yer: fill(N(), 0), giris: fill(G(), 0),
+    agirlik1: fill(G() * 256, 14000), agirlik2: fill(G() * 2048, 14000),
+    sikma: sikma, germe: germe, ters: ters, apm1: apm, apm2: apm[..],
+    gecmis: [], sonyer: fill(1048576, 0), durum: d
+  }
+  return m
+}
+
+fn apm_bak(m: Model, t: [u16], s: int, bag: int, yaz: int) -> int {
+  let k = (s + 2048) >> 7  let d = (s + 2048) & 127
+  let i = bag * 33 + k
+  if d >= 64 { m.durum[yaz] = i + 1 } else { m.durum[yaz] = i }
+  return (t[i] * (128 - d) + t[i + 1] * d) >> 7
+}
+
+fn kirp(x: int, a: int, b: int) -> int { if x < a { return a } if x > b { return b } return x }
+
+// Sıradaki bitin 1 olma olasılığı, 1..65535
+fn tahmin(m: Model) -> int {
+  let d = m.durum  let g = m.giris  let c0 = d[C0()]
+  for i in 0..N() {
+    let y = karis(m.baglam[i], c0 * 7919 + i) & MASKE()
+    m.yer[i] = y
+    let v = m.tablo[i][y]  let say = v & 1023  let p = v >> 20
+    if say == 0 { g[2 * i] = 0  g[2 * i + 1] = 0 }
+    else {
+      g[2 * i] = m.germe[p]
+      g[2 * i + 1] = (p - 2048) * kirp(say, 1, 8) / 8
+    }
+  }
+  var es = 0
+  g[2 * N()] = 0
+  d[BEK()] = -1
+  if d[ESLEN()] > 0 {
+    let b = m.gecmis[d[ESYER()]] | 256
+    var bitler = 0  var c = c0
+    while c > 1 { bitler += 1  c = c >> 1 }
+    if b >> (8 - bitler) == c0 {
+      let bit = (b >> (7 - bitler)) & 1
+      es = kirp(d[ESLEN()], 1, 31)
+      let guc = kirp(es * 64, 0, 2047)
+      if bit == 1 { g[2 * N()] = guc } else { g[2 * N()] = -guc }
+      d[BEK()] = bit
+    } else { d[ESLEN()] = 0 }
+  }
+  g[2 * N() + 1] = 256
+  let s1 = c0 * G()
+  var onceki = 0
+  if len(m.gecmis) > 0 { onceki = m.gecmis[len(m.gecmis) - 1] }
+  let s2 = ((es / 4) * 256 + onceki) * G()
+  var t1 = 0  var t2 = 0
+  for i in 0..G() { t1 += g[i] * m.agirlik1[s1 + i]  t2 += g[i] * m.agirlik2[s2 + i] }
+  let x1 = kirp(t1 >> 16, -2047, 2047)  let x2 = kirp(t2 >> 16, -2047, 2047)
+  d[S1()] = s1  d[S2()] = s2
+  d[P1()] = m.sikma[x1 + 2048]  d[P2()] = m.sikma[x2 + 2048]
+  let x = (x1 + x2) >> 1
+  let p = m.sikma[x + 2048]
+  let a1 = apm_bak(m, m.apm1, x, onceki * 256 + c0, A1())
+  let a2 = apm_bak(m, m.apm2, x, (karis(m.baglam[2], 77) & 255) * 256 + c0, A2())
+  return kirp((2 * p + a1 + a2) >> 2, 32, 65503)
+}
+
+fn ogren_apm(t: [u16], i: int, bit: int) {
+  if bit == 1 { t[i] += (65535 - t[i]) >> 6 } else { t[i] -= t[i] >> 6 }
+}
+
+fn guncelle(m: Model, bit: int) {
+  let d = m.durum  let g = m.giris
+  for i in 0..N() {
+    let v = m.tablo[i][m.yer[i]]
+    var say = v & 1023  var p = v >> 10
+    let hedef = bit * 4194303
+    p += ((hedef - p) * m.ters[say]) >> 16
+    if say < 127 { say += 1 }
+    m.tablo[i][m.yer[i]] = (p << 10) | say
+  }
+  let e1 = ((bit << 16) - d[P1()]) * 10  let e2 = ((bit << 16) - d[P2()]) * 10
+  let s1 = d[S1()]  let s2 = d[S2()]
+  for i in 0..G() {
+    m.agirlik1[s1 + i] += (g[i] * e1 + 524288) >> 20
+    m.agirlik2[s2 + i] += (g[i] * e2 + 524288) >> 20
+  }
+  ogren_apm(m.apm1, d[A1()], bit)  ogren_apm(m.apm2, d[A2()], bit)
+  if d[BEK()] >= 0 && d[BEK()] != bit { d[ESLEN()] = 0 }
+  d[C0()] = d[C0()] * 2 + bit
+  if d[C0()] >= 256 { bayt_bitti(m, d[C0()] & 255) }
+}
+
+fn bayt_bitti(m: Model, c: int) {
+  let d = m.durum  let h = m.gecmis
+  push(h, c)  d[C0()] = 1
+  let n = len(h)
+  // eşleşme: son 6 baytın önceki geçtiği yer
+  if d[ESLEN()] > 0 { d[ESLEN()] += 1  d[ESYER()] += 1 }
+  var z = 0
+  let b = m.baglam
+  b[0] = 0
+  for i in 1..7 {
+    if n >= i { z = karis(z, h[n - i] + 1) }
+    if i <= 6 { b[i] = z + i }
+  }
+  if n >= 6 {
+    let k = z & 1048575
+    if d[ESLEN()] == 0 && m.sonyer[k] > 0 {
+      d[ESYER()] = m.sonyer[k]
+      while d[ESLEN()] < 32 && d[ESLEN()] < d[ESYER()] && h[d[ESYER()] - 1 - d[ESLEN()]] == h[n - 1 - d[ESLEN()]] { d[ESLEN()] += 1 }
+    }
+    m.sonyer[k] = n
+  }
+  // kelime ve önceki kelime bağlamı
+  var k = c
+  if c >= 'A' && c <= 'Z' { k = c + 32 }
+  if (k >= 'a' && k <= 'z') || k >= 128 || (k >= '0' && k <= '9') { d[KELIME()] = karis(d[KELIME()], k + 1) }
+  else if d[KELIME()] != 0 { d[ONCEKI()] = d[KELIME()]  d[KELIME()] = 0 }
+  b[7] = karis(d[KELIME()], 1001 + c)
+  b[8] = karis(karis(d[KELIME()], d[ONCEKI()] & 0xffffffff), 2003 + c)
+}
+
+fn sikistir(v: str) -> str {
+  let m = yeni_model()  let o: [u8] = []
+  var a = 0  var b = 0xffffffff
+  for c in v {
+    for i in 0..8 {
+      let bit = (c >> (7 - i)) & 1
+      let orta = a + (((b - a) * tahmin(m)) >> 16)
+      if bit == 1 { b = orta } else { a = orta + 1 }
+      guncelle(m, bit)
+      while (a ^ b) & 0xff000000 == 0 { push(o, b >> 24)  a = (a << 8) & 0xffffffff  b = ((b << 8) & 0xffffffff) | 255 }
+    }
+  }
+  for i in 0..4 { push(o, (a >> (24 - 8 * i)) & 255) }
+  return text(o)
+}
+
+fn coz(v: str, n: int) -> str {
+  let m = yeni_model()
+  var a = 0  var b = 0xffffffff  var x = 0  var yer = 0
+  for i in 0..4 { x = x * 256 + bayt(v, yer)  yer += 1 }
+  while len(m.gecmis) < n {
+    let orta = a + (((b - a) * tahmin(m)) >> 16)
+    var bit = 0
+    if x <= orta { bit = 1  b = orta } else { a = orta + 1 }
+    guncelle(m, bit)
+    while (a ^ b) & 0xff000000 == 0 {
+      a = (a << 8) & 0xffffffff  b = ((b << 8) & 0xffffffff) | 255
+      x = ((x << 8) & 0xffffffff) | bayt(v, yer)  yer += 1
+    }
+  }
+  return text(m.gecmis)
+}
+
+fn bayt(v: str, i: int) -> int { if i < len(v) { return v[i] } return 0 }
+
+fn crc32(v: str) -> int {
+  let t: [int] = []
+  for i in 0..256 { var c = i  for k in 0..8 { if c & 1 == 1 { c = (c >> 1) ^ 0xedb88320 } else { c = c >> 1 } } push(t, c) }
+  var c = 0xffffffff
+  for b in v { c = t[(c ^ b) & 255] ^ (c >> 8) }
+  return c ^ 0xffffffff
+}
+
+fn sayi(n: int, bayt: int) -> str { let o: [u8] = []  for i in 0..bayt { push(o, (n >> (8 * i)) & 255) } return text(o) }
+fn oku_sayi(v: str, i: int, bayt: int) -> int {
+  if i + bayt > len(v) { panic("arşiv bozuk: beklenenden kısa") }
+  var n = 0  for k in 0..bayt { n = n | (v[i + k] << (8 * k)) } return n
+}
+
+// Kayıt: tür (D dosya, K klasör), ad uzunluğu, ad, boy, içerik
+fn topla(yol: str, ad: str, arsiv: str, o: [str]) {
+  if is_link(yol) { eprint("atlandı (sembolik bağ):", yol)  return }
+  if is_dir(yol) {
+    push(o, "K" + sayi(len(ad), 4) + ad + sayi(0, 6))
+    for a in list_dir(yol) { topla(yol + "/" + a, ad + "/" + a, arsiv, o) }
+  } else if yol != arsiv && yol != arsiv + ".yarim" {
+    let v = read(yol)
+    push(o, "D" + sayi(len(ad), 4) + ad + sayi(len(v), 6))  push(o, v)
+  }
+}
+
+fn son_ad(yol: str) -> str {
+  var son = len(yol)
+  while son > 1 && yol[son - 1] == '/' { son -= 1 }
+  let p = split(yol[..son], "/")
+  let ad = p[len(p) - 1]
+  if ad == "" || ad == "." || ad == ".." { panic("adı belli bir dosya veya klasör verin: " + yol) }
+  return ad
+}
+
+fn ice_ac(arsiv: str) -> str {
+  let v = read(arsiv)
+  if len(v) < 14 || v[..4] != "SMZ2" { panic("SynaxMagicZIP arşivi değil") }
+  // Olasılık tavanı (65503/65536) bir baytta en çok ~1376 bayt taşır; fazlası bozuk başlıktır.
+  if oku_sayi(v, 4, 6) > len(v) * 1400 { panic("arşiv bozuk: imkânsız uzunluk") }
+  let ham = coz(v[14..], oku_sayi(v, 4, 6))
+  if crc32(ham) != oku_sayi(v, 10, 4) { panic("arşiv bozuk: sağlama tutmuyor") }
+  return ham
+}
+
+fn guvenli(ad: str) -> bool {
+  for p in split(ad, "/") { if p == "" || p == "." || p == ".." { return false } }
+  return true
+}
+
+fn gez(ham: str, hedef: str) {
+  var i = 0
+  while i < len(ham) {
+    let tur = ham[i]  let na = oku_sayi(ham, i + 1, 4)
+    let ad = ham[i + 5..i + 5 + na]  let nv = oku_sayi(ham, i + 5 + na, 6)
+    i += 11 + na
+    if hedef == "" { print(nv, ad) }
+    else {
+      if !guvenli(ad) { panic("arşivde güvensiz yol: " + ad) }
+      let yol = hedef + "/" + ad
+      if tur == 'K' { mkdir(yol) }
+      else {
+        if exists(yol) || is_link(yol) { panic("üzerine yazılmaz, zaten var: " + yol) }
+        let p = split(yol, "/")  mkdir(join(p[..len(p) - 1], "/"))
+        write(yol, ham[i..i + nv])
+      }
+    }
+    i += nv
+  }
+}
+
+fn main(args: [str]) -> int {
+  if len(args) >= 3 && args[0] == "paketle" {
+    let o: [str] = []
+    let adlar: {str: bool} = map()
+    for y in args[2..] {
+      let ad = son_ad(y)
+      if has(adlar, ad) { panic("aynı adla iki girdi: " + ad) }
+      if !exists(y) { panic("bulunamadı: " + y) }
+      adlar[ad] = true  topla(y, ad, args[1], o)
+    }
+    let ham = join(o, "")
+    let v = "SMZ2" + sayi(len(ham), 6) + sayi(crc32(ham), 4) + sikistir(ham)
+    let gecici = args[1] + ".yarim"
+    write(gecici, v)
+    if ice_ac(gecici) != ham { panic("doğrulama tutmadı") }
+    rename(gecici, args[1])
+    print(len(ham), "->", len(v), "bayt, doğrulandı")
+    return 0
+  }
+  if len(args) == 3 && args[0] == "ac" { gez(ice_ac(args[1]), args[2])  print("açıldı:", args[2])  return 0 }
+  if len(args) == 2 && args[0] == "liste" { gez(ice_ac(args[1]), "")  return 0 }
+  eprint("smz paketle ARSIV.smz DOSYA_VEYA_KLASOR... | smz ac ARSIV.smz HEDEF | smz liste ARSIV.smz")
+  return 2
+}

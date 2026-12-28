@@ -1,13 +1,13 @@
 {
   "mcpServers": {
     "synax": {
-      "command": "/Users/o.farukaydin/.local/bin/python3",
+      "command": "/Users/o.farukaydin/.local/bin/python3.12",
       "args": [
-        "/Users/o.farukaydin/.gemini/antigravity/scratch/synax/synax_cli.py",
+        "/Users/o.farukaydin/.gemini/antigravity/scratch/synax-claude/synax_cli.py",
         "mcp"
       ],
       "env": {
-        "PYTHONPATH": "/Users/o.farukaydin/.gemini/antigravity/scratch/synax:/Users/o.farukaydin/.gemini/antigravity/scratch/synax/src"
+        "PYTHONPATH": "/Users/o.farukaydin/.gemini/antigravity/scratch/synax-claude:/Users/o.farukaydin/.gemini/antigravity/scratch/synax-claude/src"
       }
     }
   }

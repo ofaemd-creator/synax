@@ -596,6 +596,8 @@ def cmd_test() -> None:
         os.path.join(BASE_DIR, "tests", "test_deeptech_bridge_compliance.py"),
         os.path.join(BASE_DIR, "tests", "test_evolution_arena.py"),
         os.path.join(BASE_DIR, "tests", "test_language_v1.py"),
+        os.path.join(BASE_DIR, "tests", "test_sx_program.py"),
+        os.path.join(BASE_DIR, "tests", "test_smz_memory.py"),
         os.path.join(BASE_DIR, "tests", "test_agent.py"),
         os.path.join(BASE_DIR, "tests", "test_nextgen_2050.py"),
         os.path.join(BASE_DIR, "tests", "test_telegram_bot.py"),
@@ -617,6 +619,11 @@ def main() -> None:
 
     subcmd = sys.argv[1].lower()
     rest = sys.argv[2:]
+
+    if subcmd in ("run", "check", "build"):
+        from synax.program import komut
+        if (rc := komut(subcmd, rest)) is not None:
+            sys.exit(rc)
 
     try:
         if subcmd in ("-h", "--help", "help"):

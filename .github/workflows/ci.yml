@@ -142,6 +142,12 @@ jobs:
       - name: Run Autonomous Coding Agent Suite (All OSes)
         run: python tests/test_agent.py
 
+      - name: SX program language, SynaxMagicZIP and memory core (POSIX)
+        if: matrix.is_posix
+        run: |
+          python tests/test_sx_program.py
+          python tests/test_smz_memory.py
+
       - name: Run Telegram Bot Skill Suite (All OSes)
         run: python tests/test_telegram_bot.py
 

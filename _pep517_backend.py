@@ -204,7 +204,7 @@ def build_wheel(
 
     # 2. `src/synax/**` package files
     src_pkg = ROOT / "src" / "synax"
-    for py_file in sorted(src_pkg.rglob("*.py")):
+    for py_file in sorted([*src_pkg.rglob("*.py"), *src_pkg.rglob("*.h")]):
         rel = py_file.relative_to(ROOT / "src").as_posix()
         entries[rel] = py_file.read_bytes()
 
