@@ -17,6 +17,7 @@ import Foundation
         try fm.createSymbolicLink(atPath: d.appendingPathComponent("bağ").path, withDestinationPath: "şok.txt")
         let q = "com.apple.quarantine", iz = Data("0083;5f5e1000;Safari;".utf8), ic = "Ufak.app/Contents/MacOS/x"
         try Depo.ekYaz(["com.ornek.etiket": Data("kırmızı".utf8), q: iz], d.appendingPathComponent("şok.txt"))
+        try Depo.ekYaz([q: Data("00c3;5f5e1000;Safari;".utf8)], d.appendingPathComponent("alt/rastgele.bin"))  // onaylanmış; ZIP yine de onaysız işaret almalı
         for a in ["Ufak.app", ic] { try Depo.ekYaz([q: iz], d.appendingPathComponent(a)) }
         let tarih = Date(timeIntervalSince1970: 1_600_000_000); try fm.setAttributes([.modificationDate: tarih, .posixPermissions: 0o600], ofItemAtPath: d.appendingPathComponent("şok.txt").path)
         let paket = { (u: URL) in u.pathExtension == "app" }
@@ -39,7 +40,7 @@ import Foundation
         for a in ["", "veri", "icerik.json", "kilit", "veri/" + y["şok.txt"]!.id, "veri/" + y["Ufak.app"]!.id] {
             let m = (try fm.attributesOfItem(atPath: kok.appendingPathComponent(a).path)[.posixPermissions] as? NSNumber)!.intValue; bekle(m & 0o077 == 0, "kasa izni \(a) \(String(m, radix: 8))")
         }
-        let zip = g.appendingPathComponent("Paylaş.zip"); try s!.zipVer(["Ders Notları"], hedef: zip); bekle(Depo.ekOku(zip)[q] != nil, "verilen ZIP karantina"); try s!.zipAl(zip, klasor: "", paketMi: paket)
+        let zip = g.appendingPathComponent("Paylaş.zip"); try s!.zipVer(["Ders Notları"], hedef: zip); bekle(Depo.ekOku(zip)[q].map { !String(decoding: $0, as: UTF8.self).hasPrefix("00c") } == true, "verilen ZIP karantina"); try s!.zipAl(zip, klasor: "", paketMi: paket)
         try s!.cikar("Paylaş/Ders Notları", hedef: g.appendingPathComponent("zipten")); bekle(fm.contentsEqual(atPath: d.path, andPath: g.appendingPathComponent("zipten").path), "ZIP gidiş dönüş"); bekle(Depo.ekOku(g.appendingPathComponent("zipten/alt/tekrar.bin"))[q] != nil, "ZIP karantina"); try s!.sil(["Paylaş"])
         patlar("üzerine yazma") { try s!.cikar("Ders Notları", hedef: c) }
         let b = kok.appendingPathComponent("veri/" + y["rastgele.bin"]!.id); var v = try Data(contentsOf: b); v[5] ^= 1; try v.write(to: b)

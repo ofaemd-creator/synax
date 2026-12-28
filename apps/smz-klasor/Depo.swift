@@ -175,8 +175,8 @@ final class Depo {
     func zipAl(_ u: URL, klasor: String, paketMi: (URL) -> Bool, durum: (String) -> Void = { _ in }) throws {
         try gecici { g in
             let d = g.appendingPathComponent(u.deletingPathExtension().lastPathComponent); try fm.createDirectory(at: d, withIntermediateDirectories: false)
-            let sinir = Int64((try g.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity ?? 0) / 2)  // ZIP bombası diski doldurmasın
-            try kos("/usr/bin/ditto", "-x", "-k", "--noqtn", u.path, d.path) { self.boyut(d) > sinir }
+            let bosYer = { (try? self.fm.attributesOfFileSystem(forPath: g.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0 }, sinir = bosYer() / 2  // ZIP bombası diski doldurmasın
+            try kos("/usr/bin/ditto", "-x", "-k", "--noqtn", u.path, d.path) { bosYer() < sinir }
             // İnternetten inen ZIP'in işareti içindekilere de geçsin
             if let iz = Depo.ekOku(u)[Depo.karantina] { for a in fm.enumerator(at: d, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [] where (try? fm.destinationOfSymbolicLink(atPath: a.path)) == nil {
                 let izin = try fm.attributesOfItem(atPath: a.path)[.posixPermissions] as? NSNumber ?? 0o600  // salt okunur dosyaya işaret yazılamaz
@@ -191,7 +191,9 @@ final class Depo {
             let d = g.appendingPathComponent("d"), z = g.appendingPathComponent("z.zip"); try fm.createDirectory(at: d, withIntermediateDirectories: false)
             for y in yollar { try cikar(y, hedef: d.appendingPathComponent((y as NSString).lastPathComponent)) }
             try kos("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", d.path, z.path)
-            if let iz = yollar.flatMap(alt).compactMap({ $0.ekler[Depo.karantina] }).first { try Depo.ekYaz([Depo.karantina: iz], z) }
+            // En kısıtlayıcı işaret: kullanıcının onayladığını söyleyen 0x40 biti taşımayan varsa o
+            let izler = yollar.flatMap(alt).compactMap { $0.ekler[Depo.karantina] }
+            if let iz = izler.first(where: { (Int(String(decoding: $0.prefix { $0 != 59 }, as: UTF8.self), radix: 16) ?? 0) & 0x40 == 0 }) ?? izler.first { try Depo.ekYaz([Depo.karantina: iz], z) }
             if fm.fileExists(atPath: hedef.path) { _ = try fm.replaceItemAt(hedef, withItemAt: z) } else { try fm.moveItem(at: z, to: hedef) }
         }
     }
@@ -212,7 +214,7 @@ final class Depo {
     private func kos(_ yol: String, _ arg: String..., asti: (() -> Bool)? = nil) throws {
         let p = Process(), h = Pipe(); p.executableURL = URL(fileURLWithPath: yol); p.arguments = arg; p.standardError = h; p.standardOutput = FileHandle.nullDevice
         try p.run()
-        if let asti { while p.isRunning { if asti() { p.terminate(); p.waitUntilExit(); throw Hata("Arşiv beklenenden büyük; durduruldu.") }; usleep(100_000) } }
+        if let asti { while p.isRunning { if asti() { p.terminate(); p.waitUntilExit(); throw Hata("Arşiv beklenenden büyük; durduruldu.") }; usleep(100_000) }; if asti() { throw Hata("Arşiv beklenenden büyük; durduruldu.") } }
         let e = h.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
         if p.terminationStatus != 0 { throw Hata("Sıkıştırma aracı durdu: " + String(decoding: e.prefix(400), as: UTF8.self)) }
     }
