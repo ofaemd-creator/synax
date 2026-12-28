@@ -1,0 +1,43 @@
+import Foundation
+@main struct Sinama {
+    static func bekle(_ x: Bool, _ s: String) { if !x { print("BAŞARISIZ:", s); exit(1) } }
+    static func patlar(_ s: String, _ f: () throws -> Void) { do { try f(); print("BAŞARISIZ (hata beklenirdi):", s); exit(1) } catch {} }
+    static func main() throws {
+        let fm = FileManager.default, g = fm.temporaryDirectory.appendingPathComponent("smz-sinama-" + UUID().uuidString), smz = URL(fileURLWithPath: CommandLine.arguments[1])
+        defer { try? fm.removeItem(at: g) }
+        let d = g.appendingPathComponent("Ders Notları"); let kok = g.appendingPathComponent("depo")
+        for a in ["alt/boş", "Ufak.app/Contents/MacOS"] { try fm.createDirectory(at: d.appendingPathComponent(a), withIntermediateDirectories: true) }
+        let metin = String(repeating: "Şok, dokuların yetersiz perfüzyonudur; önce sıvı verilir.\n", count: 200)
+        try metin.write(to: d.appendingPathComponent("şok.txt"), atomically: true, encoding: .utf8)
+        try Data((0..<9000).map { _ in UInt8.random(in: 0...255) }).write(to: d.appendingPathComponent("alt/rastgele.bin"))
+        try Data(repeating: 7, count: 2_000_000).write(to: d.appendingPathComponent("alt/tekrar.bin")); try Data().write(to: d.appendingPathComponent("sıfır"))
+        try "#!/bin/sh\n".write(to: d.appendingPathComponent("Ufak.app/Contents/MacOS/x"), atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: d.appendingPathComponent("Ufak.app/Contents/MacOS/x").path)
+        try fm.createSymbolicLink(atPath: d.appendingPathComponent("bağ").path, withDestinationPath: "şok.txt")
+        Depo.ekYaz(["com.ornek.etiket": Data("kırmızı".utf8)], d.appendingPathComponent("şok.txt"))
+        let tarih = Date(timeIntervalSince1970: 1_600_000_000); try fm.setAttributes([.modificationDate: tarih, .posixPermissions: 0o600], ofItemAtPath: d.appendingPathComponent("şok.txt").path)
+        let paket = { (u: URL) in u.pathExtension == "app" }
+        var s: Depo? = try Depo(kok: kok, smz: smz)
+        patlar("ikinci açılış") { _ = try Depo(kok: kok, smz: smz) }
+        try s!.ekle(d, paketMi: paket); try s!.ekle(d.appendingPathComponent("şok.txt"), klasor: "Ders Notları", paketMi: paket)
+        patlar("kendi içine") { try s!.ekle(g, paketMi: paket) }
+        s = nil; try Data("artık".utf8).write(to: kok.appendingPathComponent("veri/yarim")); s = try Depo(kok: kok, smz: smz)
+        bekle(!fm.fileExists(atPath: kok.appendingPathComponent("veri/yarim").path), "sahipsiz parça")
+        let y = Dictionary(uniqueKeysWithValues: s!.kayitlar.map { ($0.ad, $0) })
+        bekle(y["şok.txt"]?.yontem == .smz && y["rastgele.bin"]?.yontem == .ham && y["tekrar.bin"]?.yontem == .lzma && y["Ufak.app"]?.yontem == .aa, "yöntemler \(s!.kayitlar.map { ($0.ad, $0.yontem) })")
+        bekle(y["şok 2.txt"] != nil, "ad çakışması")
+        try s!.sil(["Ders Notları/şok 2.txt"])
+        let c = g.appendingPathComponent("çıktı"); try s!.cikar("Ders Notları", hedef: c)
+        bekle(fm.contentsEqual(atPath: d.path, andPath: c.path), "çıkan aynı değil")
+        let o = try fm.attributesOfItem(atPath: c.appendingPathComponent("şok.txt").path)
+        bekle(o[.modificationDate] as? Date == tarih && (o[.posixPermissions] as? NSNumber)?.intValue == 0o600 && Depo.ekOku(c.appendingPathComponent("şok.txt"))["com.ornek.etiket"] == Data("kırmızı".utf8), "öznitelik")
+        bekle(fm.isExecutableFile(atPath: c.appendingPathComponent("Ufak.app/Contents/MacOS/x").path), "çalıştırma izni")
+        patlar("üzerine yazma") { try s!.cikar("Ders Notları", hedef: c) }
+        let b = kok.appendingPathComponent("veri/" + y["rastgele.bin"]!.id); var v = try Data(contentsOf: b); v[5] ^= 1; try v.write(to: b)
+        patlar("bozuk parça") { try s!.cikar("Ders Notları/alt/rastgele.bin", hedef: g.appendingPathComponent("z")) }
+        s = nil; let j = kok.appendingPathComponent("icerik.json"); try Data("bozuk".utf8).write(to: j)
+        patlar("bozuk liste") { _ = try Depo(kok: kok, smz: smz) }
+        try fm.removeItem(at: j); patlar("kayıp liste") { _ = try Depo(kok: kok, smz: smz) }
+        bekle(fm.fileExists(atPath: b.path), "veri korunmalıydı"); print("DEPO TESTLERİ GEÇTİ")
+    }
+}

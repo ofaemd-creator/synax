@@ -148,6 +148,14 @@ jobs:
           python tests/test_sx_program.py
           python tests/test_smz_memory.py
 
+      - name: SMZ folder app storage tests and build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ./synax build programs/smz.sx -o "$RUNNER_TEMP/smz"
+          swiftc -swift-version 5 -parse-as-library apps/smz-klasor/Depo.swift apps/smz-klasor/sinama.swift -o "$RUNNER_TEMP/sinama"
+          "$RUNNER_TEMP/sinama" "$RUNNER_TEMP/smz"
+          apps/smz-klasor/derle.sh "$RUNNER_TEMP/SMZ.app"
+
       - name: Run Telegram Bot Skill Suite (All OSes)
         run: python tests/test_telegram_bot.py
 

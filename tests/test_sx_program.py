@@ -43,7 +43,8 @@ class SxProgram(unittest.TestCase):
         for kod, ileti in (("let l = [1]\nprint(l[1])", "t.sx:3: çalışma hatası: indeks 1"), ("var x = 9223372036854775807\nx += 1", "taşması"),
                            ("let z = 0 print(1 / z)", "sıfıra bölme"), ("let u: [u8] = [255] u[0] += 1", "u8 aralığı"), ('print("ab"[1..5])', "dilim"),
                            ('print(int("4x"))', "tamsayı değil"), ('print(read("/yok/dosya"))', "okunamadı"), ('panic("dur")', "dur"),
-                           ("var m: {str: int} = map() print(m[\"a\"])", "anahtar yok"), ("print(int(1.0 / 0.0))", "sığmıyor")):
+                           ("var m: {str: int} = map() print(m[\"a\"])", "anahtar yok"), ("print(int(1.0 / 0.0))", "sığmıyor"),
+                           ("let l: [int] = fill(2305843009213693953, 0) print(len(l))", "bellek yetmedi")):
             r = self.govde(kod); self.assertEqual(r.returncode, 101, kod); self.assertIn(ileti, r.stderr)
 
     def test_derleme_hatalari(self):
@@ -60,6 +61,11 @@ class SxProgram(unittest.TestCase):
                      'for d in list_dir(args[0] + "/a/b") { print(d, len(read(args[0] + "/a/b/" + d))) } print(is_dir(args[0] + "/a"), exists("/yok")) '
                      'print(aktivasyon([2.0], [0.5])[0]) }', str(self.g))
         self.assertEqual(r.stdout, "ş.txt 3\ntrue false\n3.0\n", r.stderr)
+
+    def test_indirgeyen_cekirdek(self):
+        shutil.copy(KOK / "examples/dendritic_summation.sx", self.g)
+        r = self.kos('use kernel "dendritic_summation.sx"\nfn main() { let a = fill(100, 0.5) print(len(dendritic_summation(a, a)), len(dendritic_summation([], []))) }')
+        self.assertEqual(r.stdout, "1 0\n", r.stderr)
 
     def test_smz(self):
         smz = self.g / "smz"; program.derle(KOK / "programs/smz.sx", smz); d = self.g / "örnek"; (d / "alt").mkdir(parents=True); (d / "boş").mkdir()

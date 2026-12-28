@@ -22,6 +22,10 @@ static _Noreturn void sx_panic(int line, const char *fmt, ...) {
     exit(101);
 }
 static void *sx_check(void *p) { if (!p) { fputs("bellek yetmedi\n", stderr); exit(101); } return p; }
+/* n öğelik diziyi (yeniden) ayırır; boyut çarpımı taşarsa küçük blok vermek yerine durur. */
+static void *sx_array(void *eski, int64_t n, size_t boy) {
+    size_t b; if (n < 0 || __builtin_mul_overflow((size_t)n, boy, &b) || b > INT64_MAX) return sx_check(NULL);
+    return sx_check(realloc(eski, b ? b : 1)); }
 static void *sx_alloc(size_t n) {
     static char *blok; static size_t kalan;
     n = (n + 15) & ~(size_t)15;
@@ -111,9 +115,9 @@ static void sx_rename(sx_str a, sx_str b, int line) {
 static double sx_clock(void) { struct timespec t; timespec_get(&t, TIME_UTC); return t.tv_sec + t.tv_nsec / 1e9; }
 
 #define SX_LIST(N, T) struct N { T *d; int64_t n, c; }; \
-static N *N##_new(int64_t c) { N *l = sx_alloc(sizeof *l); l->c = c; if (c) l->d = sx_check(malloc(c * sizeof(T))); return l; } \
+static N *N##_new(int64_t c) { N *l = sx_alloc(sizeof *l); l->c = c; if (c) l->d = sx_array(NULL, c, sizeof(T)); return l; } \
 static inline void N##_push(N *l, T x) { \
-    if (l->n == l->c) { l->c = l->c ? l->c * 2 : 8; l->d = sx_check(realloc(l->d, l->c * sizeof(T))); } l->d[l->n++] = x; } \
+    if (l->n == l->c) { l->c = l->c ? l->c * 2 : 8; l->d = sx_array(l->d, l->c, sizeof(T)); } l->d[l->n++] = x; } \
 static inline T *N##_at(N *l, int64_t i, int line) { \
     if (__builtin_expect((uint64_t)i >= (uint64_t)l->n, 0)) sx_panic(line, "indeks %lld, uzunluk %lld", (long long)i, (long long)l->n); return l->d + i; } \
 static T N##_pop(N *l, int line) { if (!l->n) sx_panic(line, "boş listeden pop"); return l->d[--l->n]; } \
@@ -131,7 +135,7 @@ static int64_t N##_yer(N *m, K k) { uint64_t mask = m->c * 2 - 1, i = H(k) & mas
 static bool N##_has(N *m, K k) { return m->t[N##_yer(m, k)] != 0; } \
 static V *N##_at(N *m, K k, int line) { int64_t j = m->t[N##_yer(m, k)]; if (!j) sx_panic(line, "sözlükte anahtar yok"); return m->v + j - 1; } \
 static void N##_set(N *m, K k, V v) { int64_t i = N##_yer(m, k); if (m->t[i]) { m->v[m->t[i] - 1] = v; return; } \
-    if (m->n == m->c) { m->c *= 2; m->k = sx_check(realloc(m->k, m->c * sizeof(K))); m->v = sx_check(realloc(m->v, m->c * sizeof(V))); \
+    if (m->n == m->c) { m->c *= 2; m->k = sx_array(m->k, m->c, sizeof(K)); m->v = sx_array(m->v, m->c, sizeof(V)); \
         free(m->t); m->t = sx_check(calloc(m->c * 2, 8)); for (int64_t j = 0; j < m->n; j++) m->t[N##_yer(m, m->k[j])] = j + 1; i = N##_yer(m, k); } \
     m->k[m->n] = k; m->v[m->n] = v; m->t[i] = ++m->n; } \
 static LK *N##_keys(N *m) { LK *l = LK##_new(m->n); memcpy(l->d, m->k, m->n * sizeof(K)); l->n = m->n; return l; }
@@ -162,9 +166,11 @@ static L_str *sx_list_dir(sx_str y, int line) {
     while ((e = readdir(d))) if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) L_str_push(l, sx_copy(e->d_name, strlen(e->d_name)));
     closedir(d); qsort(l->d, l->n, sizeof(sx_str), sx_srt_str); return l; }
 typedef void (*sx_kernel_fn)(const float *, const float *, float *, size_t);
-static L_float *sx_kernel_call(sx_kernel_fn f, L_float *a, L_float *b, int line) {
+/* indirgeme: çekirdek (sum, mean...) yalnız tek değer yazar */
+static L_float *sx_kernel_call(sx_kernel_fn f, L_float *a, L_float *b, bool indirgeme, int line) {
     if (a->n != b->n) sx_panic(line, "çekirdek girdileri aynı uzunlukta olmalı");
-    int64_t n = a->n; float *t = sx_check(malloc((3 * n + 1) * sizeof(float)));
+    int64_t n = a->n, m = indirgeme ? 1 : n; float *t = sx_array(NULL, n, 2 * sizeof(float)), *c = sx_check(calloc(m + 1, sizeof(float)));
+    if (!n) m = 0;
     for (int64_t i = 0; i < n; i++) t[i] = (float)a->d[i], t[n + i] = (float)b->d[i];
-    f(t, t + n, t + 2 * n, n); L_float *r = L_float_new(n);
-    for (int64_t i = 0; i < n; i++) r->d[i] = t[2 * n + i]; r->n = n; free(t); return r; }
+    if (n) f(t, t + n, c, n); L_float *r = L_float_new(m);
+    for (int64_t i = 0; i < m; i++) r->d[i] = c[i]; r->n = m; free(t); free(c); return r; }

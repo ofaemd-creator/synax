@@ -210,13 +210,13 @@ class Uretici:
     def __init__(self, coz: Cozumleyici):
         self.hata = coz.hata; self.fn, self.yapi, use = coz.program()
         self.turler, self.n, self.kapsam, self.dongu, self.don = {}, 0, [], 0, "void"
-        self.cekirdek = {}
+        self.cekirdek, self.indirgeme = {}, {}
         for yol, s in use.items():
             p = Path(coz.dosya).parent / yol
             if not p.is_file(): self.hata(s, f"çekirdek bulunamadı: {p}")
-            ad, kaynak = _cekirdek_c(p)
+            ad, kaynak, indirgeme = _cekirdek_c(p)
             if ad in self.fn or ad in self.cekirdek: self.hata(s, f"'{ad}' iki kez tanımlı")
-            self.cekirdek[ad] = kaynak
+            self.cekirdek[ad] = kaynak; self.indirgeme[ad] = indirgeme
         for ad in [*self.fn, *self.cekirdek]:
             if hasattr(self, "b_" + ad) or ad in self.yapi: self.hata(self.fn[ad][0] if ad in self.fn else 1, f"'{ad}' zaten yerleşik bir ad")
 
@@ -336,7 +336,7 @@ class Uretici:
         if hasattr(self, "b_" + ad): return getattr(self, "b_" + ad)(s, arg, bek)
         if ad in self.cekirdek:
             t = ("list", "float"); self.say(s, ad, arg, 2)
-            return self.sirali([self.deg(x, t, ad) for x in arg], [t, t], lambda g: f"sx_kernel_call(sxk_{_c(ad)},{g[0]},{g[1]},{s})"), t
+            return self.sirali([self.deg(x, t, ad) for x in arg], [t, t], lambda g: f"sx_kernel_call(sxk_{_c(ad)},{g[0]},{g[1]},{int(self.indirgeme[ad])},{s})"), t
         if ad not in self.fn: self.hata(s, f"tanımsız fonksiyon '{ad}'")
         _, par, don, _ = self.fn[ad]; self.say(s, ad, arg, len(par))
         return self.sirali([self.deg(x, t, f"{ad} '{p}'") for x, (p, t) in zip(arg, par)], [t for _, t in par], lambda g: f"f_{_c(ad)}({','.join(g)})"), don
@@ -520,7 +520,7 @@ def _cekirdek_c(yol: Path):
     from synaxc import SynaxCodeGenerator
     from synax.parser import lower_to_synax_ir
     ir = lower_to_synax_ir(yol.read_text(encoding="utf-8")); ad = _c(ir.name)
-    return ir.name, f"#define synax_kernel sxk_{ad}\n#define synax_kernel_tracked sxkt_{ad}\n" + SynaxCodeGenerator.emit_scalar_variant(ir)
+    return ir.name, f"#define synax_kernel sxk_{ad}\n#define synax_kernel_tracked sxkt_{ad}\n" + SynaxCodeGenerator.emit_scalar_variant(ir), bool(ir.is_reduction)
 
 
 def c_uret(yol: Path) -> tuple[str, dict]:

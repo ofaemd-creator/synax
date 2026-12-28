@@ -62,3 +62,10 @@ Bayt olarak ölçüm (28 Aralık 2026, Apple M1; rakipler en yüksek ayarda, PPM
 | Makine kodu | 75.488 | 16.337 | **13.132** | 13.504 | 14.543 | 14.788 |
 
 Sınırlar: saniyede yaklaşık 0,1 MB (doğrulama dahil) ile zip'ten çok yavaştır, ~150 MB bellek kullanır, dosyaları belleğe alır; izin ve tarih saklamaz, sembolik bağları atlar. paq8/cmix gibi araştırma sıkıştırıcılarıyla karşılaştırılmadı.
+
+## SMZ Klasörü (macOS)
+`apps/smz-klasor`: kurulum gerektirmeyen, Masaüstünde klasör gibi duran uygulama. Simgesine veya penceresine bırakılan dosya, klasör ve programlar sıkıştırılır, geri açılarak doğrulanır, özgünleri Çöp Sepeti'ne taşınır. İçerik küçük resimlerle görünür, boşluk tuşu önizler, dışarı sürüklemek açar.
+
+    apps/smz-klasor/derle.sh "$HOME/Desktop/SMZ Klasörü.app"
+
+Her öğe ayrı saklanır: 500 KB'a kadar metinlerde SMZ ve LZMA'dan küçük olan, diğerlerinde LZMA, paketlerde Apple Archive, zaten sıkışık olanlarda ham veri. Dosyalar uygulamanın içindedir (`Contents/Icerik`): **uygulamayı silmek içindekileri de siler.** Apple tarafından onaylanmadığı için başka bir Mac'e gönderildiğinde Gatekeeper uyarısı verir.
