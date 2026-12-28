@@ -1,0 +1,34 @@
+// SYNAX 2.0 Program Example — Loops, File I/O, SMZ Compression & Polyglot Emission
+synax 2.0
+
+program synax_v2_showcase {
+  fn kare_topla(n) {
+    mut toplam = 0
+    for i in 1..n {
+      toplam = toplam + (i * i)
+    }
+    return toplam
+  }
+
+  let skor = kare_topla(5)
+  mut sayac = 0
+  while sayac < 3 {
+    sayac = sayac + 1
+  }
+
+  let mesaj = "SYNAX 2.0 skor=" + str(skor) + " dongu=" + str(sayac)
+  let z = smz.zip(mesaj)
+  let cozulmus = smz.unzip(z)
+
+  fs.write("synax_demo_out.txt", cozulmus)
+  let okunan = fs.read("synax_demo_out.txt")
+
+  let html_kod = poly.emit("html", "SynaxPanel", "SYNAX 2.0 tarafindan uretildi")
+  if fs.exists("synax_demo_out.txt") {
+    print("DOSYA_OK", okunan)
+  } else {
+    print("HATA")
+  }
+  print("HTML_LEN", len(html_kod))
+  return skor
+}
