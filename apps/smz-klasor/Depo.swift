@@ -175,9 +175,13 @@ final class Depo {
     func zipAl(_ u: URL, klasor: String, paketMi: (URL) -> Bool, durum: (String) -> Void = { _ in }) throws {
         try gecici { g in
             let d = g.appendingPathComponent(u.deletingPathExtension().lastPathComponent); try fm.createDirectory(at: d, withIntermediateDirectories: false)
-            try kos("/usr/bin/ditto", "-x", "-k", u.path, d.path)
-            let q = "com.apple.quarantine"  // internetten inen ZIP'in işareti içindekilere de geçsin
-            if let iz = Depo.ekOku(u)[q] { for a in fm.enumerator(at: d, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [] where (try? fm.destinationOfSymbolicLink(atPath: a.path)) == nil { try Depo.ekYaz([q: iz], a) } }
+            let sinir = Int64((try g.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity ?? 0) / 2)  // ZIP bombası diski doldurmasın
+            try kos("/usr/bin/ditto", "-x", "-k", "--noqtn", u.path, d.path) { self.boyut(d) > sinir }
+            // İnternetten inen ZIP'in işareti içindekilere de geçsin
+            if let iz = Depo.ekOku(u)[Depo.karantina] { for a in fm.enumerator(at: d, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [] where (try? fm.destinationOfSymbolicLink(atPath: a.path)) == nil {
+                let izin = try fm.attributesOfItem(atPath: a.path)[.posixPermissions] as? NSNumber ?? 0o600  // salt okunur dosyaya işaret yazılamaz
+                try fm.setAttributes([.posixPermissions: izin.uint16Value | 0o200], ofItemAtPath: a.path); try Depo.ekYaz([Depo.karantina: iz], a); try fm.setAttributes([.posixPermissions: izin], ofItemAtPath: a.path)
+            } }
             try ekle(d, klasor: klasor, paketMi: paketMi, durum: durum)
         }
     }
@@ -187,6 +191,7 @@ final class Depo {
             let d = g.appendingPathComponent("d"), z = g.appendingPathComponent("z.zip"); try fm.createDirectory(at: d, withIntermediateDirectories: false)
             for y in yollar { try cikar(y, hedef: d.appendingPathComponent((y as NSString).lastPathComponent)) }
             try kos("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", d.path, z.path)
+            if let iz = yollar.flatMap(alt).compactMap({ $0.ekler[Depo.karantina] }).first { try Depo.ekYaz([Depo.karantina: iz], z) }
             if fm.fileExists(atPath: hedef.path) { _ = try fm.replaceItemAt(hedef, withItemAt: z) } else { try fm.moveItem(at: z, to: hedef) }
         }
     }
@@ -223,9 +228,9 @@ final class Depo {
         }
         return s
     }
+    static let karantina = "com.apple.quarantine"
     static func ekYaz(_ e: [String: Data], _ u: URL) throws {
-        for (a, d) in e { _ = d.withUnsafeBytes { setxattr(u.path, a, $0.baseAddress, d.count, 0, XATTR_NOFOLLOW) } }
-        let q = "com.apple.quarantine"  // internetten inen dosya, Gatekeeper denetimini atlatarak çıkmasın
-        if e[q] != nil, getxattr(u.path, q, nil, 0, 0, XATTR_NOFOLLOW) < 0 { throw Hata("“\(u.lastPathComponent)” için güvenlik işareti geri yazılamadı; çıkarılmadı.") }
+        for (a, d) in e where d.withUnsafeBytes({ setxattr(u.path, a, $0.baseAddress, d.count, 0, XATTR_NOFOLLOW) }) != 0 && a == karantina {  // internetten inen dosya, Gatekeeper denetimini atlatarak çıkmasın
+            throw Hata("“\(u.lastPathComponent)” için güvenlik işareti geri yazılamadı; çıkarılmadı.") }
     }
 }

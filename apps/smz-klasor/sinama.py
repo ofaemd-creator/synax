@@ -40,8 +40,8 @@ with tempfile.TemporaryDirectory() as g_:
     else:
         assert (c / "bağ").is_symlink() and os.access(c / "sıfır", os.X_OK)
         for p in (kok, kok / "veri", kok / "icerik.json", kok / "kilit", kok / "veri" / y["şok.txt"].id): assert not p.stat().st_mode & 0o077, p
-    s.zip_ver(["Ders Notları"], g / "Paylaş.zip"); WIN and Path(f"{g / 'Paylaş.zip'}:{ISARET}").write_bytes(b"ZoneId=3"); s.zip_al(g / "Paylaş.zip"); s.cikar("Paylaş/Ders Notları", g / "zipten")
-    z = agac(g / "zipten"); a = agac(d); a.pop("bağ", 0); z.pop("bağ", 0); assert z == a; assert not WIN or Path(f"{g / 'zipten/alt/tekrar.bin'}:{ISARET}").read_bytes() == b"ZoneId=3"; s.sil(["Paylaş"]); (g / "x.zip").write_bytes(b"zip degil"); patlar("bozuk ZIP", lambda: s.zip_al(g / "x.zip"))
+    s.zip_ver(["Ders Notları"], g / "Paylaş.zip"); assert not WIN or b"ZoneId=3" in Path(f"{g / 'Paylaş.zip'}:{ISARET}").read_bytes(); s.zip_al(g / "Paylaş.zip"); s.cikar("Paylaş/Ders Notları", g / "zipten")
+    z = agac(g / "zipten"); a = agac(d); a.pop("bağ", 0); z.pop("bağ", 0); assert z == a; assert not WIN or Path(f"{g / 'zipten/alt/tekrar.bin'}:{ISARET}").read_bytes().count(b"ZoneId=3"); s.sil(["Paylaş"]); (g / "x.zip").write_bytes(b"zip degil"); patlar("bozuk ZIP", lambda: s.zip_al(g / "x.zip"))
     patlar("üzerine yazma", lambda: s.cikar("Ders Notları", c))
     t = s.bul("Ders Notları/alt/tekrar.bin"); t.boy = 1000; patlar("bomba", lambda: s._oku(t, None))
     if not WIN: (g / "bagli").mkdir(); (g / "bagli/veri").symlink_to(d); patlar("bağ olan veri", lambda: Depo(g / "bagli", smz)); (g / "bagli/veri").unlink(); (g / "bagli/icerik.json").symlink_to(d / "şok.txt"); patlar("bağ olan liste", lambda: Depo(g / "bagli", smz)); assert (d / "şok.txt").read_bytes() == METIN.encode()
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as g_:
     patlar("bozuk parça", lambda: s.cikar("Ders Notları/alt/rastgele.bin", g / "z")); assert not (g / "z").exists() and not list(g.glob(".smz-*"))
     s.kapat(); j = kok / "icerik.json"; liste = json.loads(j.read_text("utf-8")); liste[0]["id"] = "../x"; j.write_text(json.dumps(liste))
     patlar("kaçan kimlik", lambda: Depo(kok, smz))
-    liste[0]["id"] = str(uuid.uuid4()); liste[-1]["boy"] = float("nan"); j.write_text(json.dumps(liste)); patlar("NaN boyut", lambda: Depo(kok, smz))
+    liste[0]["id"] = str(uuid.uuid4()); kotu = json.loads(json.dumps(liste)); kotu[0]["yol"] = "../../x"; j.write_text(json.dumps(kotu)); patlar("kaçan yol", lambda: Depo(kok, smz)); liste[-1]["boy"] = float("nan"); j.write_text(json.dumps(liste)); patlar("NaN boyut", lambda: Depo(kok, smz))
     j.write_text("bozuk"); patlar("bozuk liste", lambda: Depo(kok, smz))
     j.unlink(); patlar("kayıp liste", lambda: Depo(kok, smz)); assert b.exists()
 print("DEPO TESTLERİ GEÇTİ")

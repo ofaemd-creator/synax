@@ -63,6 +63,8 @@ class Depo:
         try:
             self.kayitlar = [Kayit(**k) for k in json.loads(self.dizin.read_text(encoding="utf-8"))]
             if not all(KIMLIK.fullmatch(k.id) and type(k.boy) is type(k.saklanan) is int and 0 <= min(k.boy, k.saklanan) and max(k.boy, k.saklanan) <= 1 << 50 for k in self.kayitlar): raise ValueError  # kimlik dosya adıdır; başka yeri gösteremesin
+            klasorler = {""} | {k.yol for k in self.kayitlar if k.tur == "klasor"}
+            if len({k.yol for k in self.kayitlar}) != len(self.kayitlar) or any(k.ust not in klasorler or k.ad in ("", ".", "..") or "\0" in k.yol for k in self.kayitlar): raise ValueError
         except (ValueError, TypeError, AttributeError):
             raise Hata(f"İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: {self.dizin}") from None
         for a in artik - {k.id for k in self.kayitlar}:
@@ -178,7 +180,10 @@ class Depo:
         with self._gecici() as g:
             d = g / Path(u).stem; d.mkdir()
             try:
-                with zipfile.ZipFile(u) as z: z.extractall(d)
+                with zipfile.ZipFile(u) as z:
+                    # zipfile bildirilen boydan fazlasını yazmaz; toplam bu yüzden gerçek üst sınırdır
+                    if sum(i.file_size for i in z.infolist()) > shutil.disk_usage(g).free // 2: raise Hata(f"“{Path(u).name}” açılınca diske sığmayacak kadar büyük.")
+                    z.extractall(d)
             except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as h: raise Hata(f"“{Path(u).name}” açılamadı: {h}") from None
             shutil.rmtree(d / "__MACOSX", ignore_errors=True)
             if WIN and (iz := Path(f"{Path(u).resolve()}:{ISARET}")).exists():  # internetten inen ZIP'in işareti içindekilere de geçsin
@@ -194,13 +199,17 @@ class Depo:
                 for y in yollar:
                     bas = len(self.bul(y).ust)
                     for k in self.alt(y):
-                        ad = k.yol[bas:].lstrip("/"); an = max(k.tarih + APPLE, 315619200)  # ZIP 1980'den önceyi bilmez
+                        ad = k.yol[bas:].lstrip("/")
+                        if "\\" in ad: raise Hata(f"“{k.ad}” ZIP içinde güvenli bir ad değil.")  # Windows'ta klasör ayırıcısıdır
+                        an = max(k.tarih + APPLE, 315619200)  # ZIP 1980'den önceyi bilmez
                         i = zipfile.ZipInfo(ad + "/" * (k.tur == "klasor"), time.localtime(an)[:6]); i.compress_type = zipfile.ZIP_DEFLATED
                         i.external_attr = (stat.S_IFDIR if k.tur == "klasor" else stat.S_IFLNK if k.tur == "bag" else stat.S_IFREG) << 16 | (k.izin & 0o777) << 16
                         if k.tur == "klasor": z.writestr(i, b"")
                         elif k.tur == "bag": z.writestr(i, k.hedef)
                         else:
                             with z.open(i, "w", force_zip64=k.boy > 1 << 30) as f: self._oku(k, f)
+            izler = [base64.b64decode(k.ekler[ISARET]) for y in yollar for k in self.alt(y) if ISARET in k.ekler]
+            if WIN and izler: Path(f"{g}:{ISARET}").write_bytes(max(izler, key=lambda b: re.findall(rb"ZoneId=(\d)", b)))  # en kısıtlayıcı bölge
             os.replace(g, hedef)
         except BaseException: Path(g).unlink(missing_ok=True); raise
 
