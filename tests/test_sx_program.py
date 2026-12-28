@@ -81,7 +81,7 @@ class SxProgram(unittest.TestCase):
         v = bytearray(a.read_bytes()); v[9] = 255; (self.g / "b.smz").write_bytes(v)
         self.assertIn("imkânsız uzunluk", calis("ac", self.g / "b.smz", self.g / "x").stderr)
         # arşivdeki yol hedef klasörün dışına çıkamaz
-        kaynak = (KOK / "programs/smz.sx").read_text(encoding="utf-8").replace("let ad = son_ad(y)", 'let ad = "../kaçak"')
+        kaynak = (KOK / "programs/smz.sx").read_text(encoding="utf-8").replace("let ad = son_ad(y)", 'let ad = "../kaçak"').replace('if !guvenli(ad) { panic("arşive', 'if false { panic("arşive')
         self.assertIn('"../kaçak"', kaynak); k = self.g / "k.sx"; k.write_text(kaynak, encoding="utf-8"); program.derle(k, self.g / "k")
         subprocess.run([self.g / "k", "paketle", self.g / "k.smz", d / "ders.txt"], check=True, capture_output=True)
         self.assertIn("güvensiz yol", calis("ac", self.g / "k.smz", self.g / "x").stderr); self.assertFalse((self.g / "kaçak").exists())

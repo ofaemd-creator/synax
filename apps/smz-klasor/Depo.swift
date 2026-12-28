@@ -1,4 +1,4 @@
-// SMZ Klasörü deposu: her öğe ayrı sıkıştırılır; böylece tek dosya, tümünü açmadan görülür ve çıkarılır.
+// Synax SMZ App deposu: her öğe ayrı sıkıştırılır; böylece tek dosya, tümünü açmadan görülür ve çıkarılır.
 import CryptoKit
 import Foundation
 
@@ -24,14 +24,17 @@ final class Depo {
     private var veri: URL { kok.appendingPathComponent("veri") }
 
     init(kok: URL, smz: URL) throws {
-        (self.kok, self.smz) = (kok, smz)
+        (self.kok, self.smz) = (kok, smz); umask(0o077)  // kasa, geçici dosyalar ve çıkarılırken yazılanlar yalnız sahibine açık
         try fm.createDirectory(at: kok.appendingPathComponent("veri"), withIntermediateDirectories: true)
-        kilit = open(kok.appendingPathComponent("kilit").path, O_CREAT | O_RDWR, 0o644)
+        for u in [kok, kok.appendingPathComponent("veri")] { try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: u.path) }
+        kilit = open(kok.appendingPathComponent("kilit").path, O_CREAT | O_RDWR, 0o600)
         guard kilit >= 0, flock(kilit, LOCK_EX | LOCK_NB) == 0 else { throw Hata("Bu SMZ klasörü zaten açık veya yazılamıyor.") }
         let artik = Set(try fm.contentsOfDirectory(atPath: veri.path).filter { !$0.hasPrefix(".") })
         if fm.fileExists(atPath: dizin.path) {
             do { kayitlar = try JSONDecoder().decode([Kayit].self, from: Data(contentsOf: dizin)) }
             catch { throw Hata("İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: \(dizin.path)") }
+            // Kimlikler dosya adıdır; dışarıdan gelen bir kasa bunlarla başka yerleri gösteremesin
+            guard kayitlar.allSatisfy({ UUID(uuidString: $0.id) != nil }) else { throw Hata("İçerik listesi geçersiz. Hiçbir şey değiştirilmedi: \(dizin.path)") }
             // Yarıda kalan eklemenin sahipsiz parçaları
             for a in artik.subtracting(kayitlar.map(\.id)) { try? fm.removeItem(at: veri.appendingPathComponent(a)) }
         } else if !artik.isEmpty { throw Hata("İçerik listesi kayıp ama veri duruyor. Hiçbir şey değiştirilmedi: \(kok.path)") }
@@ -95,7 +98,7 @@ final class Depo {
         let b = blob(k)
         if k.tur == .paket || k.boy > 200_000_000 {  // bağlar, imzalar ve büyük dosyalar: Apple Archive akışı
             k.yontem = .aa
-            try kos("/usr/bin/aa", "archive", "-a", "lzma", "-d", u.deletingLastPathComponent().path, "-include-path", u.lastPathComponent, "-o", b.path)
+            try kos("/usr/bin/aa", "archive", "-a", "lzma", "-include-field", "xat", "-d", u.deletingLastPathComponent().path, "-include-path", u.lastPathComponent, "-o", b.path)
             try gecici { g in
                 try kos("/usr/bin/aa", "extract", "-d", g.path, "-i", b.path)
                 guard fm.contentsEqual(atPath: u.path, andPath: g.appendingPathComponent(u.lastPathComponent).path) else { throw Hata("“\(u.lastPathComponent)” doğrulanamadı; eklenmedi.") }
@@ -108,7 +111,7 @@ final class Depo {
             if ham.count > 64, let s = try? ornek.compressed(using: .lzma), Double(s.length) < 0.97 * Double(ornek.length) {
                 if let l = try? (ham as NSData).compressed(using: .lzma), l.length < en.count { en = l as Data; k.yontem = .lzma }
                 // shortcut: SMZ ~0,1 MB/sn; daha büyük metinde beklemek kazanca değmez. Motor hızlanınca yükselt.
-                if ham.count <= 500_000, String(data: ham, encoding: .utf8) != nil {
+                if ham.count <= 1_000_000, String(data: ham, encoding: .utf8) != nil {
                     try gecici { g in
                         let v = g.appendingPathComponent("v"), a = g.appendingPathComponent("a"); try ham.write(to: v)
                         try kos(smz.path, "paketle", a.path, v.path); let s = try Data(contentsOf: a)
@@ -144,12 +147,13 @@ final class Depo {
                 // Hedefin yanında aç: aynı diskte taşımak anlıktır ve yarım öğe görünmez.
                 let g = hedef.deletingLastPathComponent().appendingPathComponent(".smz-" + UUID().uuidString)
                 try fm.createDirectory(at: g, withIntermediateDirectories: false); defer { try? fm.removeItem(at: g) }
-                try kos("/usr/bin/aa", "extract", "-d", g.path, "-i", blob(k).path); try fm.moveItem(at: g.appendingPathComponent(k.hedef), to: hedef)
+                try kos("/usr/bin/aa", "extract", "-d", g.path, "-i", blob(k).path)
+                let c = g.appendingPathComponent(k.hedef); try Depo.ekYaz(k.ekler, c); try fm.moveItem(at: c, to: hedef)
                 return
             }
             try oku(k).write(to: hedef, options: .atomic)
         }
-        Depo.ekYaz(k.ekler, hedef)
+        do { try Depo.ekYaz(k.ekler, hedef) } catch { try? fm.removeItem(at: hedef); throw error }
         try fm.setAttributes([.posixPermissions: NSNumber(value: k.izin), .modificationDate: k.tarih], ofItemAtPath: hedef.path)
     }
 
@@ -182,5 +186,9 @@ final class Depo {
         }
         return s
     }
-    static func ekYaz(_ e: [String: Data], _ u: URL) { for (a, d) in e { _ = d.withUnsafeBytes { setxattr(u.path, a, $0.baseAddress, d.count, 0, XATTR_NOFOLLOW) } } }
+    static func ekYaz(_ e: [String: Data], _ u: URL) throws {
+        for (a, d) in e { _ = d.withUnsafeBytes { setxattr(u.path, a, $0.baseAddress, d.count, 0, XATTR_NOFOLLOW) } }
+        let q = "com.apple.quarantine"  // internetten inen dosya, Gatekeeper denetimini atlatarak çıkmasın
+        if e[q] != nil, getxattr(u.path, q, nil, 0, 0, XATTR_NOFOLLOW) < 0 { throw Hata("“\(u.lastPathComponent)” için güvenlik işareti geri yazılamadı; çıkarılmadı.") }
+    }
 }

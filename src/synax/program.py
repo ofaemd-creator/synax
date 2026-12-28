@@ -5,7 +5,9 @@ Dil tanımı: docs/SX_PROGRAM_DILI.md
 """
 from __future__ import annotations
 
+import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -529,14 +531,15 @@ def c_uret(yol: Path) -> tuple[str, dict]:
 
 def derle(yol: Path, cikti: Path) -> None:
     kod, cekirdek = c_uret(yol)
-    cc = shutil.which("clang") or shutil.which("gcc")
+    # Windows'ta clang MSVC hedeflidir; çalışma zamanı mingw gcc ister
+    cc = next(filter(None, map(shutil.which, ("gcc", "clang") if os.name == "nt" else ("clang", "gcc"))), None)
     if not cc: raise SxHatasi("clang veya gcc bulunamadı")
     with tempfile.TemporaryDirectory() as g:
         dosyalar = []
         for i, k in enumerate([kod, *cekirdek.values()]):
             p = Path(g) / f"{i}.c"; p.write_text(k, encoding="utf-8"); dosyalar.append(str(p))
         tirnak = str(yol).replace("\\", "\\\\").replace('"', '\\"')
-        r = subprocess.run([cc, "-std=gnu11", "-O2", "-w", "-ffp-contract=off", f'-DSX_DOSYA="{tirnak}"', *dosyalar, "-lm", "-o", str(cikti)], capture_output=True, text=True)
+        r = subprocess.run([cc, "-std=gnu11", "-O2", "-w", "-ffp-contract=off", f'-DSX_DOSYA="{tirnak}"', *shlex.split(os.environ.get("SX_CFLAGS", "")), *dosyalar, "-lm", "-o", str(cikti)], capture_output=True, text=True)
         if r.returncode: raise SxHatasi(f"derleyici iç hatası, lütfen bildirin:\n{r.stderr[:2000]}")
 
 

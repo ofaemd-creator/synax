@@ -11,6 +11,14 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+#ifdef _WIN32 /* mingw-w64 */
+#include <direct.h>
+#define mkdir(y, m) _mkdir(y)
+#define lstat stat
+#define S_ISLNK(m) 0
+__declspec(dllimport) int __stdcall MoveFileExA(const char *, const char *, unsigned long);
+#define rename(a, b) (!MoveFileExA(a, b, 1)) /* 1: var olanın yerine geç, POSIX gibi */
+#endif
 
 typedef struct { const char *p; int64_t n; } sx_str;
 #define SX_S(lit) ((sx_str){lit, sizeof(lit) - 1})

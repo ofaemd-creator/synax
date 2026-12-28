@@ -14,7 +14,9 @@ import Foundation
         try "#!/bin/sh\n".write(to: d.appendingPathComponent("Ufak.app/Contents/MacOS/x"), atomically: true, encoding: .utf8)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: d.appendingPathComponent("Ufak.app/Contents/MacOS/x").path)
         try fm.createSymbolicLink(atPath: d.appendingPathComponent("bağ").path, withDestinationPath: "şok.txt")
-        Depo.ekYaz(["com.ornek.etiket": Data("kırmızı".utf8)], d.appendingPathComponent("şok.txt"))
+        let q = "com.apple.quarantine", iz = Data("0083;5f5e1000;Safari;".utf8), ic = "Ufak.app/Contents/MacOS/x"
+        try Depo.ekYaz(["com.ornek.etiket": Data("kırmızı".utf8), q: iz], d.appendingPathComponent("şok.txt"))
+        for a in ["Ufak.app", ic] { try Depo.ekYaz([q: iz], d.appendingPathComponent(a)) }
         let tarih = Date(timeIntervalSince1970: 1_600_000_000); try fm.setAttributes([.modificationDate: tarih, .posixPermissions: 0o600], ofItemAtPath: d.appendingPathComponent("şok.txt").path)
         let paket = { (u: URL) in u.pathExtension == "app" }
         var s: Depo? = try Depo(kok: kok, smz: smz)
@@ -32,10 +34,16 @@ import Foundation
         let o = try fm.attributesOfItem(atPath: c.appendingPathComponent("şok.txt").path)
         bekle(o[.modificationDate] as? Date == tarih && (o[.posixPermissions] as? NSNumber)?.intValue == 0o600 && Depo.ekOku(c.appendingPathComponent("şok.txt"))["com.ornek.etiket"] == Data("kırmızı".utf8), "öznitelik")
         bekle(fm.isExecutableFile(atPath: c.appendingPathComponent("Ufak.app/Contents/MacOS/x").path), "çalıştırma izni")
+        for a in ["şok.txt", "Ufak.app", ic] { bekle(Depo.ekOku(c.appendingPathComponent(a))[q] != nil, "karantina işareti: " + a) }
+        for a in ["", "veri", "icerik.json", "kilit", "veri/" + y["şok.txt"]!.id, "veri/" + y["Ufak.app"]!.id] {
+            let m = (try fm.attributesOfItem(atPath: kok.appendingPathComponent(a).path)[.posixPermissions] as? NSNumber)!.intValue; bekle(m & 0o077 == 0, "kasa izni \(a) \(String(m, radix: 8))")
+        }
         patlar("üzerine yazma") { try s!.cikar("Ders Notları", hedef: c) }
         let b = kok.appendingPathComponent("veri/" + y["rastgele.bin"]!.id); var v = try Data(contentsOf: b); v[5] ^= 1; try v.write(to: b)
         patlar("bozuk parça") { try s!.cikar("Ders Notları/alt/rastgele.bin", hedef: g.appendingPathComponent("z")) }
-        s = nil; let j = kok.appendingPathComponent("icerik.json"); try Data("bozuk".utf8).write(to: j)
+        s = nil; let j = kok.appendingPathComponent("icerik.json"); let duz = try String(contentsOf: j, encoding: .utf8)
+        try duz.replacingOccurrences(of: y["rastgele.bin"]!.id, with: "../x").write(to: j, atomically: true, encoding: .utf8); patlar("kaçan kimlik") { _ = try Depo(kok: kok, smz: smz) }
+        try Data("bozuk".utf8).write(to: j)
         patlar("bozuk liste") { _ = try Depo(kok: kok, smz: smz) }
         try fm.removeItem(at: j); patlar("kayıp liste") { _ = try Depo(kok: kok, smz: smz) }
         bekle(fm.fileExists(atPath: b.path), "veri korunmalıydı"); print("DEPO TESTLERİ GEÇTİ")

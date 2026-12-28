@@ -1,0 +1,49 @@
+"""Depo sınaması: python sinama.py SMZ_MOTORU [Mac'te yazılmış kasa]"""
+import hashlib, json, os, random, subprocess, sys, tempfile
+from pathlib import Path
+from depo import ISARET, WIN, Depo, Hata
+
+# Motor her sistemde bayt bayt aynı arşivi üretmeli
+MOTOR_OZETI = "ef7c1097099289e0b8777689b9cdfb92aee1a819b8f301b772c0607d1bddfa5d"
+METIN = "Şok, dokuların yetersiz perfüzyonudur; önce sıvı verilir.\n" * 200
+
+
+def patlar(ne, f):
+    try: f()
+    except Hata: return
+    sys.exit(f"BAŞARISIZ (hata beklenirdi): {ne}")
+
+
+def agac(k: Path): return {str(p.relative_to(k)): p.read_bytes() if p.is_file() else None for p in k.rglob("*")}
+
+
+smz = Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory() as g_:
+    g = Path(g_); d = g / "Ders Notları"; (d / "alt/boş").mkdir(parents=True); kok = g / "kasa"
+    (d / "şok.txt").write_bytes(METIN.encode()); (d / "alt/rastgele.bin").write_bytes(random.randbytes(9000))
+    (d / "alt/tekrar.bin").write_bytes(b"\7\xff" * 1_000_000); (d / "sıfır").write_bytes(b"")
+    os.utime(d / "şok.txt", (1_600_000_000,) * 2)
+    if WIN: Path(f"{d / 'şok.txt'}:{ISARET}").write_bytes(b"[ZoneTransfer]\r\nZoneId=3\r\n")
+    else: (d / "bağ").symlink_to("şok.txt"); (d / "sıfır").chmod(0o755)
+
+    (g / "v").write_bytes(METIN.encode()); subprocess.run([str(smz), "paketle", "a", "v"], cwd=g, check=True, stdout=subprocess.DEVNULL)
+    ozet = hashlib.sha256((g / "a").read_bytes()).hexdigest(); assert ozet == MOTOR_OZETI, f"motor çıktısı farklı: {ozet}"
+
+    s = Depo(kok, smz); patlar("ikinci açılış", lambda: Depo(kok, smz))
+    s.ekle(d); s.ekle(d / "şok.txt", "Ders Notları"); patlar("kendi içine", lambda: s.ekle(g))
+    s.kapat(); (kok / "veri/yarim").write_bytes(b"x"); s = Depo(kok, smz); assert not (kok / "veri/yarim").exists()
+    y = {k.ad: k for k in s.kayitlar}
+    assert [y[a].yontem for a in ("şok.txt", "rastgele.bin", "tekrar.bin")] == ["smz", "ham", "lzma"], s.kayitlar
+    s.sil(["Ders Notları/şok 2.txt"]); c = g / "çıktı"; s.cikar("Ders Notları", c); assert agac(c) == agac(d)
+    assert (c / "şok.txt").stat().st_mtime == 1_600_000_000
+    if WIN: assert b"ZoneId=3" in Path(f"{c / 'şok.txt'}:{ISARET}").read_bytes()
+    else:
+        assert (c / "bağ").is_symlink() and os.access(c / "sıfır", os.X_OK)
+        for p in (kok, kok / "veri", kok / "icerik.json", kok / "kilit", kok / "veri" / y["şok.txt"].id): assert not p.stat().st_mode & 0o077, p
+    patlar("üzerine yazma", lambda: s.cikar("Ders Notları", c))
+    b = kok / "veri" / y["rastgele.bin"].id; v = bytearray(b.read_bytes()); v[5] ^= 1; b.write_bytes(v)
+    patlar("bozuk parça", lambda: s.cikar("Ders Notları/alt/rastgele.bin", g / "z")); assert not (g / "z").exists() and not list(g.glob(".smz-*"))
+    s.kapat(); j = kok / "icerik.json"; liste = json.loads(j.read_text("utf-8")); liste[0]["id"] = "../x"; j.write_text(json.dumps(liste))
+    patlar("kaçan kimlik", lambda: Depo(kok, smz)); j.write_text("bozuk"); patlar("bozuk liste", lambda: Depo(kok, smz))
+    j.unlink(); patlar("kayıp liste", lambda: Depo(kok, smz)); assert b.exists()
+print("DEPO TESTLERİ GEÇTİ")

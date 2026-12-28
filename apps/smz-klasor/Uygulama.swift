@@ -1,4 +1,4 @@
-// SMZ Klasörü: masaüstünde duran, içine bırakılanı sıkıştıran, klasör gibi gezilen uygulama.
+// Synax SMZ App: masaüstünde duran, içine bırakılanı sıkıştıran, klasör gibi gezilen uygulama.
 import AppKit
 import QuickLookThumbnailing
 import QuickLookUI
@@ -55,7 +55,8 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
     private let is_ = DispatchQueue(label: "smz.depo", qos: .userInitiated)  // depoya yalnız buradan dokunulur
     private let sozSirasi = OperationQueue()
     private let izgara = Izgara(), yolYazi = NSTextField(labelWithString: ""), durum = NSTextField(labelWithString: ""), halka = NSProgressIndicator()
-    private let bos = NSTextField(labelWithString: "Dosya, klasör veya programları buraya bırakın.\nSıkıştırılıp içeri alınırlar; özgünleri Çöp Sepeti'ne taşınır.")
+    private let bos = NSStackView(), tanitim = NSStackView()
+    private let hakkindaYazi = "SynaxCode ile yazılmış bir sıkıştırma programıdır. Metinleri küçülten SMZ motoru, SynaxCode'un kendi dili olan SX ile yazıldı."
     private let geri = NSButton(), gecici = FileManager.default.temporaryDirectory.appendingPathComponent("smz-onizleme-" + UUID().uuidString)
     private var onizleme: [URL] = [], kucuk: [String: NSImage] = [:]
 
@@ -64,7 +65,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
         let ic = Bundle.main.bundleURL.appendingPathComponent("Contents")
         do { depo = try Depo(kok: ic.appendingPathComponent("Icerik"), smz: ic.appendingPathComponent("MacOS/smz")) }
         catch {
-            let a = NSAlert(); a.messageText = "SMZ klasörü açılamadı"
+            let a = NSAlert(); a.messageText = "Synax SMZ App açılamadı"
             a.informativeText = error.localizedDescription + "\n\nUygulamayı Masaüstü gibi yazılabilir bir yere taşıyıp yeniden deneyin."; a.runModal(); exit(1)
         }
         menuKur(); pencereKur(); yenile(); NSApp.activate()
@@ -85,7 +86,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
         func alt(_ ad: String, _ o: [(String, Selector, String)]) {
             let m = NSMenu(title: ad), i = NSMenuItem(); for (b, s, t) in o { m.addItem(withTitle: b, action: s, keyEquivalent: t) }; i.submenu = m; ana.addItem(i)
         }
-        alt("SMZ", [("SMZ Klasörü'nü Gizle", #selector(NSApplication.hide(_:)), "h"), ("Çık", #selector(NSApplication.terminate(_:)), "q")])
+        alt("Synax SMZ App", [("Synax SMZ App Hakkında", #selector(hakkinda), ""), ("Gizle", #selector(NSApplication.hide(_:)), "h"), ("Çık", #selector(NSApplication.terminate(_:)), "q")])
         alt("Dosya", [("Ekle…", #selector(ekleSec), "o"), ("Dışarı Çıkar…", #selector(disariSec), "e"), ("Önizle", #selector(onizle), "y"), ("Sil…", #selector(silSor), "\u{8}"), ("Üst Klasör", #selector(yukari), "["), ("Kapat", #selector(NSWindow.performClose(_:)), "w")])
         alt("Düzen", [("Tümünü Seç", #selector(NSResponder.selectAll(_:)), "a")])
         NSApp.mainMenu = ana
@@ -93,6 +94,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
         izgara.menu = sag
     }
     func validateMenuItem(_ i: NSMenuItem) -> Bool {
+        if i.action == #selector(hakkinda) { return true }
         if i.action == #selector(yukari) { return !klasor.isEmpty }
         return i.action == #selector(ekleSec) || i.action == #selector(disariSec) && !gorunen.isEmpty || !secili.isEmpty
     }
@@ -109,17 +111,24 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
         geri.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Üst klasör"); geri.bezelStyle = .texturedRounded; geri.target = self; geri.action = #selector(yukari)
         yolYazi.font = .systemFont(ofSize: 13, weight: .semibold); yolYazi.lineBreakMode = .byTruncatingHead
         let ekleD = NSButton(title: "Ekle…", target: self, action: #selector(ekleSec)), cikarD = NSButton(title: "Dışarı Çıkar…", target: self, action: #selector(disariSec))
-        yolYazi.setContentHuggingPriority(.defaultLow, for: .horizontal); yolYazi.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        yolYazi.setContentHuggingPriority(.init(1), for: .horizontal); geri.setContentHuggingPriority(.required, for: .horizontal); yolYazi.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let ust = NSStackView(views: [geri, yolYazi, ekleD, cikarD]); ust.distribution = .fill; ust.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
         halka.style = .spinning; halka.controlSize = .small; halka.isDisplayedWhenStopped = false; durum.font = .systemFont(ofSize: 11); durum.textColor = .secondaryLabelColor; durum.lineBreakMode = .byTruncatingMiddle
         durum.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let asagi = NSStackView(views: [durum, halka]); asagi.distribution = .fill; asagi.edgeInsets = NSEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
         let hepsi = NSStackView(views: [ust, kay, asagi]); hepsi.orientation = .vertical; hepsi.spacing = 0; hepsi.alignment = .leading; pencere.contentView = hepsi
         for v in [ust, kay, asagi] { v.widthAnchor.constraint(equalTo: hepsi.widthAnchor).isActive = true }
-        bos.alignment = .center; bos.maximumNumberOfLines = 0; bos.textColor = .secondaryLabelColor; bos.font = .systemFont(ofSize: 14); bos.translatesAutoresizingMaskIntoConstraints = false; hepsi.addSubview(bos)
+        func metin(_ s: String, _ f: NSFont, _ r: NSColor) -> NSTextField { let t = NSTextField(wrappingLabelWithString: s); t.font = f; t.textColor = r; t.alignment = .center; t.isSelectable = false; t.preferredMaxLayoutWidth = 440; return t }
+        let logo = NSImageView(image: NSApp.applicationIconImage); logo.imageScaling = .scaleProportionallyUpOrDown; logo.widthAnchor.constraint(equalToConstant: 148).isActive = true; logo.heightAnchor.constraint(equalToConstant: 148).isActive = true
+        for v in [logo, metin("Synax SMZ App'e hoş geldiniz", .systemFont(ofSize: 24, weight: .bold), .labelColor), metin(hakkindaYazi, .systemFont(ofSize: 14), .labelColor)] { tanitim.addArrangedSubview(v) }
+        for v in [tanitim, metin("Dosya, klasör veya programları buraya bırakın.\nSıkıştırılıp içeri alınırlar; özgünleri Çöp Sepeti'ne taşınır.", .systemFont(ofSize: 13), .secondaryLabelColor)] { bos.addArrangedSubview(v) }
+        tanitim.orientation = .vertical; tanitim.spacing = 8; bos.orientation = .vertical; bos.spacing = 18; bos.translatesAutoresizingMaskIntoConstraints = false
+        hepsi.addSubview(bos, positioned: .below, relativeTo: kay)  // altta: bırakılan dosyayı ızgara alsın
         NSLayoutConstraint.activate([bos.centerXAnchor.constraint(equalTo: kay.centerXAnchor), bos.centerYAnchor.constraint(equalTo: kay.centerYAnchor), bos.widthAnchor.constraint(lessThanOrEqualTo: kay.widthAnchor, constant: -40)])
         pencere.makeKeyAndOrderFront(nil); pencere.makeFirstResponder(izgara)
     }
+
+    @objc private func hakkinda() { let a = NSAlert(); a.messageText = "Synax SMZ App"; a.informativeText = hakkindaYazi; a.beginSheetModal(for: pencere) }
 
     // MARK: işler
     private func calistir(_ ne: String, _ f: @escaping () throws -> Void) {
@@ -155,7 +164,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
             let l = depo!.icindekiler(k), b = l.map { depo!.boylar($0.yol) }, t = depo!.boylar(nil), n = depo!.kayitlar.filter { $0.tur != .klasor }.count
             DispatchQueue.main.async {
                 guard k == self.klasor else { return }
-                self.gorunen = l; self.boylar = b; self.izgara.reloadData(); self.bos.isHidden = !l.isEmpty; self.geri.isEnabled = !k.isEmpty
+                self.gorunen = l; self.boylar = b; self.izgara.reloadData(); self.bos.isHidden = !l.isEmpty; self.tanitim.isHidden = !k.isEmpty; self.geri.isEnabled = !k.isEmpty
                 self.yolYazi.stringValue = k.isEmpty ? "Tüm içerik" : k.replacingOccurrences(of: "/", with: " › ")
                 if self.isSayisi == 0 {
                     let y = t.0 > 0 ? Int((1 - Double(t.1) / Double(t.0)) * 100) : 0

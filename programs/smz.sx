@@ -220,6 +220,7 @@ fn oku_sayi(v: str, i: int, bayt: int) -> int {
 // Kayıt: tür (D dosya, K klasör), ad uzunluğu, ad, boy, içerik
 fn topla(yol: str, ad: str, arsiv: str, o: [str]) {
   if is_link(yol) { eprint("atlandı (sembolik bağ):", yol)  return }
+  if !guvenli(ad) { panic("arşive konamayan ad: " + ad) }
   if is_dir(yol) {
     push(o, "K" + sayi(len(ad), 4) + ad + sayi(0, 6))
     for a in list_dir(yol) { topla(yol + "/" + a, ad + "/" + a, arsiv, o) }
@@ -249,6 +250,7 @@ fn ice_ac(arsiv: str) -> str {
 }
 
 fn guvenli(ad: str) -> bool {
+  if find(ad, "\\") >= 0 { return false }  // Windows'ta klasör ayırıcısıdır
   for p in split(ad, "/") { if p == "" || p == "." || p == ".." { return false } }
   return true
 }
