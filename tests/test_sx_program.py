@@ -22,6 +22,7 @@ class SxProgram(unittest.TestCase):
         self.assertFalse(program.program_mu("// not\nsynax 2.0\nprogram a {\n  fn f() { return 1 }\n}"))
         self.assertFalse(program.program_mu("program a {\n  fn f() { return 1 }\n}"))
         self.assertTrue(program.program_mu("fn main() { print(1) }"))
+        for f in (KOK / "programs").glob("*.sx"): self.assertTrue(program.program_mu(f.read_text(encoding="utf-8")), f)
 
     def test_dil(self):
         self.cikti('for i in 0..3 { if i == 1 { continue } print(i) }', "0\n2\n")
