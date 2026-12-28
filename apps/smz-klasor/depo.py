@@ -41,7 +41,8 @@ class Depo:
         self.dizin, self.veri = self.kok / "icerik.json", self.kok / "veri"
         if not WIN: os.umask(0o077)
         self.veri.mkdir(parents=True, exist_ok=True)
-        if self.veri.is_symlink() or self.veri.is_junction(): raise Hata("Kasanın veri klasörü bir bağ; açılmadı.")  # temizlik başka klasöre yönelmesin
+        for a in (self.veri, self.dizin, self.kok / "kilit"):  # yazma ve temizlik başka yere yönelmesin
+            if a.is_symlink() or a.is_junction(): raise Hata(f"Kasadaki “{a.name}” bir bağ; açılmadı.")
         if not WIN: self.kok.chmod(0o700); self.veri.chmod(0o700)
         self._kilit = open(self.kok / "kilit", "a+b")
         try:
@@ -61,7 +62,7 @@ class Depo:
             return
         try:
             self.kayitlar = [Kayit(**k) for k in json.loads(self.dizin.read_text(encoding="utf-8"))]
-            if not all(KIMLIK.fullmatch(k.id) for k in self.kayitlar): raise ValueError  # kimlik dosya adıdır; başka yeri gösteremesin
+            if not all(KIMLIK.fullmatch(k.id) and type(k.boy) is type(k.saklanan) is int and min(k.boy, k.saklanan) >= 0 for k in self.kayitlar): raise ValueError  # kimlik dosya adıdır; başka yeri gösteremesin
         except (ValueError, TypeError, AttributeError):
             raise Hata(f"İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: {self.dizin}") from None
         for a in artik - {k.id for k in self.kayitlar}:
@@ -70,8 +71,8 @@ class Depo:
     def kapat(self) -> None: self._kilit.close()
 
     def _kaydet(self, yeni: list[Kayit]) -> None:
-        g = self.kok / "icerik.json.yeni"
-        with open(g, "w", encoding="utf-8") as f: json.dump([asdict(k) for k in yeni], f); f.flush(); os.fsync(f.fileno())
+        t, g = tempfile.mkstemp(prefix=".icerik-", dir=self.kok)
+        with open(t, "w", encoding="utf-8") as f: json.dump([asdict(k) for k in yeni], f); f.flush(); os.fsync(f.fileno())
         os.replace(g, self.dizin); self.kayitlar = yeni
 
     def icindekiler(self, klasor: str) -> list[Kayit]:

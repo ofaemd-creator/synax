@@ -43,6 +43,9 @@ import Foundation
         patlar("bozuk parça") { try s!.cikar("Ders Notları/alt/rastgele.bin", hedef: g.appendingPathComponent("z")) }
         s = nil; let j = kok.appendingPathComponent("icerik.json"); let duz = try String(contentsOf: j, encoding: .utf8)
         try duz.replacingOccurrences(of: y["rastgele.bin"]!.id, with: "../x").write(to: j, atomically: true, encoding: .utf8); patlar("kaçan kimlik") { _ = try Depo(kok: kok, smz: smz) }
+        let tek = y["tekrar.bin"]!; try duz.replacingOccurrences(of: "\"boy\":\(tek.boy)", with: "\"boy\":1000").write(to: j, atomically: true, encoding: .utf8)
+        s = try Depo(kok: kok, smz: smz); bekle(s!.kayitlar.contains { $0.id == tek.id && $0.boy == 1000 }, "bomba sınaması boş")
+        do { try s!.cikar(tek.yol, hedef: g.appendingPathComponent("bomba")); bekle(false, "bomba") } catch { bekle(error.localizedDescription.contains("beklenenden büyük"), "bomba: \(error)") }; s = nil
         try duz.replacingOccurrences(of: "\"hedef\":\"Ufak.app\"", with: "\"hedef\":\"..\"").write(to: j, atomically: true, encoding: .utf8)
         bekle(try String(contentsOf: j, encoding: .utf8) != duz, "hedef sınaması boş"); patlar("kaçan hedef") { _ = try Depo(kok: kok, smz: smz) }
         let bagli = g.appendingPathComponent("bagli"); try fm.createDirectory(at: bagli, withIntermediateDirectories: true)
