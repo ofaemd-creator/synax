@@ -12,13 +12,14 @@ test('every page that renders markdown uses the same pinned, safe setup', () => 
   blocks.forEach((b, i) => assert.ok(b, PAGES[i]));
   assert.equal(new Set(blocks.map((b) => b[1])).size, 1);
 
-  let hook;
-  const marked = { use: (o) => { hook = o.walkTokens; } };
+  let hook, renderer;
+  const marked = { use: (o) => { hook = o.walkTokens; renderer = o.renderer; } };
   new Function('window', 'marked', blocks[0][1])({ marked }, marked);
   const run = (t) => (hook(t), t);
   assert.equal(run({ type: 'html', raw: '<img src=x onerror=a()>' }).text, '&lt;img src=x onerror=a()&gt;');
   assert.equal(run({ type: 'html', raw: '<br/>', text: '<br/>' }).text, '<br/>');
   assert.equal(run({ type: 'text', escaped: true, text: '<img/src=x>' }).escaped, false);
+  assert.equal(renderer.image({ href: 'https://a.b/"c', text: 'a" onerror="x()' }), '<img src="https://a.b/&quot;c" alt="a&quot; onerror=&quot;x()">');
   for (const bad of ['javascript:a()', ' JavaScript:a()', 'javascript&#58;a()', 'data:text/html,x', 'data:image/svg+xml;base64,x']) {
     assert.equal(run({ type: 'link', href: bad }).href, '#', bad);
   }

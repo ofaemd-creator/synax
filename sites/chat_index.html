@@ -17,7 +17,11 @@
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
   <script id="synax-guvenli-markdown">
     // Model yanıtı güvenilmez: ham HTML metin olarak gösterilir, yalnız bilinen adres türleri bağlantı olur.
-    if (window.marked) marked.use({ walkTokens(t) {
+    if (window.marked) marked.use({ renderer: { image({ href, text }) {
+      // marked görsel açıklamasındaki tırnağı kaçırmaz; açıklama öznitelikten çıkıp kod çalıştırabilir.
+      const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      return `<img src="${esc(href)}" alt="${esc(text)}">`;
+    } }, walkTokens(t) {
       if (t.type === 'html' && !/^<\/?(br|sub|sup)\s*\/?>$/i.test(t.raw.trim())) {
         t.text = t.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       } else if (t.type === 'text' && t.escaped) {
