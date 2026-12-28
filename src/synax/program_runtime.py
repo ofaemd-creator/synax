@@ -13,6 +13,7 @@ supporting:
 
 from __future__ import annotations
 
+import ast
 import base64
 import json
 import os
@@ -222,6 +223,25 @@ def emit_polyglot(lang: str, name: str, description: str = "") -> str:
     raise SynaxRuntimeError(f"Unsupported polyglot target language: {lang}")
 
 
+_SAFE_NODES = (
+    ast.Expression, ast.Constant, ast.Name, ast.Load, ast.BoolOp, ast.boolop, ast.BinOp, ast.operator,
+    ast.UnaryOp, ast.unaryop, ast.Compare, ast.cmpop, ast.IfExp, ast.Call, ast.keyword, ast.Starred,
+    ast.Attribute, ast.Subscript, ast.Slice, ast.List, ast.Tuple, ast.Dict, ast.Set,
+)
+
+
+def _compile_expr(py_expr: str) -> Any:
+    """Compile an expression only if it cannot reach Python internals (`__class__`, `str.format`, ...)."""
+    tree = ast.parse(py_expr, mode="eval")
+    for node in ast.walk(tree):
+        name = node.attr if isinstance(node, ast.Attribute) else node.id if isinstance(node, ast.Name) else ""
+        if isinstance(node, ast.keyword):
+            name = node.arg or ""
+        if not isinstance(node, _SAFE_NODES) or name.startswith("_") or name in ("format", "format_map", "mro"):
+            raise SynaxRuntimeError(f"Expression not allowed: {py_expr}")
+    return compile(tree, "<synax>", "eval")
+
+
 class _Namespace:
     def __init__(self, funcs: Dict[str, Callable[..., Any]]) -> None:
         self._funcs = funcs
@@ -304,7 +324,7 @@ class SynaxProgramRuntime:
                     count = 1
                 elif src.is_dir():
                     for f in sorted(src.rglob("*")):
-                        if f.is_file():
+                        if f.is_file() and not f.is_symlink():
                             zf.write(f, arcname=str(f.relative_to(src)))
                             count += 1
             return {"zip_path": str(dst.relative_to(self.workspace_root)), "files": count, "bytes": dst.stat().st_size}
@@ -378,7 +398,7 @@ class SynaxProgramRuntime:
             py_expr = re.sub(r"&&", " and ", py_expr)
             py_expr = re.sub(r"\|\|", " or ", py_expr)
             scope = {**builtins, **env, **local_env}
-            return eval(py_expr, {"__builtins__": {}}, scope)
+            return eval(_compile_expr(py_expr), {"__builtins__": {}}, scope)
 
         def exec_block(block_src: str, local_env: Dict[str, Any]) -> None:
             for stmt in _split_statements(block_src):

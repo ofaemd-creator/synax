@@ -6,7 +6,19 @@
   <title>SYNAX AI Studio (synaxcode.online) — Prompt Workbench, A/B Arena &amp; Multimodal Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+  <script id="synax-guvenli-markdown">
+    // Model yanıtı güvenilmez: ham HTML metin olarak gösterilir, yalnız bilinen adres türleri bağlantı olur.
+    if (window.marked) marked.use({ walkTokens(t) {
+      if (t.type === 'html' && !/^<\/?(br|sub|sup)\s*\/?>$/i.test(t.raw.trim())) {
+        t.text = t.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      } else if (t.type === 'text' && t.escaped) {
+        t.escaped = false;
+      } else if ((t.type === 'link' || t.type === 'image') && !/^(https?:|mailto:|tel:|[#/]|data:image\/(png|jpe?g|gif|webp);)/i.test(t.href)) {
+        t.href = '#';
+      }
+    } });
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -431,7 +443,9 @@
     }
 
     function openBuildInNewTab() {
-      const blob = new Blob([currentBuildHtml], { type: 'text/html;charset=utf-8' });
+      // Üretilen sayfa sitenin yetkisiyle değil, yalıtılmış çerçevede çalışır.
+      const page = `<!DOCTYPE html><meta charset="utf-8"><title>SYNAX</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts allow-forms allow-modals" srcdoc="${escapeHtml(currentBuildHtml)}"></iframe>`;
+      const blob = new Blob([page], { type: 'text/html;charset=utf-8' });
       window.open(URL.createObjectURL(blob), '_blank', 'noopener');
     }
 

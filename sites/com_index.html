@@ -7,7 +7,19 @@
   <meta name="description" content="SynaxCode — Ana sayfadan anında canlı sohbet, çoklu uzman ajanlar, araştırma, canlı diyagramlar ve donanım seviyesinde kodlama." />
   <link rel="icon" type="image/png" href="sx_hex_emblem.png" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+  <script id="synax-guvenli-markdown">
+    // Model yanıtı güvenilmez: ham HTML metin olarak gösterilir, yalnız bilinen adres türleri bağlantı olur.
+    if (window.marked) marked.use({ walkTokens(t) {
+      if (t.type === 'html' && !/^<\/?(br|sub|sup)\s*\/?>$/i.test(t.raw.trim())) {
+        t.text = t.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      } else if (t.type === 'text' && t.escaped) {
+        t.escaped = false;
+      } else if ((t.type === 'link' || t.type === 'image') && !/^(https?:|mailto:|tel:|[#/]|data:image\/(png|jpe?g|gif|webp);)/i.test(t.href)) {
+        t.href = '#';
+      }
+    } });
+  </script>
   <style>
     :root {
       --bg: #F7F9FA;
