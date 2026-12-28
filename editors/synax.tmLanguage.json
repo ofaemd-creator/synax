@@ -26,11 +26,11 @@
       "patterns": [
         {
           "name": "keyword.control.synax",
-          "match": "\\b(synax|kernel|intent|require|safety|let|return|optimize|target|niyet|kural)\\b"
+          "match": "\\b(synax|kernel|program|fn|intent|require|safety|let|mut|if|else|while|for|in|return|optimize|target|niyet|kural)\\b"
         },
         {
           "name": "constant.language.synax",
-          "match": "\\b(auto|latency|energy|size|heal|reject|neon|avx2|llvm|c|nonfinite|range_check)\\b"
+          "match": "\\b(auto|latency|energy|size|heal|reject|neon|avx2|llvm|c|nonfinite|range_check|true|false|null)\\b"
         }
       ]
     },
@@ -46,7 +46,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.synax",
-          "match": "\\b(relu|sigmoid|tanh|fma|select|clamp|shape|sum|mean|min|max|abs|sqrt|exp|log)\\b"
+          "match": "\\b(relu|sigmoid|tanh|fma|select|clamp|shape|sum|mean|min|max|abs|sqrt|exp|log|print|len|range|fs|smz|poly)\\b"
         }
       ]
     },
