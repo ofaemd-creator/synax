@@ -48,13 +48,34 @@ def build_macos_app(dest_dir: Path, icon_image: Path | None = None) -> Path:
   <key>CFBundleExecutable</key><string>Synax SMZ App</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>LSHandlerRank</key><string>None</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.item</string>
+        <string>public.folder</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>
 """, encoding="utf-8")
 
-    py_bin = sys.executable
     launcher = macos / "Synax SMZ App"
-    launcher.write_text(f"""#!/bin/bash
+    swift_src = Path(__file__).resolve().parent / "SynaxSMZHost.swift"
+    swiftc = shutil.which("swiftc") or "/Users/o.farukaydin/.swiftly/bin/swiftc"
+    if swift_src.exists() and Path(swiftc).exists():
+        subprocess.run(
+            [swiftc, "-O", "-framework", "AppKit", "-framework", "WebKit", str(swift_src), "-o", str(launcher)],
+            check=True,
+        )
+    else:
+        py_bin = sys.executable
+        launcher.write_text(f"""#!/bin/bash
 export PATH="/Users/o.farukaydin/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
 PY="{py_bin}"
