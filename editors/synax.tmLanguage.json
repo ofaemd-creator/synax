@@ -1,0 +1,59 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "SYNAX",
+  "scopeName": "source.synax",
+  "fileTypes": ["sx"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#builtins" },
+    { "include": "#numbers" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.synax", "match": "//.*$" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.double.synax", "begin": "\"", "end": "\"" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.synax",
+          "match": "\\b(synax|kernel|program|fn|intent|require|safety|let|mut|if|else|while|for|in|return|optimize|target|niyet|kural)\\b"
+        },
+        {
+          "name": "constant.language.synax",
+          "match": "\\b(auto|latency|energy|size|heal|reject|neon|avx2|llvm|c|nonfinite|range_check|true|false|null)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.synax",
+          "match": "\\b(tensor|f32|f64|i32|q16_16|bool)\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.synax",
+          "match": "\\b(relu|sigmoid|tanh|fma|select|clamp|shape|sum|mean|min|max|abs|sqrt|exp|log|print|len|range|fs|smz|poly)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.synax", "match": "\\b[0-9]+(\\.[0-9]+)?\\b" }
+      ]
+    }
+  }
+}

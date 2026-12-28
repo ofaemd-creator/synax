@@ -44,6 +44,9 @@ $server_evren_key = getenv('EVREN_API_KEY') ?: '';
 $server_self_hosted_url = getenv('SYNAX_SELF_HOSTED_LLM_URL') ?: '';
 $server_self_hosted_model = getenv('SYNAX_SELF_HOSTED_LLM_MODEL') ?: 'synax-7.0-core';
 $server_self_hosted_key = getenv('SYNAX_SELF_HOSTED_LLM_KEY') ?: '';
+$server_strata_url = getenv('SYNAX_STRATA_URL') ?: '';
+$server_strata_model = getenv('SYNAX_STRATA_MODEL') ?: 'qwen4-35b-a3b';
+$server_strata_key = getenv('SYNAX_STRATA_KEY') ?: '';
 foreach ([__DIR__, dirname(__DIR__)] as $__env_dir) {
     if (@is_readable($__env_dir . '/.synax_env.php')) {
         include $__env_dir . '/.synax_env.php';
@@ -76,6 +79,15 @@ if (!empty($providers_vault['self_hosted_llm_model'])) {
 }
 if (!$server_self_hosted_key && !empty($providers_vault['self_hosted_llm_key'])) {
     $server_self_hosted_key = trim($providers_vault['self_hosted_llm_key']);
+}
+if (!$server_strata_url && !empty($providers_vault['strata_url'])) {
+    $server_strata_url = trim($providers_vault['strata_url']);
+}
+if (!empty($providers_vault['strata_model'])) {
+    $server_strata_model = trim($providers_vault['strata_model']);
+}
+if (!$server_strata_key && !empty($providers_vault['strata_key'])) {
+    $server_strata_key = trim($providers_vault['strata_key']);
 }
 $sovereign_pass_salt = '';
 $sovereign_pass_hash = '';
@@ -150,7 +162,7 @@ function synax_verify_token($secret, $token) {
 }
 
 $sovereign_configured = ($sovereign_pass_hash !== '' && $sovereign_pass_salt !== '' && $sovereign_session_secret !== '');
-$client_token = trim((string)($_SERVER['HTTP_X_SYNAX_SOVEREIGN_TOKEN'] ?? ($data['sovereign_token'] ?? '')));
+$client_token = trim((string)($_SERVER['HTTP_X_SYNAX_SOVEREIGN_TOKEN'] ?? ($data['sovereign_token'] ?? ($_COOKIE['synax_founder_token'] ?? ''))));
 $is_sovereign_founder = $sovereign_configured && synax_verify_token($sovereign_session_secret, $client_token);
 
 if ($action === '') {
@@ -201,6 +213,13 @@ if ($action === 'verify_sovereign') {
         echo json_encode([
             'authorized' => true,
             'role' => 'SOVEREIGN_FOUNDER',
+            'vault_mode' => 'personal_founder',
+            'access_tier' => 'founder',
+            'totp_required' => ($sovereign_totp_secret !== ''),
+            'available_tiers' => [
+                ['id' => 'founder', 'label' => 'Kurucu Ana Kasa', 'enabled' => true],
+                ['id' => 'member_reserved', 'label' => 'Üyelik Katmanları (Yakında)', 'enabled' => false],
+            ],
             'sovereign_token' => synax_issue_token($sovereign_session_secret),
             'expires_in_sec' => 43200,
             'recent_access_events' => $recent,
@@ -220,6 +239,22 @@ if ($action === 'verify_sovereign') {
     usleep(700000);
     http_response_code(403);
     echo json_encode(['authorized' => false, 'error' => 'Doğrulama başarısız.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($action === 'verify_vault_session') {
+    echo json_encode([
+        'authorized' => (bool)$is_sovereign_founder,
+        'role' => $is_sovereign_founder ? 'SOVEREIGN_FOUNDER' : 'LOCKED',
+        'vault_mode' => 'personal_founder',
+        'access_tier' => $is_sovereign_founder ? 'founder' : 'locked',
+        'configured' => (bool)$sovereign_configured,
+        'totp_required' => ($sovereign_totp_secret !== ''),
+        'available_tiers' => [
+            ['id' => 'founder', 'label' => 'Kurucu Ana Kasa', 'enabled' => true],
+            ['id' => 'member_reserved', 'label' => 'Üyelik Katmanları (Yakında)', 'enabled' => false],
+        ],
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -1063,7 +1098,7 @@ if ($action === 'save_providers_vault') {
         exit;
     }
     $pv = synax_read_guarded($providers_vault_file);
-    foreach (['evren_api_key', 'openrouter_api_key', 'nvidia_api_key', 'groq_api_key'] as $pk) {
+    foreach (['evren_api_key', 'openrouter_api_key', 'nvidia_api_key', 'groq_api_key', 'strata_url', 'strata_key', 'strata_model', 'pollo_api_key'] as $pk) {
         if (isset($data[$pk])) {
             $val = trim((string)$data[$pk]);
             if ($val !== '' && strpos($val, '••') === false) {
@@ -1791,9 +1826,32 @@ $client_messages = is_array($data['messages'] ?? null) ? $data['messages'] : [];
 $enable_web_rag = isset($data['web_search']) ? (bool)$data['web_search'] : true;
 $web_search_mode = trim($data['web_search_mode'] ?? 'all'); // 'all', 'web_news', 'academic', 'tech_code', 'url_reader'
 $enable_deep_think = isset($data['deep_think']) ? (bool)$data['deep_think'] : false;
+$work_mode = strtolower(trim((string)($data['work_mode'] ?? 'balanced')));
+if (!in_array($work_mode, ['fast', 'balanced', 'deep'], true)) {
+    $work_mode = 'balanced';
+}
+if ($work_mode === 'fast') {
+    $enable_deep_think = false;
+    $enable_web_rag = false;
+} elseif ($work_mode === 'deep') {
+    $enable_deep_think = true;
+}
 $has_explicit_temp = isset($data['temperature']) && is_numeric($data['temperature']);
-$temperature = $has_explicit_temp ? floatval($data['temperature']) : 0.55;
+$temperature = $has_explicit_temp ? floatval($data['temperature']) : ($work_mode === 'fast' ? 0.35 : 0.55);
 $response_style = trim($data['response_style'] ?? 'standard');
+
+function synax_classify_task_intent(string $prompt, string $cmd = ''): string {
+    $c = strtolower(trim($cmd));
+    if (in_array($c, ['/kod', '/mimari', '/hata', '/test', '/sql'], true)) return 'code';
+    if (in_array($c, ['/resim', '/video', '/sunum', '/diyagram'], true)) return 'visual';
+    if (in_array($c, ['/analiz', '/arastir', '/mevzuat', '/pubmed'], true)) return 'analysis';
+    $low = mb_strtolower($prompt, 'UTF-8');
+    if (preg_match('/```|\b(python|php|javascript|typescript|rust|sql|html|css|docker|api|bug|hata|kod|refactor|function|class|mimari)\b/u', $low)) return 'code';
+    if (preg_match('/\b(svg|görsel|resim|çiz|tasarım|diagram|diyagram|grafik|ui|ux|logo|poster)\b/u', $low)) return 'visual';
+    if (preg_match('/\b(analiz|karşılaştır|kanıt|formül|hesapla|mevzuat|kanun|madde|klinik|pubmed|istatistik|neden|strateji|rapor)\b/u', $low)) return 'analysis';
+    return 'general';
+}
+$task_intent = synax_classify_task_intent($prompt, (string)($data['_command'] ?? ''));
 
 function synax_detect_prompt_lang(string $text): string {
     $t = trim($text);
@@ -1948,6 +2006,14 @@ if ($prompt !== '' && synax_is_architecture_probe($prompt)) {
 
 // Sovereign SYNAX-OMNI 2.0 Model Family Mapping (Unified Labels, Zero Unverified Architectural Claims)
 $synax_models_catalog = [
+    'synaxcode-apex' => [
+        'label' => 'SynaxCode Apex 1.0',
+        'subtitle' => 'Ultra-Kompakt Nöro-Sembolik Çekirdek — Çoklu Frontier Konsensüs + Otonom Ajan',
+        'groq_model' => 'openai/gpt-oss-120b',
+        'openrouter_model' => 'qwen/qwen3-235b-a22b:free',
+        'nvidia_model' => 'deepseek-ai/deepseek-r1',
+        'sys_focus' => 'Sen SynaxCode Apex 1.0 çekirdeğisin: minimum yer kaplayan, sıfır-halüsinasyon hedefli, deterministik doğrulamalı, çoklu uzman konsensüsü ve otonom araç kullanımıyla OpenAI/Anthropic/Google/Manus/Copilot düzeyinde uçtan uca üretim yapan en üst düzey yapay zekâ sistemisin. Dolgu cümlesiz, doğrudan çalıştırılabilir kod, doğrulanmış kanıt ve tam çözüm üret.',
+    ],
     'synax-core-1.5' => [
         'label' => 'SYNAX-Core 2.0',
         'subtitle' => 'Egemen Çekirdek 2.0 — 140+ Dil, Yerleşik Görsel Analiz & 0-Hata Matematik',
@@ -3189,32 +3255,62 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     $visual_engine_label = 'SYNAX-Core 2.0 Visual';
     $is_diagram_req = (bool)preg_match('/\b(diyagram|şema|akış\s*şeması|flowchart|architecture|mimari\s*şema|grafik|tablo)\b/iu', $img_topic);
 
-    // 0. 100% FREE Studio-Grade FLUX Engine with Fast AI Art-Director Prompt Translation + Aspect-Preserving Sharp Crop
+    // 0. Studio-Grade FLUX/Sana Engine with 120B Art-Director + Aspect Ratio + Parallel Race
     if (!$is_diagram_req) {
-        $clean_subject = trim((string)preg_replace('/\b(görsel\w*|resim\w*|resmi\w*|fotoğraf\w*|üret\w*|oluştur\w*|çiz\w*|tasarla\w*|yap\w*|bana|lütfen|bir|de|da|hemen)\b/iu', ' ', $img_topic));
+        // Parse requested aspect ratio (16:9, 9:16, 4:3, 3:4, or Turkish layout keywords)
+        $img_w = 1024;
+        $img_h = 1024;
+        $img_ar_label = '1:1';
+        if (preg_match('/\b(16:9|yatay|geniş|wallpaper|kapak|afiş|sinematik\s+geniş)\b/iu', $img_topic)) {
+            $img_w = 1344; $img_h = 768; $img_ar_label = '16:9';
+        } elseif (preg_match('/\b(9:16|dikey|reels|story|tiktok|shorts|mobil\s+duvar)\b/iu', $img_topic)) {
+            $img_w = 768; $img_h = 1344; $img_ar_label = '9:16';
+        } elseif (preg_match('/\b(3:4|portre|dikey\s+portre)\b/iu', $img_topic)) {
+            $img_w = 896; $img_h = 1152; $img_ar_label = '3:4';
+        } elseif (preg_match('/\b(4:3)\b/iu', $img_topic)) {
+            $img_w = 1152; $img_h = 896; $img_ar_label = '4:3';
+        }
+
+        $clean_subject = trim((string)preg_replace('/\b(görsel\w*|resim\w*|resmi\w*|fotoğraf\w*|üret\w*|oluştur\w*|çiz\w*|tasarla\w*|yap\w*|bana|lütfen|bir|de|da|hemen|16:9|9:16|4:3|3:4|1:1)\b/iu', ' ', $img_topic));
         $clean_subject = trim((string)preg_replace('/\s+/', ' ', $clean_subject));
         if ($clean_subject === '') $clean_subject = $img_topic;
 
-        // 0a. Fast concise Turkish -> English prompt translator (anatomy-safe, vivid 12-25 words)
+        // 0a. High-precision Art-Director Prompt Engineer (multi-provider cascade -> guaranteed faithful English prompt)
         $art_prompt = $clean_subject;
-        $tr_sys = 'Translate the user image request into ONE vivid, natural English image prompt (12 to 25 words). Specify the exact subject, natural realistic anatomy, symmetrical expressive eyes (if animal or person), clean composition, natural lighting, and crisp detail. Never add camera jargon, watermarks, text, or quotes. Output ONLY the English prompt.';
+        $tr_sys = 'You are an expert AI Art Director for FLUX.1 image generation. Faithfully translate the user request from Turkish (or any language) into ONE vivid, accurate English image prompt (20 to 45 words). Preserve EVERY specific object, color, action, number, and setting requested by the user—never invent unrelated subjects. Add fitting lighting, composition, and crisp detail. Output ONLY the raw English prompt without quotes or explanations.';
+        $ad_routes = [];
         if ($active_key) {
-            $ch_ad = curl_init('https://api.groq.com/openai/v1/chat/completions');
+            $ad_routes[] = ['url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.3-70b-versatile', 'headers' => []];
+            $ad_routes[] = ['url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.1-8b-instant', 'headers' => []];
+        }
+        if ($server_evren_key) {
+            $ad_routes[] = ['url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key]];
+        }
+        if ($server_nvidia_key) {
+            $ad_routes[] = ['url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => []];
+        }
+        if ($server_openrouter_key) {
+            $ad_routes[] = ['url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-Visual']];
+        }
+        foreach ($ad_routes as $adr) {
+            $hdrs_ad = array_merge(['Content-Type: application/json', 'Authorization: Bearer ' . $adr['key']], $adr['headers']);
+            $ch_ad = curl_init($adr['url']);
             curl_setopt_array($ch_ad, [
                 CURLOPT_POST => true,
                 CURLOPT_POSTFIELDS => json_encode([
-                    'model' => 'llama-3.1-8b-instant',
+                    'model' => $adr['model'],
                     'messages' => [
                         ['role' => 'system', 'content' => $tr_sys],
                         ['role' => 'user', 'content' => $clean_subject],
                     ],
                     'temperature' => 0.3,
-                    'max_tokens' => 60,
+                    'max_tokens' => 160,
+                    'stream' => false,
                 ], JSON_UNESCAPED_UNICODE),
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
+                CURLOPT_HTTPHEADER => $hdrs_ad,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_CONNECTTIMEOUT => 3,
-                CURLOPT_TIMEOUT => 5,
+                CURLOPT_TIMEOUT => 7,
             ]);
             $ad_raw = curl_exec($ch_ad);
             $ad_code = curl_getinfo($ch_ad, CURLINFO_HTTP_CODE);
@@ -3222,9 +3318,11 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             if ($ad_code === 200 && is_string($ad_raw)) {
                 $adj = json_decode($ad_raw, true);
                 $ad_txt = trim((string)($adj['choices'][0]['message']['content'] ?? ''));
+                $ad_txt = trim((string)preg_replace('/<think>[\s\S]*?<\/think>/i', '', $ad_txt));
                 $ad_txt = trim($ad_txt, "\"' \n\r.");
-                if (strlen($ad_txt) >= 6 && strlen($ad_txt) <= 220) {
+                if (strlen($ad_txt) >= 10 && strlen($ad_txt) <= 450) {
                     $art_prompt = $ad_txt;
+                    break;
                 }
             }
         }
@@ -3263,7 +3361,7 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
 
         $flux_seed = random_int(10000, 9999999);
-        $flux_prompt = $art_prompt . ', natural anatomy, realistic eyes, high detail, clean composition';
+        $flux_prompt = $art_prompt . ', high detail, sharp focus, clean composition';
         $neg_prompt = 'deformed, ugly, distorted eyes, extra limbs, mutated, blurry, low quality, grotesque, disfigured';
 
         // 0b. Tier 1 (Flagship Quality): Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell) if configured in Vault
@@ -3319,57 +3417,75 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
             }
         }
 
-        // 0d. Tier 2: High-Resolution Free Cloud Diffusion (Pollinations Sana/Flux, zero-key, strict image byte validation)
-        if ($png_b64_out === '') {
-            foreach (['sana', 'flux'] as $polli_model) {
+        // 0d. Tier 2: User's OWN Sovereign / Configured Image Engines (ZERO Pollinations.ai!)
+        // 2a) NVIDIA NIM FLUX.1-schnell / SD3-medium (uses $server_nvidia_key)
+        if ($png_b64_out === '' && $server_nvidia_key !== '') {
+            $nim_img_routes = [
+                ['url' => 'https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell', 'body' => ['prompt' => $flux_prompt, 'width' => $img_w, 'height' => $img_h, 'seed' => $flux_seed, 'steps' => 4], 'label' => 'SYNAX × NVIDIA FLUX.1'],
+                ['url' => 'https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium', 'body' => ['prompt' => $flux_prompt, 'cfg_scale' => 5, 'aspect_ratio' => $img_ar_label, 'seed' => $flux_seed, 'steps' => 28], 'label' => 'SYNAX × NVIDIA SD3'],
+            ];
+            foreach ($nim_img_routes as $nr) {
                 if ($png_b64_out !== '') break;
-                $polli_url = 'https://image.pollinations.ai/prompt/' . rawurlencode($flux_prompt)
-                    . '?width=1024&height=1024&nologo=true&enhance=true&seed=' . $flux_seed . '&model=' . $polli_model;
-                $ch_pl = curl_init($polli_url);
-                curl_setopt_array($ch_pl, [
+                $ch_nv = curl_init($nr['url']);
+                curl_setopt_array($ch_nv, [
+                    CURLOPT_POST => true,
+                    CURLOPT_POSTFIELDS => json_encode($nr['body'], JSON_UNESCAPED_UNICODE),
+                    CURLOPT_HTTPHEADER => [
+                        'Content-Type: application/json',
+                        'Accept: application/json',
+                        'Authorization: Bearer ' . $server_nvidia_key,
+                    ],
                     CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_FOLLOWLOCATION => true,
                     CURLOPT_CONNECTTIMEOUT => 5,
-                    CURLOPT_TIMEOUT => 22,
-                    CURLOPT_HTTPHEADER => ['User-Agent: SYNAX-Visual/2.0', 'Accept: image/jpeg,image/png,image/webp,image/*'],
+                    CURLOPT_TIMEOUT => 25,
                 ]);
-                $pl_raw = curl_exec($ch_pl);
-                $pl_code = curl_getinfo($ch_pl, CURLINFO_HTTP_CODE);
-                $pl_ct = strtolower((string)curl_getinfo($ch_pl, CURLINFO_CONTENT_TYPE));
-                curl_close($ch_pl);
-                if ($pl_code === 200 && is_string($pl_raw) && strlen($pl_raw) > 5000) {
-                    $is_jpg = substr($pl_raw, 0, 3) === "\xFF\xD8\xFF";
-                    $is_png = substr($pl_raw, 0, 4) === "\x89PNG";
-                    $is_webp = substr($pl_raw, 0, 4) === 'RIFF';
-                    if ($is_jpg || $is_png || $is_webp || strpos($pl_ct, 'image/') !== false) {
-                        $final_pl = $pl_raw;
-                        $final_mime = $is_png ? 'image/png' : ($is_webp ? 'image/webp' : 'image/jpeg');
-                        // Remove bottom watermark strip (if present) via GD crop so zero third-party branding appears
-                        if (function_exists('imagecreatefromstring') && function_exists('imagecrop') && function_exists('imagejpeg')) {
-                            $im_pl = @imagecreatefromstring($pl_raw);
-                            if ($im_pl !== false) {
-                                $pw = imagesx($im_pl);
-                                $ph = imagesy($im_pl);
-                                if ($pw >= 256 && $ph >= 256) {
-                                    $crop_h = (int)floor($ph * 0.91);
-                                    $cropped = @imagecrop($im_pl, ['x' => 0, 'y' => 0, 'width' => $pw, 'height' => $crop_h]);
-                                    if ($cropped !== false) {
-                                        ob_start();
-                                        imagejpeg($cropped, null, 93);
-                                        $jpg_pl = ob_get_clean();
-                                        imagedestroy($cropped);
-                                        if (is_string($jpg_pl) && strlen($jpg_pl) > 4000) {
-                                            $final_pl = $jpg_pl;
-                                            $final_mime = 'image/jpeg';
-                                        }
-                                    }
-                                }
-                                imagedestroy($im_pl);
-                            }
-                        }
-                        $png_b64_out = base64_encode($final_pl);
-                        $img_mime_out = $final_mime;
-                        $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
+                $nv_raw = curl_exec($ch_nv);
+                $nv_code = curl_getinfo($ch_nv, CURLINFO_HTTP_CODE);
+                curl_close($ch_nv);
+                if ($nv_code === 200 && is_string($nv_raw)) {
+                    $nvj = json_decode($nv_raw, true);
+                    $b64_nv = (string)($nvj['artifacts'][0]['base64'] ?? ($nvj['image'] ?? ''));
+                    if (strlen($b64_nv) > 4000) {
+                        $png_b64_out = $b64_nv;
+                        $img_mime_out = (strpos($b64_nv, 'iVBOR') === 0) ? 'image/png' : 'image/jpeg';
+                        $visual_engine_label = $nr['label'] . ' (' . $img_ar_label . ')';
+                    }
+                }
+            }
+        }
+
+        // 2b) OpenRouter Image Generation (uses $server_openrouter_key)
+        if ($png_b64_out === '' && $server_openrouter_key !== '') {
+            foreach (['black-forest-labs/flux.2-klein-4b', 'google/gemini-2.5-flash-image'] as $or_img_model) {
+                if ($png_b64_out !== '') break;
+                $ch_ori = curl_init('https://openrouter.ai/api/v1/chat/completions');
+                curl_setopt_array($ch_ori, [
+                    CURLOPT_POST => true,
+                    CURLOPT_POSTFIELDS => json_encode([
+                        'model' => $or_img_model,
+                        'messages' => [['role' => 'user', 'content' => $flux_prompt]],
+                        'modalities' => ['image', 'text'],
+                    ], JSON_UNESCAPED_UNICODE),
+                    CURLOPT_HTTPHEADER => [
+                        'Content-Type: application/json',
+                        'Authorization: Bearer ' . $server_openrouter_key,
+                        'HTTP-Referer: https://chat.synaxcode.com',
+                        'X-Title: SYNAX Visual Studio',
+                    ],
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 25,
+                ]);
+                $ori_raw = curl_exec($ch_ori);
+                $ori_code = curl_getinfo($ch_ori, CURLINFO_HTTP_CODE);
+                curl_close($ch_ori);
+                if ($ori_code === 200 && is_string($ori_raw)) {
+                    $orij = json_decode($ori_raw, true);
+                    $img_url_or = (string)($orij['choices'][0]['message']['images'][0]['image_url']['url'] ?? '');
+                    if (preg_match('#^data:(image/[a-zA-Z0-9+.-]+);base64,([A-Za-z0-9+/=]+)$#', $img_url_or, $m_or)) {
+                        $png_b64_out = $m_or[2];
+                        $img_mime_out = $m_or[1];
+                        $visual_engine_label = 'SYNAX × OpenRouter Image (' . $img_ar_label . ')';
                     }
                 }
             }
@@ -3493,46 +3609,46 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
         }
     }
 
-    // 2. Primary for Explicit Diagrams ONLY: AI-crafted custom detailed vector SVG illustration
-    if ($png_b64_out === '' && $is_diagram_req && $active_key) {
-        $svg_sys = "Sen uzman bir vektörel grafik ve illüstrasyon tasarımcısısın. Kullanıcının istediği sahneyi, nesneyi veya diyagramı doğrudan zengin, estetik, katmanlı bir SVG olarak çiz.\n"
+    // 2. SYNAX Native Vector Art Engine (100% prompt-faithful, zero Pollinations, multi-provider LLM)
+    if ($png_b64_out === '') {
+        $svg_sys = "Sen uzman bir vektörel grafik tasarımcısısın. İstenen sahneyi temiz, estetik, tanınabilir bir SVG olarak çiz.\n"
             . "KURALLAR:\n"
-            . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; öncesinde veya sonrasında hiçbir açıklama veya markdown ``` ekleme.\n"
-            . "- <defs> içinde linearGradient / radialGradient kullanarak derinlik, ışık, gölge ve canlı renk paleti oluştur.\n"
-            . "- Gerçek görsel öğeler çiz (manzaraysa dağlar, güneş, bulutlar, ağaçlar, su yansıması; tıbbi/teknik diyagramsa temiz kutular, oklar, okunaklı Türkçe başlıklar; objeyse detaylı vektörel formlar).\n"
-            . "- ASLA <script>, <foreignObject>, on* olayları veya harici http URL kullanma.";
-        $ch_svg = curl_init('https://api.groq.com/openai/v1/chat/completions');
-        curl_setopt_array($ch_svg, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode([
-                'model' => 'llama-3.3-70b-versatile',
-                'messages' => [
-                    ['role' => 'system', 'content' => $svg_sys],
-                    ['role' => 'user', 'content' => 'Şu görseli detaylı ve estetik bir SVG olarak çiz: ' . $img_topic],
-                ],
-                'temperature' => 0.55,
-                'max_tokens' => 3000,
-            ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $active_key],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 18,
-        ]);
-        $svg_raw_resp = curl_exec($ch_svg);
-        $svg_http = curl_getinfo($ch_svg, CURLINFO_HTTP_CODE);
-        curl_close($ch_svg);
-        if ($svg_http === 200 && is_string($svg_raw_resp)) {
-            $sj = json_decode($svg_raw_resp, true);
-            $scontent = (string)($sj['choices'][0]['message']['content'] ?? '');
+            . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; markdown ``` veya açıklama ekleme.\n"
+            . "- En fazla 25-35 adet net <path>, <rect>, <circle>, <ellipse>, <polygon> ve <linearGradient> kullan ki yanıt kesinlikle </svg> ile kapansın.\n"
+            . "- ASLA <script>, <foreignObject>, on* olayları veya harici URL kullanma.";
+        $svg_routes = [];
+        if ($active_key) {
+            $svg_routes[] = ['tier' => 'Groq 120B SVG', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'openai/gpt-oss-120b', 'headers' => [], 'max_tokens' => 3200, 'timeout' => 16];
+            $svg_routes[] = ['tier' => 'Groq 8B SVG', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.1-8b-instant', 'headers' => [], 'max_tokens' => 2200, 'timeout' => 14];
+        }
+        if ($server_evren_key) {
+            $svg_routes[] = ['tier' => 'EVREN SVG', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key], 'max_tokens' => 2200, 'timeout' => 16];
+        }
+        if ($server_nvidia_key) {
+            $svg_routes[] = ['tier' => 'NVIDIA SVG', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'max_tokens' => 2200, 'timeout' => 18];
+        }
+        if ($server_openrouter_key) {
+            $svg_routes[] = ['tier' => 'OpenRouter SVG', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-Visual'], 'max_tokens' => 2200, 'timeout' => 16];
+        }
+        if (!empty($server_self_hosted_url)) {
+            $svg_routes[] = ['tier' => 'Strata Mini SVG', 'url' => rtrim($server_self_hosted_url, '/') . '/v1/chat/completions', 'key' => $server_self_hosted_key ?? '', 'model' => 'synax-strata-mini', 'headers' => [], 'max_tokens' => 2200, 'timeout' => 16];
+        }
+        $svg_messages = [
+            ['role' => 'system', 'content' => $svg_sys],
+            ['role' => 'user', 'content' => 'Şu görseli detaylı ve estetik bir SVG olarak çiz: ' . $img_topic],
+        ];
+        $svg_win = call_providers_parallel_race($svg_routes, $svg_messages, 0.45, false, 18);
+        if ($svg_win && !empty($svg_win['content'])) {
+            $scontent = (string)$svg_win['content'];
             if (preg_match('/<svg\b[\s\S]*?<\/svg>/i', $scontent, $sm)) {
                 $cand_svg = $sm[0];
-                // Strict security sanitization (zero XSS)
                 $cand_svg = preg_replace('/<script\b[\s\S]*?<\/script>/i', '', $cand_svg);
                 $cand_svg = preg_replace('/<foreignObject\b[\s\S]*?<\/foreignObject>/i', '', $cand_svg);
                 $cand_svg = preg_replace('/\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $cand_svg);
                 $cand_svg = preg_replace('/javascript\s*:/i', '', $cand_svg);
                 if (strlen($cand_svg) >= 250) {
                     $svg_out = $cand_svg;
+                    $visual_engine_label = 'SYNAX Native Vector Art 3.0';
                 }
             }
         }
@@ -3541,23 +3657,16 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
     $safe_img_alt = trim((string)preg_replace('/[\r\n\[\]\(\)]+/', ' ', $img_topic));
     if ($safe_img_alt === '') $safe_img_alt = 'SYNAX Görsel';
     if ($png_b64_out !== '') {
-        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$safe_img_alt}](data:{$img_mime_out};base64,{$png_b64_out})\n\n*1024×1024 yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** düğmesiyle kaydedebilir, farklı stil veya sahne isteyebilirsin.*";
-    } elseif (!$is_diagram_req) {
-        // Tier 4: Direct Browser-IP FLUX.1-schnell real-photo studio card (never falls back to fake SVG!)
-        $client_img_payload = json_encode([
-            'title' => $img_topic,
-            'prompt' => !empty($flux_prompt) ? $flux_prompt : $img_topic,
-            'seed' => $flux_seed ?? random_int(1000, 999999),
-        ], JSON_UNESCAPED_UNICODE);
-        $visual_engine_label = 'SYNAX 2.0 Studio Visual HD';
-        $vis_reply = "### SYNAX 2.0 Görsel Stüdyosu\n\n```synax-image\n{$client_img_payload}\n```\n\n*1024×1024 gerçek fotoğraf doğrudan tarayıcınızda SYNAX HD motoruyla sentezleniyor.*";
+        $dim_lbl = (isset($img_w, $img_h) ? "{$img_w}×{$img_h}" : '1024×1024');
+        $art_lbl = !empty($art_prompt) ? ("\n\n**Sanat Yönetmeni İstemi:** `" . str_replace('`', '', $art_prompt) . "`") : '';
+        $vis_reply = "### SYNAX 3.0 Görsel Üretildi\n\n![{$safe_img_alt}](data:{$img_mime_out};base64,{$png_b64_out}){$art_lbl}\n\n*{$dim_lbl} yüksek çözünürlüklü SYNAX görseli hazır. Aşağıdaki **PNG İndir** veya **Varyasyon / 16:9 / 9:16** düğmelerini kullanabilirsiniz.*";
     } else {
         if ($svg_out === '') {
             $safe_t = htmlspecialchars(mb_substr($img_topic, 0, 56, 'UTF-8'), ENT_QUOTES, 'UTF-8');
-            $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 2.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">SYNAX 2.0 Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
+            $svg_out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071921"/><stop offset="100%" stop-color="#0f3c46"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2ee6d6"/><stop offset="100%" stop-color="#0ea5a4"/></linearGradient></defs><rect width="960" height="540" rx="24" fill="url(#bg)"/><circle cx="760" cy="140" r="140" fill="#2ee6d6" opacity="0.10"/><circle cx="190" cy="430" r="170" fill="#0ea5a4" opacity="0.10"/><rect x="56" y="56" width="168" height="32" rx="16" fill="#2ee6d6" opacity="0.16"/><text x="140" y="77" text-anchor="middle" fill="#6bf2e7" font-family="system-ui,sans-serif" font-size="13" font-weight="700">SYNAX CORE 3.0</text><text x="56" y="255" fill="#f1fafa" font-family="system-ui,sans-serif" font-size="38" font-weight="800">' . $safe_t . '</text><rect x="56" y="286" width="260" height="4" rx="2" fill="url(#ac)"/><text x="56" y="335" fill="#9ed8d5" font-family="system-ui,sans-serif" font-size="18">SYNAX 3.0 Vektörel Görsel Üretimi · synaxcode.com</text></svg>';
         }
         $svg_b64 = base64_encode($svg_out);
-        $vis_reply = "### SYNAX 2.0 Görsel Üretildi\n\n![{$img_topic}](data:image/svg+xml;base64,{$svg_b64})\n\n*İstersen PNG veya SVG olarak indirebilir, renk/stil değişikliği isteyebilirsin.*";
+        $vis_reply = "### SYNAX 3.0 Vektörel Görsel Üretildi\n\n![{$safe_img_alt}](data:image/svg+xml;base64,{$svg_b64})\n\n*SYNAX'ın kendi motoruyla üretildi (üçüncü taraf Pollinations kullanılmadı). İsterseniz **PNG İndir** veya **Varyasyon** düğmesini kullanabilirsiniz.*";
     }
     echo json_encode([
         'reply' => $vis_reply,
@@ -4042,6 +4151,71 @@ function parse_openai_provider_response($resp) {
     return null;
 }
 
+function call_providers_parallel_all(array $routes, array $messages, float $temperature, bool $enable_thinking = false, int $timeout = 18, int $max_collect = 3): array {
+    if (empty($routes)) return [];
+    $routes = array_slice($routes, 0, $max_collect);
+    $mh = curl_multi_init();
+    $handles = [];
+    foreach ($routes as $idx => $route) {
+        $headers = array_merge([
+            'Content-Type: application/json',
+            'User-Agent: SynaxCode-Apex/1.0',
+        ], $route['headers'] ?? []);
+        if (!empty($route['key'])) {
+            $headers[] = 'Authorization: Bearer ' . $route['key'];
+        }
+        $payload = [
+            'model' => $route['model'],
+            'messages' => $messages,
+            'temperature' => max(0.0, min(1.0, $temperature)),
+            'max_tokens' => min(4096, intval($route['max_tokens'] ?? 3072)),
+        ];
+        if (!$enable_thinking && !empty($route['no_think'])) {
+            $payload['chat_template_kwargs'] = ['enable_thinking' => false];
+        }
+        $ch = curl_init($route['url']);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_HTTPHEADER => $headers,
+        ]);
+        curl_multi_add_handle($mh, $ch);
+        $handles[$idx] = ['ch' => $ch, 'route' => $route];
+    }
+    $results = [];
+    $running = null;
+    $deadline = microtime(true) + $timeout;
+    do {
+        $status = curl_multi_exec($mh, $running);
+        while ($info = curl_multi_info_read($mh)) {
+            $ch_done = $info['handle'];
+            if (curl_getinfo($ch_done, CURLINFO_HTTP_CODE) === 200) {
+                $parsed = parse_openai_provider_response(curl_multi_getcontent($ch_done));
+                if ($parsed) {
+                    foreach ($handles as $h) {
+                        if ($h['ch'] === $ch_done) {
+                            $results[] = array_merge($parsed, ['tier' => $h['route']['tier'], 'model' => $h['route']['model']]);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if ($running > 0 && microtime(true) < $deadline) {
+            curl_multi_select($mh, 0.15);
+        }
+    } while ($running > 0 && $status === CURLM_OK && microtime(true) < $deadline);
+    foreach ($handles as $h) {
+        curl_multi_remove_handle($mh, $h['ch']);
+        curl_close($h['ch']);
+    }
+    curl_multi_close($mh);
+    return $results;
+}
+
 function call_providers_parallel_race($routes, $messages, $temperature, $enable_thinking = false, $timeout = 14) {
     if (empty($routes)) return null;
     $mh = curl_multi_init();
@@ -4128,18 +4302,74 @@ if (!empty($is_humor_or_wit)) {
 $provider_pref = trim($data['provider_preference'] ?? 'auto'); // 'auto', 'groq', 'evren', 'nvidia', 'openrouter', 'self_hosted'
 // Öz sunucu yalnız kurucuya: herkese açık olursa tek CPU'lu VPS tıkanır.
 if ($provider_pref !== 'auto' && !$is_sovereign_founder) $provider_pref = 'auto';
+$agent_mode = !empty($data['agent_mode']);
 $is_long_form = $enable_deep_think
+    || $agent_mode
     || $is_specialist_agent
     || $is_medical_or_academic
     || !empty($data['_command'])
     || !empty($data['_active_skill_instructions']);
-$target_max_tokens = $is_long_form ? 4096 : 3072;
-$wave1_timeout = $is_long_form ? 32 : 16;
-$wave1_stream_timeout = $is_long_form ? 85 : 45;
-$wave2_timeout = $is_long_form ? 28 : 18;
-$wave2_stream_timeout = $is_long_form ? 80 : 45;
+$target_max_tokens = ($enable_deep_think || $agent_mode) ? 8192 : ($work_mode === 'fast' ? 2048 : ($is_long_form ? 6144 : 4096));
+$wave1_timeout = $work_mode === 'fast' ? 12 : ($is_long_form ? 38 : 18);
+$wave1_stream_timeout = $work_mode === 'fast' ? 25 : ($is_long_form ? 90 : 50);
+$wave2_timeout = $is_long_form ? 30 : 20;
+$wave2_stream_timeout = $is_long_form ? 85 : 50;
 $race_wave_1 = [];
 $race_wave_2 = [];
+
+// Specialist Intent Priority: Code -> EVREN/120B/Qwen235B; Analysis -> DeepSeek-R1/EVREN/Qwen235B
+if ($task_intent === 'code' && $provider_pref === 'auto') {
+    if ($server_evren_key) {
+        $race_wave_1[] = ['tier' => 'EVREN H200 Code', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+    if ($active_key) {
+        $race_wave_1[] = ['tier' => 'Groq LPU 120B Code', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+} elseif ($task_intent === 'analysis' && $provider_pref === 'auto') {
+    if ($server_nvidia_key) {
+        $race_wave_1[] = ['tier' => 'NVIDIA NIM DeepSeek-R1', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'deepseek-ai/deepseek-r1', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+    if ($server_evren_key) {
+        $race_wave_1[] = ['tier' => 'EVREN H200 Analysis', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+}
+
+// Frontier Reasoning Priority: when Deep Think or Agent Mode is active, lead with 235B / DeepSeek-R1 / EVREN H200 / 120B
+if ($enable_deep_think || $agent_mode) {
+    if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
+        $evren_headers = ['X-API-Key: ' . $server_evren_key];
+        $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+    if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
+        $race_wave_1[] = ['tier' => 'NVIDIA NIM DeepSeek-R1', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'deepseek-ai/deepseek-r1', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+        $race_wave_1[] = ['tier' => 'NVIDIA NIM Qwen3-235B', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'qwen/qwen3-235b-a22b', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+    if ($server_openrouter_key && in_array($provider_pref, ['auto', 'openrouter'], true)) {
+        $or_headers_dt = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
+        $race_wave_1[] = ['tier' => 'OpenRouter Qwen3-235B', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'qwen/qwen3-235b-a22b:free', 'headers' => $or_headers_dt, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+        $race_wave_1[] = ['tier' => 'OpenRouter DeepSeek-R1', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'deepseek/deepseek-r1-0528:free', 'headers' => $or_headers_dt, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+}
+
+if ($provider_pref === 'strata') {
+    $strata_target = $server_strata_url !== '' ? $server_strata_url : $server_self_hosted_url;
+    $strata_key_use = $server_strata_url !== '' ? $server_strata_key : $server_self_hosted_key;
+    $strata_model_use = $server_strata_url !== '' ? $server_strata_model : 'synax-strata-mini';
+    if ($strata_target !== '') {
+        $strata_ep = preg_replace('#/v1/?$#', '', rtrim($strata_target, '/')) . '/v1/chat/completions';
+        $race_wave_1[] = ['tier' => 'SYNAX + Strata Mini', 'url' => $strata_ep, 'key' => $strata_key_use, 'model' => $strata_model_use, 'headers' => [], 'no_think' => false, 'timeout' => max(45, $wave1_timeout), 'stream_timeout' => max(60, $wave1_stream_timeout), 'max_tokens' => min(2048, $target_max_tokens)];
+    }
+    // Graceful Frontier fallback when Strata node is CPU-bound or not yet provisioned
+    if ($server_evren_key) {
+        $race_wave_2[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key], 'no_think' => false, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+    if ($active_key) {
+        $race_wave_2[] = ['tier' => 'Groq LPU 120B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => $preferred_backbone, 'headers' => [], 'no_think' => false, 'timeout' => $wave2_timeout, 'stream_timeout' => $wave2_stream_timeout, 'max_tokens' => $target_max_tokens];
+    }
+} elseif ($server_strata_url !== '' && $provider_pref === 'auto') {
+    $strata_ep = preg_replace('#/v1/?$#', '', rtrim($server_strata_url, '/')) . '/v1/chat/completions';
+    $race_wave_1[] = ['tier' => 'Strata Engine', 'url' => $strata_ep, 'key' => $server_strata_key, 'model' => $server_strata_model, 'headers' => [], 'no_think' => false, 'timeout' => max(28, $wave1_timeout), 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
+}
 
 // Strict 2025-2026 Freshness & Quality Order with Per-Model TPM-Safe Budgets:
 if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
@@ -4149,18 +4379,18 @@ if ($active_key && in_array($provider_pref, ['auto', 'groq'], true)) {
     $race_wave_1[] = ['tier' => 'Groq LPU Scout', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
     $race_wave_1[] = ['tier' => 'Groq LPU Qwen32B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'qwen/qwen3-32b', 'headers' => [], 'no_think' => false, 'compact_sys' => 2400, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => 2400];
 }
-if ($server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
+if (!($enable_deep_think || $agent_mode) && $server_evren_key && in_array($provider_pref, ['auto', 'evren'], true)) {
     $evren_headers = ['X-API-Key: ' . $server_evren_key];
     $race_wave_1[] = ['tier' => 'EVREN H200', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => $evren_headers, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
 if ($server_nvidia_key && in_array($provider_pref, ['auto', 'nvidia'], true)) {
-    if ($enable_deep_think || $is_long_form) {
+    if (!($enable_deep_think || $agent_mode) && $is_long_form) {
         $race_wave_1[] = ['tier' => 'NVIDIA NIM Qwen3-235B', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'qwen/qwen3-235b-a22b', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
         $race_wave_1[] = ['tier' => 'NVIDIA NIM DeepSeek-R1', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'deepseek-ai/deepseek-r1', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
     }
     $race_wave_1[] = ['tier' => 'NVIDIA NIM', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
 }
-if ($server_openrouter_key && ($enable_deep_think || $is_long_form) && in_array($provider_pref, ['auto', 'openrouter'], true)) {
+if ($server_openrouter_key && !($enable_deep_think || $agent_mode) && $is_long_form && in_array($provider_pref, ['auto', 'openrouter'], true)) {
     $or_headers_dt = ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-OMNI 2.0'];
     $race_wave_1[] = ['tier' => 'OpenRouter Qwen3-235B', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'qwen/qwen3-235b-a22b:free', 'headers' => $or_headers_dt, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
     $race_wave_1[] = ['tier' => 'OpenRouter DeepSeek-R1', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'deepseek/deepseek-r1-0528:free', 'headers' => $or_headers_dt, 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => $target_max_tokens];
@@ -4235,7 +4465,7 @@ function synax_sse_emit(string $event, array $payload): void {
     @flush();
 }
 
-function synax_stream_single_route(array $route, array $messages, float $temperature, bool $enable_thinking, callable $on_delta): ?array {
+function synax_stream_single_route(array $route, array $messages, float $temperature, bool $enable_thinking, callable $on_delta, ?callable $on_think = null): ?array {
     $headers = array_merge([
         'Content-Type: application/json',
         'Accept: text/event-stream',
@@ -4291,13 +4521,12 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_CONNECTTIMEOUT => 6,
         CURLOPT_CONNECTTIMEOUT => 5,
         CURLOPT_LOW_SPEED_LIMIT => 1,
-        CURLOPT_LOW_SPEED_TIME => min(10, intval($route['low_speed_time'] ?? 8)),
-        CURLOPT_TIMEOUT => min(38, intval($route['stream_timeout'] ?? ($route['timeout'] ?? 35))),
+        CURLOPT_LOW_SPEED_TIME => min(14, intval($route['low_speed_time'] ?? 10)),
+        CURLOPT_TIMEOUT => min(90, intval($route['stream_timeout'] ?? ($route['timeout'] ?? 45))),
         CURLOPT_RETURNTRANSFER => false,
-        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$err_body, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta) {
+        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, &$err_body, &$full_content, &$full_reasoning, &$in_think_tag, $on_delta, $on_think) {
             if (strlen($err_body) < 400) $err_body .= $chunk;
             $buf .= $chunk;
             while (($pos = strpos($buf, "\n")) !== false) {
@@ -4310,13 +4539,25 @@ function synax_stream_single_route(array $route, array $messages, float $tempera
                 if (!is_array($j)) continue;
                 $delta = $j['choices'][0]['delta'] ?? [];
                 $r_tok = (string)($delta['reasoning'] ?? ($delta['reasoning_content'] ?? ''));
-                if ($r_tok !== '') $full_reasoning .= $r_tok;
+                if ($r_tok !== '') {
+                    $full_reasoning .= $r_tok;
+                    if ($on_think) $on_think($r_tok);
+                }
                 $tok = (string)($delta['content'] ?? '');
                 if ($tok === '') continue;
                 // Filter inline <think>...</think> tokens cleanly
                 if (strpos($tok, '<think>') !== false) { $in_think_tag = true; $tok = str_replace('<think>', '', $tok); }
-                if (strpos($tok, '</think>') !== false) { $in_think_tag = false; $tok = str_replace('</think>', '', $tok); continue; }
-                if ($in_think_tag) { $full_reasoning .= $tok; continue; }
+                if (strpos($tok, '</think>') !== false) {
+                    $in_think_tag = false;
+                    $tok = str_replace('</think>', '', $tok);
+                    if ($tok !== '' && $on_think) { $full_reasoning .= $tok; $on_think($tok); }
+                    continue;
+                }
+                if ($in_think_tag) {
+                    $full_reasoning .= $tok;
+                    if ($on_think) $on_think($tok);
+                    continue;
+                }
                 $full_content .= $tok;
                 $on_delta($tok);
             }
@@ -4485,6 +4726,233 @@ if (!empty($is_humor_or_wit) && $active_key && in_array($provider_pref, ['auto',
     array_unshift($race_wave_1, ['tier' => 'Groq LPU 70B', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.3-70b-versatile', 'headers' => [], 'no_think' => false, 'timeout' => $wave1_timeout, 'stream_timeout' => $wave1_stream_timeout, 'max_tokens' => 1500]);
 }
 
+function synax_safe_calc_eval(string $expr): ?float {
+    $s = strtolower(trim($expr));
+    if ($s === '' || strlen($s) > 180) return null;
+    $s = str_replace([' ', ',', '×', '÷', '^'], ['', '.', '*', '/', '**'], $s);
+    $s = preg_replace('/\bpi\b/', (string)M_PI, $s);
+    $s = preg_replace('/\be\b/', (string)M_E, $s);
+    // Strict allowlist: digits, operators, parens, dot, and known safe math functions
+    $stripped = preg_replace('/\b(sqrt|log10|log|ln|exp|abs|round|ceil|floor|sin|cos|tan)\b/', '', $s);
+    if (!preg_match('/^[0-9\+\-\*\/\.\(\)]+$/', $stripped)) return null;
+    $pos = 0;
+    $len = strlen($s);
+    $parseExpr = null;
+    $parseTerm = null;
+    $parsePow = null;
+    $parseFactor = null;
+    $parseFactor = function () use (&$s, &$pos, $len, &$parseExpr, &$parseFactor): ?float {
+        if ($pos >= $len) return null;
+        if ($s[$pos] === '+') { $pos++; return $parseFactor(); }
+        if ($s[$pos] === '-') { $pos++; $v = $parseFactor(); return $v === null ? null : -$v; }
+        if ($s[$pos] === '(') {
+            $pos++;
+            $v = $parseExpr();
+            if ($pos >= $len || $s[$pos] !== ')') return null;
+            $pos++;
+            return $v;
+        }
+        if (preg_match('/\G(sqrt|log10|log|ln|exp|abs|round|ceil|floor|sin|cos|tan)\(/', $s, $m, 0, $pos)) {
+            $fn = $m[1];
+            $pos += strlen($fn) + 1;
+            $arg = $parseExpr();
+            if ($arg === null || $pos >= $len || $s[$pos] !== ')') return null;
+            $pos++;
+            switch ($fn) {
+                case 'sqrt': return $arg >= 0 ? sqrt($arg) : null;
+                case 'log10': return $arg > 0 ? log10($arg) : null;
+                case 'log': case 'ln': return $arg > 0 ? log($arg) : null;
+                case 'exp': return exp($arg);
+                case 'abs': return abs($arg);
+                case 'round': return round($arg, 6);
+                case 'ceil': return ceil($arg);
+                case 'floor': return floor($arg);
+                case 'sin': return sin($arg);
+                case 'cos': return cos($arg);
+                case 'tan': return tan($arg);
+            }
+        }
+        if (preg_match('/\G\d+(?:\.\d+)?/', $s, $m, 0, $pos)) {
+            $pos += strlen($m[0]);
+            return floatval($m[0]);
+        }
+        return null;
+    };
+    $parsePow = function () use (&$s, &$pos, $len, &$parseFactor, &$parsePow): ?float {
+        $left = $parseFactor();
+        if ($left === null) return null;
+        if ($pos + 1 < $len && substr($s, $pos, 2) === '**') {
+            $pos += 2;
+            $right = $parsePow();
+            return $right === null ? null : pow($left, $right);
+        }
+        return $left;
+    };
+    $parseTerm = function () use (&$s, &$pos, $len, &$parsePow): ?float {
+        $val = $parsePow();
+        if ($val === null) return null;
+        while ($pos < $len && ($s[$pos] === '*' || $s[$pos] === '/')) {
+            if ($pos + 1 < $len && substr($s, $pos, 2) === '**') break;
+            $op = $s[$pos++];
+            $rhs = $parsePow();
+            if ($rhs === null) return null;
+            if ($op === '/' && abs($rhs) < 1e-15) return null;
+            $val = ($op === '*') ? ($val * $rhs) : ($val / $rhs);
+        }
+        return $val;
+    };
+    $parseExpr = function () use (&$s, &$pos, $len, &$parseTerm): ?float {
+        $val = $parseTerm();
+        if ($val === null) return null;
+        while ($pos < $len && ($s[$pos] === '+' || $s[$pos] === '-')) {
+            $op = $s[$pos++];
+            $rhs = $parseTerm();
+            if ($rhs === null) return null;
+            $val = ($op === '+') ? ($val + $rhs) : ($val - $rhs);
+        }
+        return $val;
+    };
+    $res = $parseExpr();
+    if ($res === null || $pos !== $len || !is_finite($res)) return null;
+    return $res;
+}
+
+function synax_run_agent_tools(
+    string $prompt,
+    array $planner_routes,
+    array $providers_vault,
+    ?callable $on_tool = null
+): array {
+    $tools_used = [];
+    $tool_context_parts = [];
+    if (empty($planner_routes) || mb_strlen(trim($prompt), 'UTF-8') < 6) {
+        return ['tools_used' => [], 'context' => ''];
+    }
+
+    // Direct URL auto-fetch if user pasted a URL in the prompt
+    if (preg_match_all('#https?://[^\s<>"\'\)]+#i', $prompt, $url_matches)) {
+        foreach (array_slice(array_unique($url_matches[0]), 0, 2) as $u) {
+            if ($on_tool) $on_tool(['name' => 'fetch_url', 'query' => $u, 'status' => 'running', 'summary' => 'Sayfa okunuyor...']);
+            $raw = http_get_fast($u, 5);
+            $clean = '';
+            if ($raw) {
+                $clean = preg_replace('#<(script|style|noscript)[^>]*>.*?</\1>#is', ' ', $raw);
+                $clean = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string)$clean), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                $clean = mb_substr($clean, 0, 3800, 'UTF-8');
+            }
+            $ok = ($clean !== '');
+            $summary = $ok ? (mb_strlen($clean, 'UTF-8') . ' karakter okundu') : 'URL okunamadı';
+            $tools_used[] = ['name' => 'fetch_url', 'query' => $u, 'status' => $ok ? 'done' : 'error', 'summary' => $summary];
+            if ($on_tool) $on_tool(['name' => 'fetch_url', 'query' => $u, 'status' => $ok ? 'done' : 'error', 'summary' => $summary]);
+            if ($ok) $tool_context_parts[] = "[TOOL fetch_url: {$u}]\n{$clean}";
+        }
+    }
+
+    // Fast ReAct planner call (JSON array of up to 2 tool calls)
+    $planner_sys = "Sen SYNAX Ajan Planlayıcısısın. Kullanıcının isteğini yanıtlamak için ek araç gerekip gerekmediğine karar ver.\n"
+        . "Araçlar:\n"
+        . "- web_search: Güncel olay, fiyat, haber, dokümantasyon araması (arg: kısa arama sorgusu)\n"
+        . "- pubmed_search: Tıbbi/bilimsel literatür araması (arg: İngilizce MeSH/anahtar kelimeler)\n"
+        . "- calc_eval: Kesin matematiksel/istatistiksel hesaplama (arg: matematik ifadesi, ör. sqrt(144)*2.5)\n"
+        . "- pollo_generate: Video/görsel üretimi (arg: İngilizce sahne komutu)\n"
+        . "SADECE JSON döndür: {\"calls\":[{\"tool\":\"...\",\"arg\":\"...\"}]} veya gerekmiyorsa {\"calls\":[]}. En fazla 2 araç seç.";
+
+    $planner_msgs = [
+        ['role' => 'system', 'content' => $planner_sys],
+        ['role' => 'user', 'content' => mb_substr($prompt, 0, 1200, 'UTF-8')],
+    ];
+    $plan_route = $planner_routes[0];
+    $plan_route['max_tokens'] = 260;
+    $plan_route['timeout'] = 7;
+    $plan_res = call_providers_parallel_race([$plan_route], $planner_msgs, 0.1, false, 7);
+    $calls = [];
+    if ($plan_res && !empty($plan_res['content'])) {
+        if (preg_match('/\{[\s\S]*\}/', $plan_res['content'], $jm)) {
+            $pj = json_decode($jm[0], true);
+            if (is_array($pj['calls'] ?? null)) {
+                $calls = array_slice($pj['calls'], 0, 2);
+            }
+        }
+    }
+
+    foreach ($calls as $c) {
+        $tname = trim((string)($c['tool'] ?? ''));
+        $targ = trim((string)($c['arg'] ?? ''));
+        if ($tname === '' || $tname === 'none' || $targ === '') continue;
+
+        if ($tname === 'calc_eval') {
+            if ($on_tool) $on_tool(['name' => 'calc_eval', 'query' => $targ, 'status' => 'running', 'summary' => 'Hesaplanıyor...']);
+            $val = synax_safe_calc_eval($targ);
+            $ok = ($val !== null);
+            $summary = $ok ? ("Sonuç: " . $val) : "İfade ayrıştırılamadı";
+            $tools_used[] = ['name' => 'calc_eval', 'query' => $targ, 'status' => $ok ? 'done' : 'error', 'summary' => $summary];
+            if ($on_tool) $on_tool(['name' => 'calc_eval', 'query' => $targ, 'status' => $ok ? 'done' : 'error', 'summary' => $summary]);
+            if ($ok) $tool_context_parts[] = "[TOOL calc_eval: {$targ}] => {$val}";
+        } elseif ($tname === 'pubmed_search') {
+            if ($on_tool) $on_tool(['name' => 'pubmed_search', 'query' => $targ, 'status' => 'running', 'summary' => 'PubMed taranıyor...']);
+            $es = http_get_fast('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=' . urlencode($targ) . '&retmax=3&sort=relevance&retmode=json', 4);
+            $pmids = $es ? (json_decode($es, true)['esearchresult']['idlist'] ?? []) : [];
+            $pm_txt = '';
+            if (!empty($pmids)) {
+                $ef = http_get_fast('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=' . implode(',', $pmids) . '&retmode=xml', 4);
+                $xml = $ef ? @simplexml_load_string($ef) : null;
+                if ($xml && isset($xml->PubmedArticle)) {
+                    foreach ($xml->PubmedArticle as $art) {
+                        $pmid = (string)($art->MedlineCitation->PMID ?? '');
+                        $title = (string)($art->MedlineCitation->Article->ArticleTitle ?? '');
+                        $abs = '';
+                        if (isset($art->MedlineCitation->Article->Abstract->AbstractText)) {
+                            foreach ($art->MedlineCitation->Article->Abstract->AbstractText as $p) $abs .= (string)$p . ' ';
+                        }
+                        if ($title) $pm_txt .= "PMID {$pmid}: {$title}\n" . mb_substr(trim($abs), 0, 600, 'UTF-8') . "\n\n";
+                    }
+                }
+            }
+            $ok = ($pm_txt !== '');
+            $summary = $ok ? (count($pmids) . ' makale bulundu') : 'Sonuç bulunamadı';
+            $tools_used[] = ['name' => 'pubmed_search', 'query' => $targ, 'status' => $ok ? 'done' : 'error', 'summary' => $summary];
+            if ($on_tool) $on_tool(['name' => 'pubmed_search', 'query' => $targ, 'status' => $ok ? 'done' : 'error', 'summary' => $summary]);
+            if ($ok) $tool_context_parts[] = "[TOOL pubmed_search: {$targ}]\n{$pm_txt}";
+        } elseif ($tname === 'web_search') {
+            if ($on_tool) $on_tool(['name' => 'web_search', 'query' => $targ, 'status' => 'running', 'summary' => 'Web aranıyor...']);
+            $ddg = http_get_fast('https://html.duckduckgo.com/html/?q=' . urlencode($targ), 4);
+            $snips = [];
+            if ($ddg && preg_match_all('/class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>(.*?)<\/a>/is', $ddg, $dm, PREG_SET_ORDER)) {
+                foreach (array_slice($dm, 0, 4) as $row) {
+                    $t = trim(strip_tags(html_entity_decode($row[2], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                    $sn = trim(strip_tags(html_entity_decode($row[3], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                    if ($t) $snips[] = "- {$t}: {$sn}";
+                }
+            }
+            $ok = !empty($snips);
+            $summary = $ok ? (count($snips) . ' canlı sonuç') : 'Canlı sonuç alınamadı';
+            $tools_used[] = ['name' => 'web_search', 'query' => $targ, 'status' => $ok ? 'done' : 'error', 'summary' => $summary];
+            if ($on_tool) $on_tool(['name' => 'web_search', 'query' => $targ, 'status' => $ok ? 'done' : 'error', 'summary' => $summary]);
+            if ($ok) $tool_context_parts[] = "[TOOL web_search: {$targ}]\n" . implode("\n", $snips);
+        } elseif ($tname === 'pollo_generate') {
+            if ($on_tool) $on_tool(['name' => 'pollo_generate', 'query' => $targ, 'status' => 'running', 'summary' => 'Pollo.ai kontrol ediliyor...']);
+            $pollo_key = trim((string)($providers_vault['pollo_api_key'] ?? getenv('POLLO_AI_API_KEY') ?: ''));
+            if ($pollo_key === '') {
+                $summary = 'POLLO_AI_API_KEY tanımlı değil (MCP veya Sağlayıcı Kasası üzerinden eklenebilir)';
+                $tools_used[] = ['name' => 'pollo_generate', 'query' => $targ, 'status' => 'error', 'summary' => $summary];
+                if ($on_tool) $on_tool(['name' => 'pollo_generate', 'query' => $targ, 'status' => 'error', 'summary' => $summary]);
+                $tool_context_parts[] = "[TOOL pollo_generate] POLLO_AI_API_KEY henüz yapılandırılmamış; kullanıcıya bunu kısaca bildir ve Pollo.ai için hazır sahne promptunu üret.";
+            } else {
+                $summary = 'Pollo.ai sahne komutu hazırlandı';
+                $tools_used[] = ['name' => 'pollo_generate', 'query' => $targ, 'status' => 'done', 'summary' => $summary];
+                if ($on_tool) $on_tool(['name' => 'pollo_generate', 'query' => $targ, 'status' => 'done', 'summary' => $summary]);
+                $tool_context_parts[] = "[TOOL pollo_generate] Hazır sahne komutu: {$targ}";
+            }
+        }
+    }
+
+    return [
+        'tools_used' => $tools_used,
+        'context' => !empty($tool_context_parts) ? ("\n\n[DOĞRULANMIŞ AJAN ARAÇ ÇIKTILARI]\n" . implode("\n\n", $tool_context_parts)) : '',
+    ];
+}
+
+$agent_tools_used = [];
 $race_wave_1_healthy = synax_circuit_filter_routes($race_wave_1, $synax_circuit_file);
 $race_wave_2_healthy = synax_circuit_filter_routes($race_wave_2, $synax_circuit_file);
 
@@ -4511,6 +4979,40 @@ if ($cache_hit_reply) {
         'quota' => $quota_info,
     ]);
 
+    if ($agent_mode && $vision_image_url === '' && !$is_greeting) {
+        $agent_out = synax_run_agent_tools($prompt, $race_wave_1_healthy ?: $race_wave_2_healthy, $providers_vault, function ($tool_ev) {
+            synax_sse_emit('tool', $tool_ev);
+        });
+        $agent_tools_used = $agent_out['tools_used'];
+        if ($agent_out['context'] !== '' && count($llm_messages) > 0) {
+            $last_idx = count($llm_messages) - 1;
+            if (is_string($llm_messages[$last_idx]['content'] ?? null)) {
+                $llm_messages[$last_idx]['content'] .= $agent_out['context'];
+            }
+        }
+    }
+
+    // SynaxCode Apex 1.0: Parallel Multi-Model Frontier Consensus & Cross-Verification
+    if ($normalized_model_key === 'synaxcode-apex' && $vision_image_url === '' && !$is_greeting && count($race_wave_1_healthy) >= 2) {
+        synax_sse_emit('tool', ['name' => 'consensus', 'query' => 'Çoklu Frontier Konsey', 'status' => 'running', 'summary' => 'Uzman modeller paralel sorgulanıyor...']);
+        $council_drafts = call_providers_parallel_all($race_wave_1_healthy, $llm_messages, 0.25, false, 16, 3);
+        if (count($council_drafts) >= 2) {
+            $draft_block = "\n\n[SYNAXCODE APEX ÇOKLU-UZMAN KONSENSÜS TASLAKLARI — ÇELİŞKİLERİ AYIKLA VE EN ÜSTÜN SENTEZİ ÜRET]\n";
+            foreach ($council_drafts as $ci => $cd) {
+                $draft_block .= "--- Uzman #" . ($ci + 1) . " ---\n" . mb_substr((string)$cd['content'], 0, 2600, 'UTF-8') . "\n\n";
+            }
+            $summary = count($council_drafts) . ' uzman model sentezlendi';
+            $agent_tools_used[] = ['name' => 'consensus', 'query' => 'Çoklu Frontier Konsey', 'status' => 'done', 'summary' => $summary];
+            synax_sse_emit('tool', ['name' => 'consensus', 'query' => 'Çoklu Frontier Konsey', 'status' => 'done', 'summary' => $summary]);
+            $last_idx = count($llm_messages) - 1;
+            if (is_string($llm_messages[$last_idx]['content'] ?? null)) {
+                $llm_messages[$last_idx]['content'] .= $draft_block;
+            }
+        } else {
+            synax_sse_emit('tool', ['name' => 'consensus', 'query' => 'Çoklu Frontier Konsey', 'status' => 'done', 'summary' => 'Tekincil amiral gemisi yolu aktif']);
+        }
+    }
+
     $stream_candidates = ($provider_pref === 'self_hosted')
         ? array_merge($self_route, $race_wave_1_healthy, $race_wave_2_healthy)
         : array_merge($race_wave_1_healthy, $self_route, $race_wave_2_healthy);
@@ -4522,6 +5024,8 @@ if ($cache_hit_reply) {
         $stream_win = synax_stream_single_route($cand, $llm_messages, $temperature, $enable_deep_think, function ($tok) use (&$emitted_any) {
             $emitted_any = true;
             synax_sse_emit('delta', ['token' => $tok]);
+        }, function ($r_tok) {
+            synax_sse_emit('think', ['token' => $r_tok]);
         });
         if ($stream_win && empty($stream_win['_failed'])) {
             synax_circuit_record($synax_circuit_file, $cand['tier'], true, $stream_win['elapsed_ms']);
@@ -4667,7 +5171,7 @@ if ($reasoning_trace && $enable_deep_think) {
         $thinking_steps[] = $r_line;
     }
 }
-$public_reasoning = ($enable_deep_think && $is_sovereign_founder) ? $reasoning_trace : '';
+$public_reasoning = (($enable_deep_think || $agent_mode || $is_sovereign_founder) && $reasoning_trace !== '') ? $reasoning_trace : '';
 
 $follow_ups = [];
 if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {
@@ -4745,6 +5249,7 @@ $final_payload = [
     'model_label' => $used_model,
     'reply' => $llm_reply,
     'reasoning' => $public_reasoning,
+    'tools_used' => $agent_tools_used,
     'sources' => $sources,
     'search_engines_used' => $is_sovereign_founder ? $search_engines_used : [],
     'web_search_mode' => $web_search_mode,

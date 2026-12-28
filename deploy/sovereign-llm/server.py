@@ -18,6 +18,7 @@ import operator
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import urllib.error
@@ -44,6 +45,48 @@ MAX_BODY_BYTES = int(os.environ.get("SYNAX_LLM_MAX_BODY", str(8 * 1024 * 1024)))
 CALIBRATION_FILE = Path(os.environ.get("SYNAX_CALIBRATION_FILE", "/opt/synax-llm/calibration_memory.jsonl"))
 DIFFUSION_URL = os.environ.get("SYNAX_DIFFUSION_URL", "").strip()
 _calibration_lock = threading.Lock()
+
+_THIS_DIR = str(Path(__file__).resolve().parent)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+from synaptic_memory import SynapticMemoryEngine
+
+_synaptic_lock = threading.Lock()
+_synaptic_engine: SynapticMemoryEngine | None = None
+_synaptic_db_path_loaded: str = ""
+
+
+def get_synaptic_memory() -> SynapticMemoryEngine:
+    global _synaptic_engine, _synaptic_db_path_loaded
+    cur_path = os.environ.get("SYNAX_SYNAPTIC_DB", "/opt/synax-llm/synaptic_memory.json.gz")
+    with _synaptic_lock:
+        if _synaptic_engine is None or _synaptic_db_path_loaded != cur_path:
+            _synaptic_engine = SynapticMemoryEngine(db_path=cur_path)
+            _synaptic_db_path_loaded = cur_path
+        return _synaptic_engine
+
+
+def recall_synaptic_context(query: str, top_k: int = 3) -> List[str]:
+    if not query or len(query.strip()) < 3:
+        return []
+    hits = get_synaptic_memory().recall(query, top_k=top_k, hops=1)
+    out: List[str] = []
+    for h in hits:
+        prefix = f"[{h['anchor']}] " if h.get("anchor") else ""
+        out.append(f"- {prefix}{h['text']} (bağ={len(h.get('links', []))}, güç={h['strength']})")
+    return out
+
+
+def classify_task_intent(text: str) -> Dict[str, Any]:
+    """Deterministic specialist task router for code, visual, analysis, or general queries."""
+    low = text.lower()
+    if re.search(r"```|\b(python|php|javascript|typescript|rust|sql|html|css|bash|docker|api|bug|hata|kod|refactor|function|class|def |mimari)\b", low):
+        return {"domain": "code", "temperature": 0.2, "max_tokens": 4096}
+    if re.search(r"\b(svg|görsel|resim|çiz|tasarım|diagram|diyagram|grafik|canvas|ui|ux|logo|poster)\b", low):
+        return {"domain": "visual", "temperature": 0.45, "max_tokens": 3072}
+    if re.search(r"\b(analiz|karşılaştır|kanıt|formül|hesapla|mevzuat|kanun|madde|klinik|pubmed|istatistik|neden|strateji|rapor)\b", low):
+        return {"domain": "analysis", "temperature": 0.25, "max_tokens": 4096}
+    return {"domain": "general", "temperature": 0.4, "max_tokens": 2048}
 
 _SAFE_OPS = {
     ast.Add: operator.add,
@@ -464,7 +507,19 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
             continue
         role = str(m.get("role", "")).strip()
         raw_content = m.get("content", "")
-        if role not in ("system", "user", "assistant"):
+        if role not in ("system", "user", "assistant", "tool"):
+            continue
+        if role == "assistant" and isinstance(m.get("tool_calls"), list):
+            msg_out: Dict[str, Any] = {"role": "assistant", "tool_calls": m["tool_calls"]}
+            if raw_content is not None:
+                msg_out["content"] = str(raw_content)
+            clean_msgs.append(msg_out)
+            continue
+        if role == "tool":
+            t_out: Dict[str, Any] = {"role": "tool", "content": str(raw_content or "")[:24000]}
+            if m.get("tool_call_id"):
+                t_out["tool_call_id"] = str(m["tool_call_id"])
+            clean_msgs.append(t_out)
             continue
         if isinstance(raw_content, list):
             # Multimodal OpenAI content array (text + image_url base64)
@@ -518,31 +573,48 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
             "[SYNAX_ACTIVE_SKILLS — 923 Becerilik Uzmanlık Kütüphanesinden Otomatik Aktive Edilen Protokoller]:\n"
             + "\n".join(skill_hits)
         )
+    route_info = classify_task_intent(last_user_text)
+    if route_info["domain"] != "general":
+        aug_notes.append(f"[SYNAX_TASK_ROUTER: uzman_alani={route_info['domain']}]")
+    syn_hits = recall_synaptic_context(last_user_text, top_k=3)
+    if syn_hits:
+        aug_notes.append(
+            "[SYNAX_SYNAPTIC_MEMORY — Sıkıştırılmış İlişkisel Bellek]:\n"
+            + "\n".join(syn_hits)
+        )
     if aug_notes:
         clean_msgs.insert(0, {"role": "system", "content": "\n".join(aug_notes)})
 
-    temp_raw = body.get("temperature", 0.45)
+    temp_raw = body.get("temperature", route_info["temperature"])
     try:
         temp = max(0.0, min(1.2, float(temp_raw)))
     except (TypeError, ValueError):
-        temp = 0.45
+        temp = route_info["temperature"]
 
-    max_tok_raw = body.get("max_tokens", 4096)
+    max_tok_raw = body.get("max_tokens", route_info["max_tokens"])
     try:
         max_tokens = max(64, min(8192, int(max_tok_raw)))
     except (TypeError, ValueError):
         max_tokens = 4096
 
     req_model = str(body.get("model", "")).strip()
-    model = default_model if (not req_model or req_model.startswith("synax")) else req_model
+    if req_model in ("synax-strata-mini", "synax-core"):
+        model = req_model
+    else:
+        model = default_model if (not req_model or req_model.startswith("synax")) else req_model
 
-    return {
+    out: Dict[str, Any] = {
         "model": model,
         "messages": clean_msgs,
         "temperature": temp,
         "max_tokens": max_tokens,
         "stream": bool(body.get("stream", False)),
     }
+    if isinstance(body.get("tools"), list) and body["tools"]:
+        out["tools"] = body["tools"]
+        if body.get("tool_choice") is not None:
+            out["tool_choice"] = body["tool_choice"]
+    return out
 
 
 def forward_to_backend(payload: Dict[str, Any], backend_url: str | None = None, timeout: int | None = None) -> Tuple[int, Dict[str, Any]]:
@@ -644,7 +716,7 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
                 "gateway": "sovereign-3.0",
                 "engine": ENGINE,
                 "model": DEFAULT_MODEL,
-                "capabilities": ["140+_languages", "multimodal_vision", "sse_streaming", "zero_error_math_verifier", "self_calibration_memory", "svg_visual_gen"],
+                "capabilities": ["140+_languages", "multimodal_vision", "sse_streaming", "zero_error_math_verifier", "self_calibration_memory", "synaptic_associative_memory", "svg_visual_gen"],
                 "streaming": True,
                 "uptime_sec": int(time.time() - _started_at),
                 "auth_configured": bool(API_KEY),
@@ -685,19 +757,24 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(200, {
                 "object": "list",
-                "data": [{
-                    "id": DEFAULT_MODEL,
-                    "object": "model",
-                    "owned_by": "synax-sovereign",
-                }],
+                "data": [
+                    {"id": DEFAULT_MODEL, "object": "model", "owned_by": "synax-sovereign"},
+                    {"id": "synax-strata-mini", "object": "model", "owned_by": "synax-strata"},
+                ],
             })
+            return
+        if path == "/v1/memory/stats":
+            if not verify_bearer_token(self.headers.get("Authorization", ""), API_KEY):
+                self._send_json(401, {"error": {"message": "Unauthorized"}})
+                return
+            self._send_json(200, {"status": "ok", "memory": get_synaptic_memory().stats()})
             return
         self._send_json(404, {"error": {"message": "Not found"}})
 
     def do_POST(self) -> None:
         req_id = generate_request_id()
         path = self.path.split("?", 1)[0]
-        if path not in ("/v1/chat/completions", "/v1/calibrate", "/v1/images/generate", "/v1/tts"):
+        if path not in ("/v1/chat/completions", "/v1/calibrate", "/v1/images/generate", "/v1/tts", "/v1/memory/encode", "/v1/memory/ingest", "/v1/memory/recall"):
             self._send_json(404, {"error": {"message": "Not found"}}, req_id=req_id)
             return
 
@@ -727,6 +804,64 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
                     raise ValueError("`topic` and `rule` are required.")
                 saved = save_calibration_entry(topic, rule)
                 self._send_json(200, {"status": "calibrated", "entry": saved}, req_id=req_id)
+            except Exception as e:
+                self._send_json(400, {"error": {"message": str(e)}}, req_id=req_id)
+            return
+
+        if path == "/v1/memory/encode":
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                eng = get_synaptic_memory()
+                if isinstance(body.get("lines"), list) and body["lines"]:
+                    res = eng.encode_sequence(
+                        [str(x) for x in body["lines"]],
+                        anchor_prefix=str(body.get("anchor_prefix", "Satır")).strip() or "Satır",
+                    )
+                    self._send_json(200, {"status": "encoded_sequence", **res}, req_id=req_id)
+                else:
+                    text = str(body.get("text", "")).strip()
+                    if not text:
+                        raise ValueError("`text` or `lines` is required.")
+                    res = eng.encode(
+                        text,
+                        anchor=str(body.get("anchor", "")).strip(),
+                        tags=body.get("tags") if isinstance(body.get("tags"), list) else None,
+                        link_to=body.get("link_to") if isinstance(body.get("link_to"), list) else None,
+                    )
+                    self._send_json(200, {"status": "encoded", **res, "stats": eng.stats()}, req_id=req_id)
+            except Exception as e:
+                self._send_json(400, {"error": {"message": str(e)}}, req_id=req_id)
+            return
+
+        if path == "/v1/memory/ingest":
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                doc_text = str(body.get("text", "")).strip()
+                if not doc_text:
+                    raise ValueError("`text` is required.")
+                res = get_synaptic_memory().encode_document(
+                    doc_text,
+                    title=str(body.get("title", "Belge")).strip() or "Belge",
+                    chunk_size=max(120, min(1000, int(body.get("chunk_size", 360)))),
+                    overlap=max(20, min(200, int(body.get("overlap", 60)))),
+                    tags=body.get("tags") if isinstance(body.get("tags"), list) else None,
+                )
+                self._send_json(200, {"status": "ingested", **res}, req_id=req_id)
+            except Exception as e:
+                self._send_json(400, {"error": {"message": str(e)}}, req_id=req_id)
+            return
+
+        if path == "/v1/memory/recall":
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8"))
+                query = str(body.get("query", "")).strip()
+                if not query:
+                    raise ValueError("`query` is required.")
+                top_k = max(1, min(12, int(body.get("top_k", 4))))
+                hops = max(0, min(2, int(body.get("hops", 1))))
+                eng = get_synaptic_memory()
+                hits = eng.recall(query, top_k=top_k, hops=hops)
+                self._send_json(200, {"status": "ok", "hits": hits, "stats": eng.stats()}, req_id=req_id)
             except Exception as e:
                 self._send_json(400, {"error": {"message": str(e)}}, req_id=req_id)
             return

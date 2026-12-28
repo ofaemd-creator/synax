@@ -420,7 +420,7 @@
       } catch (_) {}
     })();
   </script>
-  <script src="https://synaxcode.com/synax_os_bar.js?v=3" defer></script>
+  <script src="https://synaxcode.com/synax_os_bar.js?v=4" defer></script>
 </head>
   <body class="h-[100dvh] flex overflow-hidden">
 <!-- Crisp Minimal SVG Icon Sprite (Prototype-Faithful 1.7px Stroke) -->
@@ -556,6 +556,8 @@
 
         <div class="flex items-center gap-2 min-w-0">
           <select id="modelEngineSelect" onchange="updateActiveModelBadge()" class="bg-transparent border-0 text-[14px] font-semibold sx-ink focus:outline-none cursor-pointer max-w-[160px] sm:max-w-[235px] truncate">
+            <option value="synaxcode-apex">SynaxCode Apex 1.0 (Konsensüs + Ajan)</option>
+            <option value="synax-strata">SYNAX + Strata Mini (1.1 GB · Tool-Ready)</option>
             <option value="synax-omni-ultra">SYNAX-OMNI 2.0</option>
             <option value="synax-nano">SYNAX-Nano 1.0 (Hafif &amp; Hızlı)</option>
             <option value="synax-core-1.5">SYNAX-Core 2.0</option>
@@ -844,6 +846,11 @@
                 <svg class="w-3.5 h-3.5"><use href="#sx-clip"/></svg>
                 <span class="hidden sm:inline">Dosya ekle</span>
               </button>
+              <div id="workModeGroup" class="inline-flex items-center rounded-[8px] border border-[var(--line)] p-0.5 shrink-0" role="group" aria-label="Çalışma Modu">
+                <button type="button" data-work-mode="fast" onclick="setWorkMode('fast')" class="px-2 py-1 rounded-[6px] text-[11px] font-medium transition text-[#536872] hover:text-[#18323D]" title="Hızlı: Düşük gecikme, sade ve anlık yanıt">Hızlı</button>
+                <button type="button" data-work-mode="balanced" onclick="setWorkMode('balanced')" class="sx-pill-active px-2 py-1 rounded-[6px] text-[11px] font-medium transition" title="Dengeli: Akıllı görev yönlendirme">Dengeli</button>
+                <button type="button" data-work-mode="deep" onclick="setWorkMode('deep')" class="px-2 py-1 rounded-[6px] text-[11px] font-medium transition text-[#536872] hover:text-[#18323D]" title="Derin: Çoklu uzman sentezi ve derin muhakeme">Derin</button>
+              </div>
               <button type="button" id="pillWebRag" onclick="toggleWebRag()" class="sx-pill-active px-2.5 py-1.5 rounded-[7px] text-[11px] transition inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Web araması">
                 <svg class="w-3.5 h-3.5"><use href="#sx-globe"/></svg>
                 <span class="hidden sm:inline">Web araması</span>
@@ -851,6 +858,10 @@
               <button type="button" id="pillDeepThink" onclick="toggleDeepThink()" class="sx-btn-outline px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap" title="Derin düşün">
                 <svg class="w-3.5 h-3.5"><use href="#sx-spark"/></svg>
                 <span class="hidden sm:inline">Derin düşün</span>
+              </button>
+              <button type="button" id="pillAgentMode" onclick="toggleAgentMode()" class="sx-pill-active px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap" title="Çok adımlı otonom araçlar (Web, URL, PubMed, Matematik, Pollo.ai)">
+                <span>⚡</span>
+                <span class="hidden sm:inline">Ajan</span>
               </button>
               <select id="webSearchModeSelect" class="sx-btn-outline rounded-[7px] px-2 py-1.5 text-[11px] font-medium focus:outline-none cursor-pointer shrink-0" title="Arama Kapsamı">
                 <option value="all">Tümü</option>
@@ -905,12 +916,13 @@
         <div id="artifactSubLabel" class="text-[11px] sx-muted font-mono truncate">SYNAX_Belge.md</div>
       </div>
       <div class="flex items-center gap-1 font-mono text-[11px] shrink-0">
-        <button type="button" onclick="setCanvasViewMode('edit')" id="canvasModeEditBtn" class="sx-btn-outline px-2 py-1 rounded-lg font-semibold" title="Canlı Düzenle">✏️ Düzenle</button>
-        <button type="button" onclick="setCanvasViewMode('preview')" id="canvasModePrevBtn" class="sx-btn-outline px-2 py-1 rounded-lg font-semibold" title="Canlı Önizle (HTML/SVG/Mermaid/MD)">👁️ Önizle</button>
-        <button type="button" onclick="setCanvasViewMode('code')" id="canvasModeCodeBtn" class="sx-btn-primary px-2 py-1 rounded-lg font-semibold" title="Kaynak Kod">Kod</button>
-        <button type="button" onclick="copyArtifactText()" class="sx-btn-outline px-1.5 py-1 rounded-lg" title="Kopyala">📋</button>
+        <button type="button" onclick="setCanvasViewMode('edit')" id="canvasModeEditBtn" class="sx-btn-outline px-2.5 py-1 rounded-lg font-semibold" title="Canlı Düzenle">Düzenle</button>
+        <button type="button" onclick="setCanvasViewMode('preview')" id="canvasModePrevBtn" class="sx-btn-outline px-2.5 py-1 rounded-lg font-semibold" title="Canlı Önizle (HTML/SVG/Mermaid/MD)">Önizle</button>
+        <button type="button" onclick="setCanvasViewMode('code')" id="canvasModeCodeBtn" class="sx-btn-primary px-2.5 py-1 rounded-lg font-semibold" title="Kaynak Kod">Kod</button>
+        <button type="button" onclick="openArtifactInNewTab()" class="sx-btn-outline px-2 py-1 rounded-lg" title="Yeni Sekmede Tam Ekran Aç">↗</button>
+        <button type="button" onclick="copyArtifactText()" class="sx-btn-outline px-2 py-1 rounded-lg" title="Kopyala">Kopyala</button>
         <div class="relative inline-block">
-          <button type="button" onclick="toggleExportMenu('canvasExportMenu')" class="sx-btn-outline px-1.5 py-1 rounded-lg sx-accent font-bold" title="İndir">⬇️</button>
+          <button type="button" onclick="toggleExportMenu('canvasExportMenu')" class="sx-btn-outline px-2 py-1 rounded-lg sx-accent font-bold" title="İndir">↓</button>
           <div id="canvasExportMenu" class="sx-paper hidden absolute right-0 mt-1.5 w-44 rounded-xl shadow-2xl p-1.5 z-50 text-xs font-mono space-y-0.5">
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'pdf')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📕 PDF (.pdf)</button>
             <button onclick="exportDocument(currentArtifactTitle, currentArtifactContent, 'docx')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--soft)]">📘 Word (.docx)</button>
@@ -1524,11 +1536,23 @@
     let founderToken = sessionStorage.getItem('synax_founder_token') || '';
     const _origFetch = window.fetch.bind(window);
     window.fetch = (u, o = {}) => {
+      if (!founderToken) {
+        try { founderToken = sessionStorage.getItem('synax_founder_token') || ''; } catch (_) {}
+      }
       if (founderToken && typeof u === 'string' && u.indexOf('api.php') !== -1) {
         o = Object.assign({}, o, { headers: Object.assign({}, o.headers || {}, { 'X-Synax-Sovereign-Token': founderToken }) });
       }
       return _origFetch(u, o);
     };
+    window.addEventListener('synax:vault-unlocked', (e) => {
+      const det = (e && e.detail) || {};
+      if (det.tier === 'founder' && det.token) {
+        founderToken = det.token;
+        try { sessionStorage.setItem('synax_founder_token', founderToken); } catch (_) {}
+        if (typeof applyFounderUi === 'function') applyFounderUi(true);
+        if (typeof validateFounderSession === 'function') validateFounderSession();
+      }
+    });
 
     function applyFounderUi(on) {
       const box = document.getElementById('founderOnlyControls');
@@ -1628,8 +1652,10 @@
       'synax-turbo-flash': 'SYNAX-Turbo 2.0 Flash · Ultra-Düşük Gecikmeli Doğal Sohbet & Anlık Web'
     };
 
-    let deepThinkEnabled = false;
-    let webRagEnabled = true;
+    let workMode = localStorage.getItem('synax_work_mode') || 'balanced';
+    let deepThinkEnabled = workMode === 'deep';
+    let agentModeEnabled = workMode !== 'fast';
+    let webRagEnabled = workMode !== 'fast';
     let currentArtifactContent = '';
     let currentArtifactTitle = 'SYNAX_Artifact.md';
     let attachedFileContent = '';
@@ -3641,12 +3667,65 @@
       }
     }
 
+    function openArtifactInNewTab() {
+      const artType = detectArtifactType(currentArtifactContent, currentArtifactTitle);
+      const html = (artType === 'HTML')
+        ? currentArtifactContent
+        : (artType === 'SVG'
+          ? `<!DOCTYPE html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0b121e;">${currentArtifactContent}</body></html>`
+          : `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(currentArtifactTitle)}</title></head><body style="font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.6;"><pre style="white-space:pre-wrap;">${escapeHtml(currentArtifactContent)}</pre></body></html>`);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      window.open(URL.createObjectURL(blob), '_blank', 'noopener');
+    }
+
+    function setWorkMode(mode) {
+      if (!['fast', 'balanced', 'deep'].includes(mode)) mode = 'balanced';
+      workMode = mode;
+      try { localStorage.setItem('synax_work_mode', mode); } catch (_) {}
+      deepThinkEnabled = (mode === 'deep');
+      agentModeEnabled = (mode !== 'fast');
+      webRagEnabled = (mode !== 'fast');
+      document.querySelectorAll('#workModeGroup [data-work-mode]').forEach((el) => {
+        const active = el.getAttribute('data-work-mode') === mode;
+        el.className = active
+          ? 'sx-pill-active px-2 py-1 rounded-[6px] text-[11px] font-medium transition'
+          : 'px-2 py-1 rounded-[6px] text-[11px] font-medium transition text-[#536872] hover:text-[#18323D]';
+      });
+      const dtBtn = document.getElementById('pillDeepThink');
+      if (dtBtn) {
+        dtBtn.className = deepThinkEnabled
+          ? 'sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap'
+          : 'sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap';
+      }
+      const agBtn = document.getElementById('pillAgentMode');
+      if (agBtn) {
+        agBtn.className = agentModeEnabled
+          ? 'sx-pill-active px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap'
+          : 'sx-btn-outline px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap';
+      }
+      const webBtn = document.getElementById('pillWebRag');
+      if (webBtn) {
+        webBtn.className = webRagEnabled
+          ? 'sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap'
+          : 'sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap';
+      }
+    }
+
     function toggleDeepThink() {
       deepThinkEnabled = !deepThinkEnabled;
       const btn = document.getElementById('pillDeepThink');
       btn.className = deepThinkEnabled
         ? 'sx-pill-active px-2.5 py-1.5 rounded-[8px] text-[11px] transition flex items-center gap-1 shrink-0 whitespace-nowrap'
         : 'sx-btn-outline px-2.5 py-1.5 rounded-[8px] text-[11px] font-semibold transition flex items-center gap-1 shrink-0 whitespace-nowrap';
+    }
+
+    function toggleAgentMode() {
+      agentModeEnabled = !agentModeEnabled;
+      const btn = document.getElementById('pillAgentMode');
+      if (!btn) return;
+      btn.className = agentModeEnabled
+        ? 'sx-pill-active px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap'
+        : 'sx-btn-outline px-2.5 py-1.5 rounded-[7px] text-[11px] font-medium transition inline-flex items-center gap-1 shrink-0 whitespace-nowrap';
     }
 
     function toggleWebRag() {
@@ -3790,7 +3869,10 @@
             <img id="${imgId}" src="${cleanUri}" alt="${escapeHtml(altTxt || 'SYNAX Görsel')}" class="w-full h-auto block" style="min-height:120px;object-fit:contain;" />
             <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
               <span class="truncate sx-muted">✦ SYNAX Sovereign Vision · ${escapeHtml(altTxt || 'Görsel')}</span>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <button type="button" onclick="sendStarterPrompt('/resim ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="Aynı istemle yeni varyasyon üret">↻ Varyasyon</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 16:9 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="16:9 Yatay üret">16:9</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 9:16 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="9:16 Dikey üret">9:16</button>
                 <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
               </div>
             </div>
@@ -4059,7 +4141,10 @@
           const dlBar = isGenImg ? `
             <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
               <span class="truncate sx-muted">✦ SYNAX 2.0 · ${escapeHtml(alt || 'Görsel')}</span>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <button type="button" onclick="sendStarterPrompt('/resim ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="Aynı istemle yeni varyasyon üret">↻ Varyasyon</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 16:9 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="16:9 Yatay üret">16:9</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 9:16 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="9:16 Dikey üret">9:16</button>
                 <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
               </div>
             </div>` : '';
@@ -4216,13 +4301,27 @@
             `;
           }
           let thinkHtml = '';
-          if (m.thinking && m.thinking.length > 0) {
+          const toolsArr = Array.isArray(m.tools_used) ? m.tools_used : [];
+          if (toolsArr.length > 0) {
+            thinkHtml += `
+              <div class="mb-2 flex flex-wrap gap-1.5">
+                ${toolsArr.map(tu => {
+                  const icon = tu.name === 'web_search' ? '🔍' : (tu.name === 'fetch_url' ? '🌐' : (tu.name === 'pubmed_search' ? '🧬' : (tu.name === 'calc_eval' ? '🧮' : (tu.name === 'consensus' ? '⚡' : '🎬'))));
+                  return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--soft)] border border-[var(--line)] font-mono text-[10px] sx-ink" title="${escapeHtml(tu.query || '')}">${icon} ${escapeHtml(tu.name)} · <span class="sx-accent">${escapeHtml(tu.summary || 'ok')}</span></span>`;
+                }).join('')}
+              </div>
+            `;
+          }
+          if ((m.thinking && m.thinking.length > 0) || (m.reasoning && m.reasoning.trim())) {
             const thinkDur = (typeof m.latency_ms === 'number' && m.latency_ms > 0) ? ` · ${(m.latency_ms / 1000).toFixed(1)} sn` : '';
-            thinkHtml = `
+            const stepsBody = (m.thinking && m.thinking.length > 0)
+              ? m.thinking.map(st => `<div>${escapeHtml(st)}</div>`).join('')
+              : `<div class="whitespace-pre-wrap">${escapeHtml(m.reasoning)}</div>`;
+            thinkHtml += `
               <details class="mb-2.5 sx-paper rounded-xl px-3 py-2 text-xs">
-                <summary class="cursor-pointer font-mono text-[11px] font-semibold sx-accent">🧠 DeepThink Muhakeme Zinciri (${m.thinking.length} adım${thinkDur})</summary>
-                <div class="mt-2 space-y-1 sx-muted font-mono text-[11px] pl-2.5 border-l-2 border-[var(--accent)]/40">
-                  ${m.thinking.map(st => `<div>${escapeHtml(st)}</div>`).join('')}
+                <summary class="cursor-pointer font-mono text-[11px] font-semibold sx-accent">🧠 DeepThink Muhakeme Zinciri (${(m.thinking && m.thinking.length) ? m.thinking.length + ' adım' : 'Canlı İz'}${thinkDur})</summary>
+                <div class="mt-2 space-y-1 sx-muted font-mono text-[11px] pl-2.5 border-l-2 border-[var(--accent)]/40 max-h-60 overflow-y-auto">
+                  ${stepsBody}
                 </div>
               </details>
             `;
@@ -4484,6 +4583,11 @@
               <div id="liveMediaBar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-200" style="width:5%"></div>
             </div>
           </div>` : ''}
+          <div id="liveToolsBox" class="hidden flex-wrap gap-1.5"></div>
+          <details id="liveThinkDetails" class="hidden sx-paper rounded-xl px-3 py-2 text-xs">
+            <summary class="cursor-pointer font-mono text-[11px] font-semibold sx-accent">🧠 Canlı Düşünme Süreci…</summary>
+            <div id="liveThinkBody" class="mt-1.5 font-mono text-[11px] sx-muted whitespace-pre-wrap max-h-40 overflow-y-auto pl-2 border-l-2 border-[var(--accent)]/40"></div>
+          </details>
           <div id="liveStreamBody" class="hidden prose-msg text-[14.5px] leading-relaxed whitespace-pre-wrap break-words"></div>
           <div id="liveAgentSteps" class="space-y-1 text-[11px] font-mono sx-muted pl-2 border-l-2 border-[var(--accent)]/40">
             <div class="sx-accent">✓ 1. Bağlam, proje ve bellek yüklendi</div>
@@ -4544,11 +4648,13 @@
         prompt,
         messages: historyPayload,
         target_agent_id: agentId,
-        user_model: selectedModelKey === 'synax-self' ? 'synax-core-1.5' : selectedModelKey,
-        provider_preference: selectedModelKey === 'synax-self' ? 'self_hosted' : 'auto',
+        user_model: (selectedModelKey === 'synax-self' || selectedModelKey === 'synax-strata') ? 'synax-core-1.5' : selectedModelKey,
+        provider_preference: selectedModelKey === 'synax-self' ? 'self_hosted' : (selectedModelKey === 'synax-strata' ? 'strata' : 'auto'),
         web_search: webRagEnabled,
         web_search_mode: searchModeVal,
+        work_mode: workMode,
         deep_think: deepThinkEnabled,
+        agent_mode: agentModeEnabled,
         temperature: tempVal,
         response_style: styleVal,
         custom_system_prompt: customSysVal,
@@ -4574,8 +4680,17 @@
           let streamedText = '';
           let donePayload = null;
           let sseEvent = 'message';
+          let lastRenderTs = 0;
           const bodyEl = document.getElementById('liveStreamBody');
           const stepsEl = document.getElementById('liveAgentSteps');
+          const renderLiveStreamBody = (force) => {
+            if (!bodyEl) return;
+            const now = performance.now();
+            if (!force && (now - lastRenderTs) < 85) return;
+            lastRenderTs = now;
+            bodyEl.classList.remove('hidden');
+            bodyEl.innerHTML = formatRichMarkdown(streamedText) + '<span class="inline-block w-1.5 h-4 ml-0.5 align-middle bg-[var(--accent)] animate-pulse"></span>';
+          };
           while (true) {
             const { value, done } = await reader.read();
             if (done) break;
@@ -4591,17 +4706,42 @@
                 if (!rawJson) continue;
                 try {
                   const ev = JSON.parse(rawJson);
-                  if (sseEvent === 'delta' && ev.token) {
+                  if (sseEvent === 'tool' && ev.name) {
+                    bumpStreamWatchdog();
+                    const toolsEl = document.getElementById('liveToolsBox');
+                    if (toolsEl) {
+                      toolsEl.classList.remove('hidden');
+                      toolsEl.classList.add('flex');
+                      const icon = ev.name === 'web_search' ? '🔍' : (ev.name === 'fetch_url' ? '🌐' : (ev.name === 'pubmed_search' ? '🧬' : (ev.name === 'calc_eval' ? '🧮' : (ev.name === 'consensus' ? '⚡' : '🎬'))));
+                      const tid = 'liveTool_' + String(ev.name) + '_' + String(ev.query || '').slice(0, 12).replace(/[^a-zA-Z0-9]/g, '');
+                      let pill = document.getElementById(tid);
+                      if (!pill) {
+                        pill = document.createElement('span');
+                        pill.id = tid;
+                        pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--soft)] border border-[var(--line)] font-mono text-[10px] sx-ink';
+                        toolsEl.appendChild(pill);
+                      }
+                      pill.innerHTML = `${icon} ${escapeHtml(ev.name)} · <span class="${ev.status === 'error' ? 'text-rose-500' : 'sx-accent'}">${escapeHtml(ev.summary || ev.status || '')}</span>`;
+                    }
+                    sc.scrollTop = sc.scrollHeight;
+                  } else if (sseEvent === 'think' && ev.token) {
+                    bumpStreamWatchdog();
+                    const td = document.getElementById('liveThinkDetails');
+                    const tb = document.getElementById('liveThinkBody');
+                    if (td && tb) {
+                      td.classList.remove('hidden');
+                      tb.textContent += ev.token;
+                      tb.scrollTop = tb.scrollHeight;
+                    }
+                  } else if (sseEvent === 'delta' && ev.token) {
                     bumpStreamWatchdog();
                     if (!streamedText) setSynaxAvatarState('speaking', 'Canlı akışta yanıtlıyor…');
                     streamedText += ev.token;
                     if (stepsEl) stepsEl.classList.add('hidden');
-                    if (bodyEl) {
-                      bodyEl.classList.remove('hidden');
-                      bodyEl.textContent = streamedText + ' ▍';
-                    }
+                    renderLiveStreamBody(false);
                     sc.scrollTop = sc.scrollHeight;
                   } else if (sseEvent === 'done') {
+                    renderLiveStreamBody(true);
                     donePayload = ev;
                   } else if (sseEvent === 'error') {
                     throw new Error(ev.reply || ev.error || 'Akış hatası.');
@@ -4672,6 +4812,8 @@
           model: successData.model_label || selectedModelName,
           sources: successData.sources || [],
           thinking: successData.thinking_steps || [],
+          reasoning: successData.reasoning || '',
+          tools_used: successData.tools_used || [],
           follow_ups: successData.follow_ups || [],
           activated_skills: successData.activated_skills || [],
           latency_ms: (successData.timing_ms && successData.timing_ms.total) ? successData.timing_ms.total : (Date.now() - genStartedAt),
@@ -4687,6 +4829,8 @@
           sources: newSnap.sources,
           engines: successData.search_engines_used || [],
           thinking: newSnap.thinking,
+          reasoning: newSnap.reasoning,
+          tools_used: newSnap.tools_used,
           follow_ups: newSnap.follow_ups,
           activated_skills: newSnap.activated_skills,
           latency_ms: newSnap.latency_ms
