@@ -23,6 +23,8 @@ test('every page that renders markdown uses the same pinned, safe setup', () => 
   for (const bad of ['javascript:a()', ' JavaScript:a()', 'javascript&#58;a()', 'data:text/html,x', 'data:image/svg+xml;base64,x']) {
     assert.equal(run({ type: 'link', href: bad }).href, '#', bad);
   }
+  for (const u of ['https://evil.test/?q=sir', 'https://image.pollinations.ai.evil.test/x', 'https://image.pollinations.ai@evil.test/x', '//evil.test/x', '/\\\\evil.test/x']) assert.equal(run({ type: 'image', href: u }).type, 'link', u);
+  for (const u of ['https://image.pollinations.ai/prompt/x', 'data:image/png;base64,x', 'data:image/svg+xml;base64,x', '/assets/a.png', 'https://synaxcode.com/a.png']) { const t = run({ type: 'image', href: u }); assert.deepEqual([t.type, t.href], ['image', u]); }
   for (const ok of ['https://a.b/c', '#x', '/y', 'mailto:a@b.c']) assert.equal(run({ type: 'link', href: ok }).href, ok);
 });
 

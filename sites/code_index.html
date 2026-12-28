@@ -18,9 +18,11 @@
         t.text = t.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       } else if (t.type === 'text' && t.escaped) {
         t.escaped = false;
-      } else if ((t.type === 'link' || t.type === 'image') && !/^(https?:|mailto:|tel:|[#/]|data:image\/(png|jpe?g|gif|webp);)/i.test(t.href)) {
+      } else if ((t.type === 'link' || t.type === 'image') && !/^(https?:|mailto:|tel:|[#/]|data:image\/(png|jpe?g|gif|webp);)/i.test(t.href) && !(t.type === 'image' && /^data:image\//i.test(t.href))) {
         t.href = '#';
       }
+      // Yabancı görsel kendiliğinden yüklenmez: adresi sohbetten bilgi sızdırabilir. Bağlantı olarak gösterilir.
+      if (t.type === 'image' && !/^(data:image\/|\/(?![\/\\])|https:\/\/(image\.pollinations\.ai|([a-z0-9-]+\.)?synaxcode\.(com|org|online))\/)/i.test(t.href)) t.type = 'link';
     } });
   </script>
   <style>
