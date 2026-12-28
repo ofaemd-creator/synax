@@ -1,4 +1,4 @@
-import base64, gzip, json, random, tempfile, zlib
+import base64, gzip, json, random, tempfile, time, zlib
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "deploy" / "sovereign-llm"))
@@ -32,6 +32,8 @@ with tempfile.TemporaryDirectory() as g:
     try: S.SynapticMemoryEngine(g / "k.json.gz")
     except OSError: assert (g / "k.json.gz").read_bytes() == b"xxxx" and not (g / "k.smz.db").exists()
     else: raise AssertionError("bozuk dosya sessizce geçti")
+    t = time.perf_counter(); S._kelimeler("a-" + "\n" * 200_000); assert time.perf_counter() - t < 2  # karesel desen sunucuyu kilitlerdi
+    assert S._kelimeler("ana-  \n\n  filaksi") == ["anafilaksi"]
     (g / "dosya").write_bytes(b"")  # klasör açılamıyorsa bellek yalnız RAM'de çalışır, sunucu durmaz
     y = S.SynapticMemoryEngine(g / "dosya" / "m.json.gz"); y.encode("adrenalin anafilakside ilk ilaçtır"); assert y.recall("adrenalin")
     a, b = [r.random() * 20 for _ in range(60)], [r.random() for _ in range(60)]

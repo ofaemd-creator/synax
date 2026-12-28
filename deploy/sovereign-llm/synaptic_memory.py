@@ -23,7 +23,7 @@ def fold_tr(text: str) -> str:
 
 
 def _kelimeler(text: str) -> List[str]:
-    text = re.sub(r"(?<=\w)-\s*\n\s*(?=\w)", "", text)  # satır sonunda bölünmüş kelime
+    text = re.sub(r"(?<=\w)-[^\S\n]*\n\s*(?=\w)", "", text)  # satır sonunda bölünmüş kelime
     return [w for w in re.findall(r"[a-z0-9]{2,}", fold_tr(text)) if w not in _DUR]
 
 
