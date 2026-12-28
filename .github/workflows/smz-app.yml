@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p cikti ekran
           if [ "$RUNNER_OS" = Windows ]; then a=';'; m=smz.exe; else a=':'; m=smz; fi
-          pyinstaller --noconfirm --log-level WARN --onefile --windowed --name "Synax SMZ App" --icon simge.png --add-data "simge.png${a}." --add-binary "$m${a}." --collect-all tkinterdnd2 uygulama.py
+          pyinstaller --noconfirm --log-level WARN --onefile --windowed --name "Synax SMZ App" --icon simge.png --add-data "simge.png${a}." --add-binary "$m${a}." --collect-all tkinterdnd2 --hidden-import PIL._tkinter_finder uygulama.py
           if [ "$RUNNER_OS" = Windows ]; then
             pwsh -c '$p = Start-Process "dist/Synax SMZ App.exe" "--sinama ekran" -PassThru; if (!$p.WaitForExit(120000)) { $p.Kill(); exit 9 }; exit $p.ExitCode'
             (cd dist && 7z a -tzip "../cikti/Synax-SMZ-App-${{ matrix.ad }}.zip" "Synax SMZ App.exe" >/dev/null)

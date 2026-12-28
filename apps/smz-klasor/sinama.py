@@ -22,10 +22,10 @@ with tempfile.TemporaryDirectory() as g_:
     g = Path(g_); d = g / "Ders Notları"; (d / "alt/boş").mkdir(parents=True); kok = g / "kasa"
     (d / "şok.txt").write_bytes(METIN.encode()); (d / "alt/rastgele.bin").write_bytes(random.randbytes(9000))
     (d / "alt/tekrar.bin").write_bytes(b"\7\xff" * 1_000_000); (d / "sıfır").write_bytes(b"")
-    os.utime(d / "şok.txt", (1_600_000_000,) * 2)
     if WIN: Path(f"{d / 'şok.txt'}:{ISARET}").write_bytes(b"[ZoneTransfer]\r\nZoneId=3\r\n")
     else: (d / "bağ").symlink_to("şok.txt"); (d / "sıfır").chmod(0o755)
 
+    os.utime(d / "şok.txt", (1_600_000_000,) * 2)
     (g / "v").write_bytes(METIN.encode()); subprocess.run([str(smz), "paketle", "a", "v"], cwd=g, check=True, stdout=subprocess.DEVNULL)
     ozet = hashlib.sha256((g / "a").read_bytes()).hexdigest(); assert ozet == MOTOR_OZETI, f"motor çıktısı farklı: {ozet}"
 
