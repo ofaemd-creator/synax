@@ -526,6 +526,83 @@ class SynaxComputerAgent:
             "codex_profile_path": str(codex_file),
         }
 
+    # ------------------------------------------------------------------
+    # 6. macOS GUI Computer Use (Screen Capture, App Control, Mouse/Key)
+    # ------------------------------------------------------------------
+    def capture_screen(self, filename: str = "synax_screen.png") -> Dict[str, Any]:
+        """Captures the desktop screen on macOS via `screencapture -x`."""
+        if sys.platform != "darwin":
+            return {"ok": False, "error": "GUI screen capture is implemented for macOS (darwin)."}
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", filename) or "synax_screen.png"
+        out_path = self.user_workspace / safe_name
+        r = subprocess.run(["screencapture", "-x", str(out_path)], capture_output=True, text=True, timeout=10)
+        if r.returncode != 0 or not out_path.exists():
+            return {"ok": False, "error": r.stderr.strip() or "Screen Recording permission required in System Settings."}
+        return {"ok": True, "path": str(out_path), "bytes": out_path.stat().st_size}
+
+    def list_running_apps(self) -> Dict[str, Any]:
+        """Lists foreground-capable running GUI applications on macOS."""
+        if sys.platform != "darwin":
+            return {"ok": False, "apps": [], "error": "macOS only"}
+        r = subprocess.run(
+            ["osascript", "-e", 'tell application "System Events" to get name of (processes where background only is false)'],
+            capture_output=True, text=True, timeout=6,
+        )
+        if r.returncode != 0:
+            return {"ok": False, "apps": [], "error": r.stderr.strip() or "Accessibility permission required."}
+        apps = [a.strip() for a in r.stdout.split(",") if a.strip()]
+        return {"ok": True, "apps": apps}
+
+    def open_app(self, app_name: str) -> Dict[str, Any]:
+        """Opens or focuses a native macOS application."""
+        if sys.platform != "darwin":
+            return {"ok": False, "error": "macOS only"}
+        clean = re.sub(r"[^a-zA-Z0-9 ._-]", "", app_name).strip()
+        if not clean:
+            return {"ok": False, "error": "Invalid app name."}
+        r = subprocess.run(["open", "-a", clean], capture_output=True, text=True, timeout=8)
+        return {"ok": r.returncode == 0, "app": clean, "error": r.stderr.strip() if r.returncode != 0 else ""}
+
+    def click_at(self, x: int, y: int) -> Dict[str, Any]:
+        """Clicks at screen coordinates (x, y) on macOS using Quartz CGEvent."""
+        if sys.platform != "darwin":
+            return {"ok": False, "error": "macOS only"}
+        py_code = (
+            "import Quartz, time; "
+            f"pt=({int(x)}, {int(y)}); "
+            "ev1=Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventLeftMouseDown, pt, Quartz.kCGMouseButtonLeft); "
+            "ev2=Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventLeftMouseUp, pt, Quartz.kCGMouseButtonLeft); "
+            "Quartz.CGEventPost(Quartz.kCGHIDEventTap, ev1); time.sleep(0.03); "
+            "Quartz.CGEventPost(Quartz.kCGHIDEventTap, ev2)"
+        )
+        r = subprocess.run([sys.executable, "-c", py_code], capture_output=True, text=True, timeout=6)
+        if r.returncode != 0:
+            return {"ok": False, "error": r.stderr.strip() or "Quartz / Accessibility permission required."}
+        return {"ok": True, "x": int(x), "y": int(y)}
+
+    def type_text(self, text: str) -> Dict[str, Any]:
+        """Types text into the active macOS window via System Events keystroke."""
+        if sys.platform != "darwin":
+            return {"ok": False, "error": "macOS only"}
+        escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+        r = subprocess.run(
+            ["osascript", "-e", f'tell application "System Events" to keystroke "{escaped}"'],
+            capture_output=True, text=True, timeout=6,
+        )
+        return {"ok": r.returncode == 0, "error": r.stderr.strip() if r.returncode != 0 else ""}
+
+    def read_clipboard(self) -> str:
+        if sys.platform != "darwin":
+            return ""
+        r = subprocess.run(["pbpaste"], capture_output=True, text=True, timeout=3)
+        return r.stdout if r.returncode == 0 else ""
+
+    def write_clipboard(self, text: str) -> bool:
+        if sys.platform != "darwin":
+            return False
+        r = subprocess.run(["pbcopy"], input=text, text=True, timeout=3)
+        return r.returncode == 0
+
 
 if __name__ == "__main__":
     agent = SynaxComputerAgent()

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Synax SMZ App
+Comment=SynaxCode ile yazilmis akilli sikistirma ve klasor kasasi programi
+Exec=python3 /opt/synax-smz-app/smz_folder_app.py
+Icon=synax-smz-app
+Terminal=false
+Categories=Utility;Archiving;

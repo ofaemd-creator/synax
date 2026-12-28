@@ -78,6 +78,28 @@ PYTHONPATH=src:. python3 -m synax.cli list-ops
 # .sx dosyasını doğrula (parse + IR hash + safety kontrolü)
 PYTHONPATH=src:. python3 -m synax.cli check examples/synax_v1_showcase.sx
 
-# .sx dosyasını gerçek veriyle çalıştır
+# .sx çekirdeğini gerçek veriyle çalıştır
 PYTHONPATH=src:. python3 -m synax.cli run examples/synax_v1_showcase.sx --a 90,85,70 --b 15,20,25
+
+# SYNAX 2.0 programını (döngü + dosya + SMZ zip + polyglot) çalıştır
+PYTHONPATH=src:. python3 -m synax.cli run examples/synax_v2_program.sx
+
+# Python / C / Java / HTML / React çıktısı üret
+PYTHONPATH=src:. python3 -m synax.cli emit examples/synax_v2_program.sx --lang react
 ```
+
+---
+
+## SYNAX 2.0 (`program`) — Döngüler, Dosya Sistemi, SMZ ZIP ve Polyglot Üretim
+
+`synax 2.0` ile `.sx` dosyaları yalnızca tekil matematiksel çekirdek değil, tam bir **programlama ve otomasyon dili** olarak çalışır:
+
+| Özellik | Sözdizimi / Komut | Açıklama |
+| :--- | :--- | :--- |
+| Program bloğu | `program ad { ... }` | Genel amaçlı `.sx` program giriş noktası |
+| Değişken & mutasyon | `let x = 1` / `mut sayac = 0` | Varsayılan değişmez (`immutable`), `mut` ile güncellenebilir |
+| Fonksiyon | `fn topla(a, b) { return a + b }` | Yerel kapsamlı kullanıcı fonksiyonları |
+| Koşul & Döngüler | `if (...) { ... } else { ... }`, `for i in 1..10`, `while cond` | Sonsuz döngü korumalı (`max_steps = 50000`) kontrol akışı |
+| Korumalı Dosya Sistemi | `fs.read`, `fs.write`, `fs.append`, `fs.exists`, `fs.list` | Çalışma klasörü (`workspace`) dışına çıkamayan güvenli G/Ç |
+| Yerleşik SMZ Sıkıştırma | `smz.zip`, `smz.unzip`, `smz.pack_zip`, `smz.remember`, `smz.recall` | `zlib` seviye-9 sıkıştırma, `.zip` paketleme ve sinaptik bellek |
+| Çoklu Dil Üretimi | `poly.emit("python"\|"c"\|"java"\|"html"\|"react", ad, aciklama)` | Tek kaynaktan Python, C, Java, HTML ve React/JSX kodu üretir |

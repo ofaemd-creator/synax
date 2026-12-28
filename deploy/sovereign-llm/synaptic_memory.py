@@ -69,9 +69,13 @@ class SynapticMemoryEngine:
         verilen = Path(db_path or os.environ.get("SYNAX_SYNAPTIC_DB", "/opt/synax-llm/synaptic_memory.json.gz"))
         self.db_path = verilen.with_name(verilen.name.removesuffix(".gz").removesuffix(".json") + ".smz.db") if verilen.suffix == ".gz" else verilen
         self.max_engrams, self._lock = max_engrams, threading.RLock()
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        yeni = not self.db_path.exists()
-        self.db = sqlite3.connect(self.db_path, check_same_thread=False)
+        yeni, yer = not self.db_path.exists(), str(self.db_path)
+        try:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            if yeni and not os.access(self.db_path.parent, os.W_OK): raise PermissionError(self.db_path.parent)
+        except OSError as h:  # sunucu sohbeti sürdürsün, ama kalıcılığın olmadığı görünsün
+            print(f"UYARI: bellek diske yazılamıyor, yeniden başlatınca silinecek: {h}", file=sys.stderr); yer = ":memory:"
+        self.db = sqlite3.connect(yer, check_same_thread=False)
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS belge(no INTEGER PRIMARY KEY, ozet BLOB UNIQUE, veri BLOB, ham INT);
             CREATE TABLE IF NOT EXISTS engram(no INTEGER PRIMARY KEY, id TEXT UNIQUE, belge INT, bas INT, son INT,
@@ -83,7 +87,7 @@ class SynapticMemoryEngine:
             try:
                 with self.db: self._eskiyi_aktar(verilen)
             except Exception:
-                self.db.close(); self.db_path.unlink(); raise  # eski dosyaya hiç dokunulmaz
+                self.db.close(); self.db_path.unlink(missing_ok=True); raise  # eski dosyaya hiç dokunulmaz
 
     def _eskiyi_aktar(self, yol: Path) -> None:
         with gzip.open(yol, "rt", encoding="utf-8") as f: v = json.load(f)

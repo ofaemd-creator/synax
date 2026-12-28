@@ -1,135 +1,135 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 49,
-  "total_installed_skills": 51,
-  "last_updated_utc": "2026-12-15 09:49:15 UTC",
+  "evolution_epoch": 83,
+  "total_installed_skills": 63,
+  "last_updated_utc": "2026-12-28 15:53:27 UTC",
   "latest_evolved_skill": {
-    "id": "individual-participant-data-ipd",
-    "epoch": 49,
-    "title_tr": "Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli",
-    "desc_tr": "PRISMA-IPD uyumlu tek ve iki aşamalı Bireysel Hasta Verisi meta-analizi ve karma etkili alt-grup etkileşim modellemesi",
-    "desc_en": "PRISMA-IPD compliant one-stage and two-stage Individual Participant Data meta-analysis with mixed-effects treatment-by-covariate interaction modeling.",
-    "agent_owner": "Agent-Biostat (Masa 3)",
-    "sha256": "3cf619d449b973d1df07f04a1beecc3572fb5696001535291f7f2e87f05684a9",
-    "installed_path": "skills/individual-participant-data-ipd/SKILL.md",
-    "timestamp_utc": "2026-12-15 09:49:15 UTC"
+    "id": "diagnostic-roc-delong-audit",
+    "epoch": 83,
+    "title_tr": "Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi",
+    "desc_tr": "STARD 2015 uyumlu tanısal doğruluk, ROC/AUC, DeLong testi, duyarlılık/özgüllük ve olabilirlik oranları (LR+/LR-) analizi",
+    "desc_en": "Diagnostic accuracy evaluation compliant with STARD 2015: ROC-AUC confidence intervals, DeLong pairwise AUC comparison, Youden J index, Fagan nomogram, and likelihood ratios (LR+/LR-).",
+    "agent_owner": "Agent-Scholar & Agent-Biostat",
+    "sha256": "5b47c5003f6f917c53a6bfa5cd452504f950516a04f558aad88328be3adb975f",
+    "installed_path": "skills/diagnostic-roc-delong-audit/SKILL.md",
+    "timestamp_utc": "2026-12-28 15:53:27 UTC"
   },
   "evolved_skills": [
     {
       "id": "bayesian-meta-regression",
-      "epoch": 41,
+      "epoch": 81,
       "title_tr": "Hiyerarşik Bayesyen Meta-Regresyon & Önsel Duyarlılık Analizi",
       "desc_tr": "Hiyerarşik Bayesyen rastgele etkiler meta-analizi, yarı-Cauchy önsel dağılım duyarlılığı ve ortak değişken meta-regresyonu",
       "desc_en": "Hierarchical Bayesian random-effects meta-analysis, weakly informative half-Cauchy priors for tau, and meta-regression covariate modeling.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "1d86f5115ce09dbae3219d7cf9552f4a2227b6e683741e30d544a9fc8ba7ec6b",
+      "sha256": "a583a3915a0daa0cbe761e6ccd3ffc3f5018dc916a33a995831790923ba17e81",
       "installed_path": "skills/bayesian-meta-regression/SKILL.md",
-      "timestamp_utc": "2026-12-09 03:27:23 UTC"
+      "timestamp_utc": "2026-12-27 21:58:13 UTC"
     },
     {
       "id": "survival-kaplan-meier-cox",
-      "epoch": 42,
+      "epoch": 82,
       "title_tr": "Sağkalım Analizi (Kaplan-Meier, Log-Rank & Cox Orantılı Tehlikeler)",
       "desc_tr": "Kaplan-Meier sağkalım eğrileri, Log-Rank testi, Cox Hazard Ratio (%95 GA) ve orantılı tehlikeler varsayımı denetimi",
       "desc_en": "Time-to-event survival analysis, Kaplan-Meier curves, log-rank hypothesis testing, Hazard Ratios (HR with 95% CI), andSchoenfeld residuals proportional hazards audit.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "9cc8cb0a2f0a5636c2960ae5ed9c2ca057e656d2debd925a7d67e588ad5062f7",
+      "sha256": "6a10a4a12fa353d107e0bd6181440ff399f19be575d3f0f4f70c28ced32b470d",
       "installed_path": "skills/survival-kaplan-meier-cox/SKILL.md",
-      "timestamp_utc": "2026-12-09 20:15:02 UTC"
+      "timestamp_utc": "2026-12-28 05:23:12 UTC"
     },
     {
       "id": "diagnostic-roc-delong-audit",
-      "epoch": 43,
+      "epoch": 83,
       "title_tr": "Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi",
       "desc_tr": "STARD 2015 uyumlu tanısal doğruluk, ROC/AUC, DeLong testi, duyarlılık/özgüllük ve olabilirlik oranları (LR+/LR-) analizi",
       "desc_en": "Diagnostic accuracy evaluation compliant with STARD 2015: ROC-AUC confidence intervals, DeLong pairwise AUC comparison, Youden J index, Fagan nomogram, and likelihood ratios (LR+/LR-).",
       "agent_owner": "Agent-Scholar & Agent-Biostat",
-      "sha256": "335bfccf67c3cdf822b49cd2d3658c26643c77a99f520cf818b4a0ffd5525c6b",
+      "sha256": "5b47c5003f6f917c53a6bfa5cd452504f950516a04f558aad88328be3adb975f",
       "installed_path": "skills/diagnostic-roc-delong-audit/SKILL.md",
-      "timestamp_utc": "2026-12-10 13:43:48 UTC"
+      "timestamp_utc": "2026-12-28 15:53:27 UTC"
     },
     {
       "id": "clinical-trial-power-simulator",
-      "epoch": 44,
+      "epoch": 74,
       "title_tr": "Klinik Araştırma Örneklem Büyüklüğü & Monte Carlo Güç Simülatörü",
       "desc_tr": "Klinik araştırmalarda a-priori örneklem büyüklüğü, ardışık alfa-harcama sınırları ve Monte Carlo istatistiksel güç simülasyonu",
       "desc_en": "A-priori and adaptive clinical trial sample size calculation, O'Brien-Fleming alpha-spending sequential boundaries, and Monte Carlo power (1 - beta) simulation.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "da0e37a7b975f9f08b55de69c2b36a02a12554d90a237c5f39cd8dddf2a023df",
+      "sha256": "b422ff38ba50aa7111bf73e0b25d8f2913a72f0db499aa0517142149aeb9f60d",
       "installed_path": "skills/clinical-trial-power-simulator/SKILL.md",
-      "timestamp_utc": "2026-12-11 08:59:45 UTC"
+      "timestamp_utc": "2026-12-25 13:19:18 UTC"
     },
     {
       "id": "equator-consort-ai-extension",
-      "epoch": 45,
+      "epoch": 75,
       "title_tr": "CONSORT-AI & SPIRIT-AI Klinik Yapay Zeka Araştırma Protokol Denetçisi",
       "desc_tr": "Klinik yapay zeka çalışmalarının CONSORT-AI ve SPIRIT-AI uluslararası protokol standartlarına tam uyum denetimi",
       "desc_en": "Audits clinical artificial intelligence trial protocols and reports against CONSORT-AI and SPIRIT-AI extensions (human-AI interaction, input data handling, error failure modes).",
       "agent_owner": "Agent-Peer-Reviewer",
-      "sha256": "6805929c2caffc6e7e03a0d10e39becab3eb716404478d6c1e548a85c412e0dd",
+      "sha256": "1a61f7af688e91c842c1f8c1892f119f9829550e7bdb00076550f71395d2c52b",
       "installed_path": "skills/equator-consort-ai-extension/SKILL.md",
-      "timestamp_utc": "2026-12-12 05:28:17 UTC"
+      "timestamp_utc": "2026-12-25 22:36:05 UTC"
     },
     {
       "id": "icu-waveform-kalman-denoiser",
-      "epoch": 46,
+      "epoch": 76,
       "title_tr": "Yoğun Bakım Dalga Formu Adaptif Kalman-Lyapunov Gürültü Bastırıcı",
       "desc_tr": "500 Hz yoğun bakım EKG ve arter basıncı dalga formlarında hareket artefaktı ve elektrokoter gürültüsünü bastıran Kalman-Lyapunov çekirdeği",
       "desc_en": "Real-time adaptive Kalman-Lyapunov state estimation suppressing motion artifacts and electrosurgical interference in 500 Hz ICU ECG and arterial pressure waveforms.",
       "agent_owner": "Agent-Lyapunov (Masa 4)",
-      "sha256": "35ff421d0dd72ffb4732b77f2b20fa407691c957045dcab9175a6bd13892c7e6",
+      "sha256": "73bb557d81884ffd17763bd4375e05981f1cda771fe86a4d3d05055d74f8d305",
       "installed_path": "skills/icu-waveform-kalman-denoiser/SKILL.md",
-      "timestamp_utc": "2026-12-12 21:47:59 UTC"
+      "timestamp_utc": "2026-12-26 05:07:05 UTC"
     },
     {
       "id": "multisilicon-simd-autotuner",
-      "epoch": 47,
+      "epoch": 77,
       "title_tr": "Çatı-Çizgisi (Roofline) Güdümlü ARM64 NEON & AVX2 SIMD Otomatik İyileştirici",
       "desc_tr": "ARM64 NEON ve x86_64 AVX2 çekirdekleri için Roofline modeli tabanlı otomatik vektör yazmaç bloklama ve FMA zamanlayıcı",
       "desc_en": "Roofline-model-guided SIMD register blocking, FMA instruction scheduling, and cache-line alignment autotuner for ARM64 NEON and x86_64 AVX2 kernels.",
       "agent_owner": "Agent-FullStack & Silicon (Masa 8)",
-      "sha256": "187b991a4794b35b2d62073a4885afcb491b765300fd7d4481c7861174ac949a",
+      "sha256": "819eb915a85cceffdb0c9bfe951491a968bb57a80742fc58666f8d404c5084a0",
       "installed_path": "skills/multisilicon-simd-autotuner/SKILL.md",
-      "timestamp_utc": "2026-12-13 12:24:08 UTC"
+      "timestamp_utc": "2026-12-26 12:39:45 UTC"
     },
     {
       "id": "network-meta-analysis-grade",
-      "epoch": 48,
+      "epoch": 78,
       "title_tr": "Ağ Meta-Analizi (Network Meta-Analysis), SUCRA Sıralaması & CINeMA/GRADE",
       "desc_tr": "Çoklu tedavi karşılaştırmalı Ağ Meta-Analizi (NMA), tutarsızlık (node-splitting) kontrolü ve SUCRA tedavi başarı sıralaması",
       "desc_en": "Frequentist and Bayesian Network Meta-Analysis (NMA), node-splitting inconsistency checks, SUCRA treatment ranking probabilities, and CINeMA/GRADE certainty evaluation.",
       "agent_owner": "Agent-Biostat & Agent-Scholar",
-      "sha256": "7e3f60ef5969495b225cd83f5e2ed498568e45f39cba3ff5aa6a0924aac9beed",
+      "sha256": "a0b7f6d6bc8f6cd6e28ee881d37879f3ee568099a92fc4da9a6bbaaac7832874",
       "installed_path": "skills/network-meta-analysis-grade/SKILL.md",
-      "timestamp_utc": "2026-12-14 07:29:53 UTC"
+      "timestamp_utc": "2026-12-26 21:31:39 UTC"
     },
     {
       "id": "individual-participant-data-ipd",
-      "epoch": 49,
+      "epoch": 79,
       "title_tr": "Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli",
       "desc_tr": "PRISMA-IPD uyumlu tek ve iki aşamalı Bireysel Hasta Verisi meta-analizi ve karma etkili alt-grup etkileşim modellemesi",
       "desc_en": "PRISMA-IPD compliant one-stage and two-stage Individual Participant Data meta-analysis with mixed-effects treatment-by-covariate interaction modeling.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "3cf619d449b973d1df07f04a1beecc3572fb5696001535291f7f2e87f05684a9",
+      "sha256": "4aa9d98f9d089aaa6a553bba0b55ae2ad9d1bd5438eae425659931a542781325",
       "installed_path": "skills/individual-participant-data-ipd/SKILL.md",
-      "timestamp_utc": "2026-12-15 09:49:15 UTC"
+      "timestamp_utc": "2026-12-27 04:54:23 UTC"
     },
     {
       "id": "propensity-score-causal-matching",
-      "epoch": 40,
+      "epoch": 80,
       "title_tr": "Eğilim Skoru Eşleştirme (PSM) & Ters Olasılık Ağırlıklandırma (IPTW)",
       "desc_tr": "Gözlemsel çalışmalarda Eğilim Skoru Eşleştirme (PSM), IPTW ağırlıklandırma, SMD denge kontrolü ve E-değeri nedensellik analizi",
       "desc_en": "Observational causal inference via Propensity Score Matching (PSM), Inverse Probability of Treatment Weighting (IPTW), standardized mean difference (SMD < 0.10) balance diagnostics, and E-value sensitivity.",
       "agent_owner": "Agent-Critical-Thinking & Agent-Biostat",
-      "sha256": "75ab3dff53451b937c460970e1a5fddaf118ea66a3ca1d3701248840fa076556",
+      "sha256": "d0851eee875d0f20c5d3c27d27ae88af10e7a0fc053afa5bcb9d8c52fd0f861d",
       "installed_path": "skills/propensity-score-causal-matching/SKILL.md",
-      "timestamp_utc": "2026-12-08 17:52:45 UTC"
+      "timestamp_utc": "2026-12-27 12:51:12 UTC"
     }
   ],
   "recent_website_improvements": [
-    "Epoch #049: Yeni otonom beceri `individual-participant-data-ipd` (Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli) sentezlendi ve doğrulandı.",
-    "Aktif toplam beceri kapasitesi 51 beceriye yükseltildi.",
+    "Epoch #083: Yeni otonom beceri `diagnostic-roc-delong-audit` (Tanısal Doğruluk, ROC/AUC, DeLong Testi & STARD 2015 Denetimi) sentezlendi ve doğrulandı.",
+    "Aktif toplam beceri kapasitesi 63 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
   "verification_gate": {

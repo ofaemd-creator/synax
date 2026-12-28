@@ -32,6 +32,8 @@ with tempfile.TemporaryDirectory() as g:
     try: S.SynapticMemoryEngine(g / "k.json.gz")
     except OSError: assert (g / "k.json.gz").read_bytes() == b"xxxx" and not (g / "k.smz.db").exists()
     else: raise AssertionError("bozuk dosya sessizce geçti")
+    (g / "dosya").write_bytes(b"")  # klasör açılamıyorsa bellek yalnız RAM'de çalışır, sunucu durmaz
+    y = S.SynapticMemoryEngine(g / "dosya" / "m.json.gz"); y.encode("adrenalin anafilakside ilk ilaçtır"); assert y.recall("adrenalin")
     a, b = [r.random() * 20 for _ in range(60)], [r.random() for _ in range(60)]
     assert all(abs(x - y * (1 + z)) < 1e-4 for x, y, z in zip(S.aktivasyon(a, b), a, b))
 print("ÇEKİRDEK TESTLERİ GEÇTİ", "(SX)" if S._SX else "(yedek formül)")

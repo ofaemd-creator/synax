@@ -19,7 +19,7 @@ class SynaxCliTests(unittest.TestCase):
             rc = cli.main(["list-ops"])
         self.assertEqual(rc, 0)
         data = json.loads(buf.getvalue())
-        self.assertEqual(data["language"], "SYNAX 1.0 (.sx)")
+        self.assertEqual(data["language"], "SYNAX 2.0 (.sx)")
         self.assertIn("relu", data["builtins"])
 
     def test_check_and_run_showcase(self):
