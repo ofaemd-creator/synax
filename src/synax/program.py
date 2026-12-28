@@ -31,7 +31,9 @@ class SxHatasi(ValueError):
 
 def program_mu(src: str) -> bool:
     """Dosya bir program mı (fn/struct/use), yoksa tek çekirdek mi?"""
-    return bool(re.search(r"^\s*(fn|struct|use)\s", re.sub(r"//[^\n]*", "", src), re.M))
+    src = re.sub(r"//[^\n]*", "", src)
+    if re.match(r"\s*(synax\s+2\.0|program\s+\w+\s*\{)", src): return False  # SYNAX 2.0: program_runtime çalıştırır
+    return bool(re.search(r"^\s*(fn|struct|use)\s", src, re.M))
 
 
 def _ad(t) -> str:
