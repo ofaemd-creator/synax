@@ -1,430 +1,224 @@
-#!/usr/bin/env python3
-"""
-SYNAX Synaptic Associative Memory Engine (`synaptic_memory.py`)
-================================================================
-Compact, deduplicated, zlib-compressed associative memory graph inspired by
-biological synaptic indexing and spreading activation:
-  - Content-addressable deduplication (identical concepts never stored twice)
-  - zlib level-9 payload compression + gzipped persistent store
-  - Sparse Turkish-aware token + stem indexing
-  - Hebbian synaptic links (co-occurring & sequential memories strengthen edges)
-  - Spreading-activation recall (1-hop associative retrieval)
-"""
+"""SynaxMagicZIP hafıza çekirdeği: SynapticMemoryEngine ile aynı arayüz, kayıpsız ve kalıcı.
 
+- Belge bir kez, bütün olarak sıkıştırılır; parçalar yalnız başlangıç/bitiş konumudur (örtüşme yer tutmaz).
+- Metin harfi harfine saklanır; yalnız birebir aynı metin tekilleştirilir (kasık != kaşık).
+- SQLite: her ekleme tek işlem, yarıda kesilirse eski hâl korunur. Hiçbir kayıt kendiliğinden silinmez.
+- Aktivasyon formülü aktivasyon.sx'tedir. Yalnız standart kütüphane kullanır.
+"""
 from __future__ import annotations
 
-import base64
-import gzip
-import hashlib
-import json
-import math
-import os
-import re
-import threading
-import time
-import zlib
-from collections import defaultdict
+import base64, ctypes, functools, gzip, hashlib, json, lzma, math, os, re, sqlite3, sys, threading, time, unicodedata, zlib
+from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional
 
-_TR_MAP = str.maketrans("çğıöşüÇĞIÖŞÜ", "cgiosuCGIOSU")
-_STOPWORDS = frozenset({
-    "ve", "ile", "bir", "bu", "su", "o", "da", "de", "ki", "mi", "mu", "ne",
-    "icin", "gibi", "ama", "fakat", "ancak", "veya", "ya", "hem", "cok", "az",
-    "en", "daha", "her", "tum", "butun", "olarak", "olan", "the", "and", "for",
-    "with", "that", "this", "from", "into", "are", "was", "were", "have", "has",
-})
+_DUR = frozenset("ve ile bir bu su da de ki mi mu ne icin gibi ama fakat ancak veya ya hem cok az en daha her tum butun "
+                 "olarak olan nedir nasil hangi kac the and for with that this from into are was were have has".split())
+_ADAY = 60
 
 
 def fold_tr(text: str) -> str:
-    return text.translate(_TR_MAP).lower()
+    duz = unicodedata.normalize("NFKD", text.replace("ı", "i").replace("İ", "i"))
+    return "".join(c for c in duz if not unicodedata.combining(c)).lower()
 
 
-def extract_features(text: str) -> Set[str]:
-    """Extract Turkish-folded word tokens and 5-char morphological stems."""
-    folded = fold_tr(text)
-    words = re.findall(r"[a-z0-9]{3,}", folded)
-    feats: Set[str] = set()
-    for w in words:
-        if w in _STOPWORDS:
-            continue
-        feats.add(w)
-        if len(w) >= 6:
-            feats.add(w[:5])
-    return feats
+def _kelimeler(text: str) -> List[str]:
+    text = re.sub(r"(?<=\w)-[^\S\n]*\n\s*(?=\w)", "", text)  # satır sonunda bölünmüş kelime
+    return [w for w in re.findall(r"[a-z0-9]{2,}", fold_tr(text)) if w not in _DUR]
 
 
-_VEC_DIM = 64
+def _terimler(text: str) -> List[str]:
+    """Kelimeler ve 5 harflik kökleri; kökün sonundaki x onu tam kelimeden ayırır."""
+    ks = _kelimeler(text)
+    return ks + [w[:5] + "x" for w in ks if len(w) >= 5]
 
 
-def compute_quantized_vector(text: str) -> str:
-    """Compute a 64-dim L2-normalized feature-hashing vector quantized to int8 base64 (64 bytes)."""
-    folded = fold_tr(text)
-    words = [w for w in re.findall(r"[a-z0-9]{2,}", folded) if w not in _STOPWORDS]
-    vec = [0.0] * _VEC_DIM
-    if not words:
-        return base64.b64encode(bytes([0] * _VEC_DIM)).decode("ascii")
-
-    # Word unigrams, bigrams, and 3-char subwords for Turkish morphological resilience
-    grams: List[Tuple[str, float]] = []
-    for i, w in enumerate(words):
-        grams.append((w, 1.4))
-        if len(w) >= 4:
-            for j in range(len(w) - 2):
-                grams.append((w[j:j + 3], 0.55))
-        if i + 1 < len(words):
-            grams.append((f"{w}_{words[i + 1]}", 1.1))
-
-    for g, weight in grams:
-        digest = hashlib.blake2b(g.encode("utf-8"), digest_size=4).digest()
-        idx = digest[0] & (_VEC_DIM - 1)
-        sign = 1.0 if (digest[1] & 1) == 0 else -1.0
-        vec[idx] += sign * weight
-
-    norm = math.sqrt(sum(v * v for v in vec)) or 1.0
-    q = bytes(int(max(-127, min(127, round((v / norm) * 127.0)))) & 0xFF for v in vec)
-    return base64.b64encode(q).decode("ascii")
+def _uclu(text: str) -> set:
+    return {w[i:i + 3] for w in _kelimeler(text) for i in range(max(1, len(w) - 2))}
 
 
-def vector_cosine_q8(b64_a: str, b64_b: str) -> float:
-    """Cosine similarity between two int8-quantized 64-dim base64 vectors."""
-    if not b64_a or not b64_b:
-        return 0.0
-    raw_a = base64.b64decode(b64_a.encode("ascii"))
-    raw_b = base64.b64decode(b64_b.encode("ascii"))
-    if len(raw_a) != _VEC_DIM or len(raw_b) != _VEC_DIM:
-        return 0.0
-    dot = 0
-    na = 0
-    nb = 0
-    for ua, ub in zip(raw_a, raw_b):
-        sa = ua - 256 if ua >= 128 else ua
-        sb = ub - 256 if ub >= 128 else ub
-        dot += sa * sb
-        na += sa * sa
-        nb += sb * sb
-    if na == 0 or nb == 0:
-        return 0.0
-    return max(0.0, dot / (math.sqrt(na) * math.sqrt(nb)))
+def _sx_yukle():
+    yol = Path(__file__).with_name("aktivasyon" + (".dylib" if sys.platform == "darwin" else ".so"))
+    if not yol.exists(): return None
+    f = ctypes.CDLL(str(yol)).synax_kernel
+    f.argtypes, f.restype = [ctypes.POINTER(ctypes.c_float)] * 3 + [ctypes.c_size_t], None
+    return f
+
+
+_SX = _sx_yukle()
+
+
+def aktivasyon(seyrek: List[float], benzerlik: List[float]) -> List[float]:
+    if _SX is None:  # derlenmiş çekirdek yoksa aktivasyon.sx'in aynısı
+        return [min(100000.0, max(0.0, s * (1.0 + b))) for s, b in zip(seyrek, benzerlik)]
+    n = len(seyrek); T = ctypes.c_float * n; o = T()
+    _SX(T(*seyrek), T(*benzerlik), o, n)
+    return list(o)
+
+
+def _sik(ham: bytes) -> bytes:
+    return min(b"Z" + zlib.compress(ham, 9), b"X" + lzma.compress(ham, preset=9 | lzma.PRESET_EXTREME), key=len)
+
+
+def _ac(v: bytes) -> bytes:
+    return zlib.decompress(v[1:]) if v[:1] == b"Z" else lzma.decompress(v[1:])
 
 
 class SynapticMemoryEngine:
-    """Thread-safe compressed associative memory graph."""
-
-    def __init__(self, db_path: Path | str | None = None, max_engrams: int = 5000) -> None:
-        default_path = os.environ.get("SYNAX_SYNAPTIC_DB", "/opt/synax-llm/synaptic_memory.json.gz")
-        self.db_path = Path(db_path if db_path is not None else default_path)
-        self.max_engrams = max(64, int(max_engrams))
-        self._lock = threading.RLock()
-        self.engrams: Dict[str, Dict[str, Any]] = {}
-        self.synapses: Dict[str, Dict[str, float]] = defaultdict(dict)
-        self.inverted: Dict[str, Set[str]] = defaultdict(set)
-        self.total_recalls: int = 0
-        self._load()
-
-    def _load(self) -> None:
-        with self._lock:
-            if not self.db_path.exists():
-                return
-            try:
-                with gzip.open(self.db_path, "rt", encoding="utf-8") as fh:
-                    data = json.load(fh)
-                self.engrams = data.get("engrams", {})
-                raw_syn = data.get("synapses", {})
-                self.synapses = defaultdict(dict, {k: dict(v) for k, v in raw_syn.items()})
-                self.total_recalls = int(data.get("total_recalls", 0))
-                self.inverted.clear()
-                for eid, rec in self.engrams.items():
-                    for tok in rec.get("tokens", []):
-                        self.inverted[tok].add(eid)
-            except Exception:
-                self.engrams = {}
-                self.synapses = defaultdict(dict)
-                self.inverted = defaultdict(set)
-
-    def _save(self) -> None:
+    def __init__(self, db_path: Path | str | None = None, max_engrams: int = 200_000) -> None:
+        verilen = Path(db_path or os.environ.get("SYNAX_SYNAPTIC_DB", "/opt/synax-llm/synaptic_memory.json.gz"))
+        self.db_path = verilen.with_name(verilen.name.removesuffix(".gz").removesuffix(".json") + ".smz.db") if verilen.suffix == ".gz" else verilen
+        self.max_engrams, self._lock = max_engrams, threading.RLock()
+        yeni, yer = not self.db_path.exists(), str(self.db_path)
         try:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
-            payload = {
-                "version": 1,
-                "total_recalls": self.total_recalls,
-                "engrams": self.engrams,
-                "synapses": {k: v for k, v in self.synapses.items() if v},
-            }
-            tmp_path = self.db_path.with_suffix(".tmp.gz")
-            with gzip.open(tmp_path, "wt", encoding="utf-8", compresslevel=6) as fh:
-                json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
-            tmp_path.replace(self.db_path)
-        except Exception:
-            pass
+            if yeni and not os.access(self.db_path.parent, os.W_OK): raise PermissionError(self.db_path.parent)
+        except OSError as h:  # sunucu sohbeti sürdürsün, ama kalıcılığın olmadığı görünsün
+            print(f"UYARI: bellek diske yazılamıyor, yeniden başlatınca silinecek: {h}", file=sys.stderr); yer = ":memory:"
+        self.db = sqlite3.connect(yer, check_same_thread=False)
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS belge(no INTEGER PRIMARY KEY, ozet BLOB UNIQUE, veri BLOB, ham INT);
+            CREATE TABLE IF NOT EXISTS engram(no INTEGER PRIMARY KEY, id TEXT UNIQUE, belge INT, bas INT, son INT,
+              anchor TEXT, tags TEXT, strength REAL DEFAULT 1, recalls INT DEFAULT 0, last_seen INT);
+            CREATE TABLE IF NOT EXISTS bag(a INT, b INT, w REAL, PRIMARY KEY(a, b)) WITHOUT ROWID;
+            CREATE VIRTUAL TABLE IF NOT EXISTS arama USING fts5(t, content='');  -- detail kısılırsa bm25 hep 0 döner""")
+        self._belge = functools.lru_cache(16)(self._belge_oku)
+        if yeni and verilen != self.db_path and verilen.exists():
+            try:
+                with self.db: self._eskiyi_aktar(verilen)
+            except Exception:
+                self.db.close(); self.db_path.unlink(missing_ok=True); raise  # eski dosyaya hiç dokunulmaz
 
-    @staticmethod
-    def _compress_text(text: str) -> Tuple[str, int, int]:
-        raw = text.encode("utf-8")
-        comp = zlib.compress(raw, level=9)
-        b64 = base64.b64encode(comp).decode("ascii")
-        return b64, len(raw), len(comp)
+    def _eskiyi_aktar(self, yol: Path) -> None:
+        with gzip.open(yol, "rt", encoding="utf-8") as f: v = json.load(f)
+        no = {}
+        for eid, r in v["engrams"].items():
+            metin = zlib.decompress(base64.b64decode(r["payload_z"])).decode()
+            no[eid] = self._ekle(metin, r.get("anchor", ""), r.get("tags"))[0]
+            self.db.execute("UPDATE engram SET strength=?, recalls=? WHERE no=?", (r.get("strength", 1), r.get("recalls", 0), no[eid]))
+        for a, komsu in v.get("synapses", {}).items():
+            for b, w in komsu.items():
+                if a in no and b in no: self._bagla(no[a], no[b], w, ayarla=True)
 
-    @staticmethod
-    def _decompress_text(b64: str) -> str:
-        raw = zlib.decompress(base64.b64decode(b64.encode("ascii")))
-        return raw.decode("utf-8", errors="replace")
+    def _belge_oku(self, no: int) -> str:
+        return _ac(self.db.execute("SELECT veri FROM belge WHERE no=?", (no,)).fetchone()[0]).decode()
 
-    def _link_synapse(self, a: str, b: str, delta: float) -> None:
-        if a == b or a not in self.engrams or b not in self.engrams:
-            return
-        cur = self.synapses[a].get(b, 0.0)
-        new_w = min(5.0, round(cur + delta, 4))
-        self.synapses[a][b] = new_w
-        self.synapses[b][a] = new_w
+    def _belge_yaz(self, metin: str) -> int:
+        ham = metin.encode(); ozet = hashlib.sha256(ham).digest()
+        r = self.db.execute("SELECT no FROM belge WHERE ozet=?", (ozet,)).fetchone()
+        return r[0] if r else self.db.execute("INSERT INTO belge(ozet,veri,ham) VALUES(?,?,?)", (ozet, _sik(ham), len(ham))).lastrowid
 
-    def encode(
-        self,
-        text: str,
-        anchor: str = "",
-        tags: Optional[List[str]] = None,
-        link_to: Optional[List[str]] = None,
-        auto_link: bool = True,
-    ) -> Dict[str, Any]:
-        """Store or reinforce a compressed engram and wire associative synapses."""
-        clean = re.sub(r"\s+", " ", str(text or "")).strip()
-        if not clean:
-            raise ValueError("Engram text cannot be empty.")
+    def _ekle(self, metin, anchor="", tags=None, yer=None):
+        """(satır no, tekrar mı) döndürür. yer=(belge, bas, son) ise metin o belgenin dilimidir."""
+        etiket = [str(t).strip()[:40] for t in tags or [] if str(t).strip()]
+        eid = hashlib.sha256(metin.encode()).hexdigest()[:16]; simdi = int(time.time())
+        r = self.db.execute("SELECT no, anchor, tags FROM engram WHERE id=?", (eid,)).fetchone()
+        if r:
+            self.db.execute("UPDATE engram SET strength=min(10, strength+0.35), last_seen=?, anchor=?, tags=? WHERE no=?",
+                            (simdi, r[1] or anchor.strip()[:120], json.dumps(sorted({*json.loads(r[2]), *etiket})[:12]), r[0]))
+            return r[0], True
+        if self.db.execute("SELECT count(*) FROM engram").fetchone()[0] >= self.max_engrams:
+            raise ValueError(f"Hafıza sınırı doldu ({self.max_engrams} kayıt); hiçbir kayıt silinmedi.")
+        yer = yer or (self._belge_yaz(metin), 0, len(metin))
+        no = self.db.execute("INSERT INTO engram(id,belge,bas,son,anchor,tags,last_seen) VALUES(?,?,?,?,?,?,?)",
+                             (eid, *yer, anchor.strip()[:120], json.dumps(sorted(set(etiket))[:12]), simdi)).lastrowid
+        self.db.execute("INSERT INTO arama(rowid,t) VALUES(?,?)", (no, " ".join(_terimler(f"{anchor} {metin} {' '.join(etiket)}"))))
+        return no, False
 
-        norm_key = fold_tr(clean)
-        eid = hashlib.sha256(norm_key.encode("utf-8")).hexdigest()[:16]
-        feats = extract_features(f"{anchor} {clean} {' '.join(tags or [])}")
-        now = int(time.time())
+    def _bagla(self, a, b, w, ayarla=False):
+        if a == b: return
+        for x, y in ((a, b), (b, a)):
+            self.db.execute("INSERT INTO bag VALUES(?,?,?) ON CONFLICT(a,b) DO UPDATE SET w=min(5, " + ("0" if ayarla else "w") + "+excluded.w)", (x, y, w))
 
-        with self._lock:
-            deduplicated = eid in self.engrams
-            if deduplicated:
-                rec = self.engrams[eid]
-                rec["strength"] = min(10.0, round(float(rec.get("strength", 1.0)) + 0.35, 3))
-                rec["last_seen"] = now
-                if anchor and not rec.get("anchor"):
-                    rec["anchor"] = anchor[:120]
-                if tags:
-                    existing_tags = set(rec.get("tags", []))
-                    existing_tags.update(str(t).strip()[:40] for t in tags if str(t).strip())
-                    rec["tags"] = sorted(existing_tags)[:12]
-            else:
-                b64, raw_len, comp_len = self._compress_text(clean)
-                vec_q8 = compute_quantized_vector(f"{anchor} {clean}")
-                self.engrams[eid] = {
-                    "id": eid,
-                    "anchor": anchor.strip()[:120],
-                    "payload_z": b64,
-                    "vec_q8": vec_q8,
-                    "raw_bytes": raw_len,
-                    "comp_bytes": comp_len,
-                    "tokens": sorted(feats)[:48],
-                    "tags": sorted({str(t).strip()[:40] for t in (tags or []) if str(t).strip()})[:12],
-                    "strength": 1.0,
-                    "recalls": 0,
-                    "created_at": now,
-                    "last_seen": now,
-                }
-                for tok in self.engrams[eid]["tokens"]:
-                    self.inverted[tok].add(eid)
+    def _aday(self, sorgu: str, n: int):
+        t = list(dict.fromkeys(_terimler(sorgu)))[:64]
+        if not t: return []
+        return self.db.execute("SELECT rowid, -bm25(arama) FROM arama WHERE arama MATCH ? ORDER BY bm25(arama) LIMIT ?",
+                               (" OR ".join(f'"{x}"' for x in t), n)).fetchall()
 
-            linked_ids: List[str] = []
-            if link_to:
-                for target_id in link_to:
-                    if target_id in self.engrams and target_id != eid:
-                        self._link_synapse(eid, target_id, 0.8)
-                        linked_ids.append(target_id)
-
-            if auto_link and feats:
-                candidates: Dict[str, float] = defaultdict(float)
-                n_docs = max(1, len(self.engrams))
-                for tok in feats:
-                    posting = self.inverted.get(tok)
-                    if not posting:
-                        continue
-                    idf = math.log(1.0 + n_docs / len(posting))
-                    for other_id in posting:
-                        if other_id != eid:
-                            candidates[other_id] += idf
-                for other_id, score in sorted(candidates.items(), key=lambda kv: kv[1], reverse=True)[:3]:
-                    if score >= 0.8:
-                        self._link_synapse(eid, other_id, min(1.0, round(score * 0.25, 4)))
-                        linked_ids.append(other_id)
-
-            if len(self.engrams) > self.max_engrams:
-                self._consolidate_locked()
-
-            self._save()
-            rec = self.engrams[eid]
-            return {
-                "engram_id": eid,
-                "deduplicated": deduplicated,
-                "raw_bytes": rec["raw_bytes"],
-                "compressed_bytes": rec["comp_bytes"],
-                "strength": rec["strength"],
-                "linked_ids": sorted(set(linked_ids)),
-            }
+    def encode(self, text: str, anchor: str = "", tags: Optional[List[str]] = None,
+               link_to: Optional[List[str]] = None, auto_link: bool = True) -> Dict[str, Any]:
+        metin = str(text or "").strip()
+        if not metin: raise ValueError("Engram text cannot be empty.")
+        with self._lock, self.db:
+            no, tekrar = self._ekle(metin, anchor, tags); bagli = []
+            for hedef in link_to or []:
+                r = self.db.execute("SELECT no FROM engram WHERE id=?", (hedef,)).fetchone()
+                if r and r[0] != no: self._bagla(no, r[0], 0.8); bagli.append(r[0])
+            if auto_link and not tekrar:
+                for d, _ in self._aday(metin, 4):
+                    if d != no: self._bagla(no, d, 0.3); bagli.append(d)
+            eid, guc, ham, sik = self.db.execute("SELECT id, strength, b.ham, length(b.veri) FROM engram e JOIN belge b ON b.no=e.belge WHERE e.no=?", (no,)).fetchone()
+            kim = [self.db.execute("SELECT id FROM engram WHERE no=?", (x,)).fetchone()[0] for x in set(bagli)]
+        return {"engram_id": eid, "deduplicated": tekrar, "raw_bytes": ham, "compressed_bytes": sik,
+                "strength": round(guc, 3), "linked_ids": sorted(kim)}
 
     def encode_sequence(self, lines: List[str], anchor_prefix: str = "Satır") -> Dict[str, Any]:
-        """Encode ordered lines (e.g. verses, rules, steps) with sequential synaptic chaining."""
-        prev_id: Optional[str] = None
-        results: List[Dict[str, Any]] = []
-        for idx, line in enumerate(lines, start=1):
-            txt = str(line or "").strip()
-            if not txt:
-                continue
-            res = self.encode(
-                txt,
-                anchor=f"{anchor_prefix} {idx}",
-                link_to=[prev_id] if prev_id else None,
-                auto_link=True,
-            )
-            prev_id = res["engram_id"]
-            results.append(res)
-        return {
-            "count": len(results),
-            "engram_ids": [r["engram_id"] for r in results],
-            "stats": self.stats(),
-        }
-
-    def encode_document(
-        self,
-        text: str,
-        title: str = "Belge",
-        chunk_size: int = 360,
-        overlap: int = 60,
-        tags: Optional[List[str]] = None,
-    ) -> Dict[str, Any]:
-        """Chunk a long document into overlapping compressed RAG engrams linked sequentially."""
-        clean = re.sub(r"\s+", " ", str(text or "")).strip()
-        if not clean:
-            raise ValueError("Document text cannot be empty.")
-        step = max(80, chunk_size - overlap)
-        chunks: List[str] = []
-        pos = 0
-        while pos < len(clean):
-            chunks.append(clean[pos:pos + chunk_size].strip())
-            if pos + chunk_size >= len(clean):
-                break
-            pos += step
-        prev_id: Optional[str] = None
         ids: List[str] = []
-        for idx, ch in enumerate(chunks, start=1):
-            res = self.encode(
-                ch,
-                anchor=f"{title.strip()[:80]} #{idx}",
-                tags=tags,
-                link_to=[prev_id] if prev_id else None,
-                auto_link=True,
-            )
-            prev_id = res["engram_id"]
-            ids.append(res["engram_id"])
+        with self._lock:
+            for i, s in enumerate(lines, 1):
+                if str(s or "").strip():
+                    ids.append(self.encode(s, anchor=f"{anchor_prefix} {i}", link_to=ids[-1:])["engram_id"])
+        return {"count": len(ids), "engram_ids": ids, "stats": self.stats()}
+
+    def encode_document(self, text: str, title: str = "Belge", chunk_size: int = 360, overlap: int = 60,
+                        tags: Optional[List[str]] = None) -> Dict[str, Any]:
+        metin = str(text or "")
+        if not metin.strip(): raise ValueError("Document text cannot be empty.")
+        overlap = min(overlap, chunk_size // 2); ids, onceki, bas = [], None, 0
+        with self._lock, self.db:
+            belge = self._belge_yaz(metin)
+            while bas < len(metin):
+                son = min(len(metin), bas + chunk_size)
+                if son < len(metin):  # kelimeyi ortadan bölme
+                    m = re.search(r"\s\S*$", metin[bas + chunk_size // 2:son])
+                    if m: son = bas + chunk_size // 2 + m.start() + 1
+                dilim = metin[bas:son]
+                if dilim.strip():
+                    no, _ = self._ekle(dilim, f"{title.strip()[:80]} #{len(ids) + 1}", tags, (belge, bas, son))
+                    if onceki: self._bagla(onceki, no, 0.8)
+                    onceki = no; ids.append(self.db.execute("SELECT id FROM engram WHERE no=?", (no,)).fetchone()[0])
+                if son == len(metin): break
+                m = re.search(r"\s\S", metin[son - overlap:son]); bas = son - overlap + m.start() + 1 if m else son
         return {"chunks": len(ids), "engram_ids": ids, "stats": self.stats()}
 
     def recall(self, query: str, top_k: int = 4, hops: int = 1) -> List[Dict[str, Any]]:
-        """Hybrid Vector-RAG + Sparse IDF + Spreading-Activation recall over compressed engrams."""
-        feats = extract_features(query)
-        q_vec = compute_quantized_vector(query)
-        if not feats and not query.strip():
-            return []
+        with self._lock, self.db:
+            aday = self._aday(query, _ADAY)
+            if not aday: return []
+            soru = _uclu(query); nolar = [n for n, _ in aday]; kayit = {n: self._kayit(n) for n in nolar}
+            ben = [len(soru & u) / len(soru) if soru else 0.0 for u in (_uclu(kayit[n]["metin"]) for n in nolar)]
+            puan = Counter({n: a * (0.9 + 0.1 * math.log1p(kayit[n]["strength"]))
+                            for n, a in zip(nolar, aktivasyon([s for _, s in aday], ben))})
+            if hops >= 1 and top_k > 1:
+                # En iyi eşleşmenin güçlü komşusu son sıraya gelir; doğrudan eşleşmeleri itmez.
+                ilk = [n for n, _ in puan.most_common(top_k)]
+                kom = self.db.execute("SELECT b, w FROM bag WHERE a=? ORDER BY w DESC, b LIMIT 8", (ilk[0],)).fetchall()
+                kom = [(b, w) for b, w in kom if b not in ilk]
+                if kom:
+                    sira = ilk[:top_k - 1] + [kom[0][0]]
+                    puan[kom[0][0]] = min(puan[sira[-2]], puan[ilk[0]] * min(1.0, kom[0][1]) * 0.55)
+                else: sira = ilk
+            else: sira = [n for n, _ in puan.most_common(top_k)]
+            simdi = int(time.time()); sonuc = []
+            for n in sira:
+                self.db.execute("UPDATE engram SET recalls=recalls+1, strength=min(10, strength+0.15), last_seen=? WHERE no=?", (simdi, n))
+                k = self._kayit(n)
+                bag = self.db.execute("SELECT id FROM bag JOIN engram ON no=b WHERE a=? ORDER BY w DESC LIMIT 5", (n,)).fetchall()
+                sonuc.append({"engram_id": k["id"], "anchor": k["anchor"], "text": k["metin"], "score": round(puan[n], 4),
+                              "strength": round(k["strength"], 3), "recalls": k["recalls"], "links": sorted(x[0] for x in bag)})
+            for i, a in enumerate(sira[:3]):
+                for b in sira[i + 1:3]: self._bagla(a, b, 0.2)
+            return sonuc
 
-        with self._lock:
-            if not self.engrams:
-                return []
-            n_docs = len(self.engrams)
-            sparse_scores: Dict[str, float] = defaultdict(float)
-            for tok in feats:
-                posting = self.inverted.get(tok)
-                if not posting:
-                    continue
-                idf = math.log(1.0 + n_docs / len(posting))
-                for eid in posting:
-                    sparse_scores[eid] += idf
-
-            # Hybrid fusion: sparse BM25/IDF + dense 64-dim quantized cosine similarity
-            activation: Dict[str, float] = {}
-            for eid, rec in self.engrams.items():
-                sp = sparse_scores.get(eid, 0.0)
-                vec_sim = vector_cosine_q8(q_vec, rec.get("vec_q8", "")) if rec.get("vec_q8") else 0.0
-                if sp <= 0.0 and vec_sim < 0.22:
-                    continue
-                hybrid = sp + (vec_sim * 2.4)
-                strength = float(rec.get("strength", 1.0))
-                activation[eid] = hybrid * min(2.0, 0.85 + 0.15 * math.log1p(strength))
-
-            if not activation:
-                return []
-
-            # Spreading activation across synaptic links
-            if hops >= 1:
-                seeds = sorted(activation.items(), key=lambda kv: kv[1], reverse=True)[:max(2, top_k)]
-                for seed_id, seed_act in seeds:
-                    for nbr_id, weight in self.synapses.get(seed_id, {}).items():
-                        if nbr_id in self.engrams:
-                            activation[nbr_id] = activation.get(nbr_id, 0.0) + seed_act * min(1.0, weight) * 0.55
-
-            ranked = sorted(activation.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
-            now = int(time.time())
-            results: List[Dict[str, Any]] = []
-            for eid, score in ranked:
-                rec = self.engrams[eid]
-                rec["recalls"] = int(rec.get("recalls", 0)) + 1
-                rec["strength"] = min(10.0, round(float(rec.get("strength", 1.0)) + 0.15, 3))
-                rec["last_seen"] = now
-                self.total_recalls += 1
-                results.append({
-                    "engram_id": eid,
-                    "anchor": rec.get("anchor", ""),
-                    "text": self._decompress_text(rec["payload_z"]),
-                    "score": round(score, 4),
-                    "strength": rec["strength"],
-                    "recalls": rec["recalls"],
-                    "links": sorted(self.synapses.get(eid, {}).keys())[:5],
-                })
-
-            # Co-recall Hebbian wiring between top results
-            if len(ranked) >= 2:
-                top_ids = [eid for eid, _ in ranked[:3]]
-                for i in range(len(top_ids)):
-                    for j in range(i + 1, len(top_ids)):
-                        self._link_synapse(top_ids[i], top_ids[j], 0.2)
-
-            self._save()
-            return results
-
-    def _consolidate_locked(self) -> None:
-        """Prune lowest-strength, oldest engrams to stay within bounded footprint."""
-        if len(self.engrams) <= self.max_engrams:
-            return
-        victims = sorted(
-            self.engrams.items(),
-            key=lambda kv: (float(kv[1].get("strength", 1.0)), int(kv[1].get("last_seen", 0))),
-        )
-        to_remove = len(self.engrams) - self.max_engrams
-        for eid, rec in victims[:to_remove]:
-            for tok in rec.get("tokens", []):
-                if tok in self.inverted:
-                    self.inverted[tok].discard(eid)
-                    if not self.inverted[tok]:
-                        del self.inverted[tok]
-            for nbr_id in list(self.synapses.get(eid, {}).keys()):
-                self.synapses[nbr_id].pop(eid, None)
-            self.synapses.pop(eid, None)
-            self.engrams.pop(eid, None)
+    def _kayit(self, no: int) -> Dict[str, Any]:
+        i, b, s, e, anchor, guc, rec = self.db.execute("SELECT id,belge,bas,son,anchor,strength,recalls FROM engram WHERE no=?", (no,)).fetchone()
+        return {"id": i, "anchor": anchor, "strength": guc, "recalls": rec, "metin": self._belge(b)[s:e]}
 
     def stats(self) -> Dict[str, Any]:
         with self._lock:
-            raw_bytes = sum(int(r.get("raw_bytes", 0)) for r in self.engrams.values())
-            comp_bytes = sum(int(r.get("comp_bytes", 0)) for r in self.engrams.values())
-            syn_count = sum(len(v) for v in self.synapses.values()) // 2
-            saved_pct = round((1.0 - (comp_bytes / raw_bytes)) * 100.0, 2) if raw_bytes > 0 else 0.0
-            disk_bytes = self.db_path.stat().st_size if self.db_path.exists() else 0
-            return {
-                "engrams": len(self.engrams),
-                "synapses": syn_count,
-                "raw_bytes": raw_bytes,
-                "compressed_bytes": comp_bytes,
-                "disk_bytes": disk_bytes,
-                "space_saved_pct": saved_pct,
-                "total_recalls": self.total_recalls,
-            }
+            t = lambda q: self.db.execute(q).fetchone()[0] or 0
+            ham, sik = t("SELECT sum(ham) FROM belge"), t("SELECT sum(length(veri)) FROM belge")
+            return {"engrams": t("SELECT count(*) FROM engram"), "synapses": t("SELECT count(*)/2 FROM bag"),
+                    "raw_bytes": ham, "compressed_bytes": sik, "disk_bytes": t("PRAGMA page_count") * t("PRAGMA page_size"),
+                    "space_saved_pct": round((1 - sik / ham) * 100, 2) if ham else 0.0, "total_recalls": t("SELECT sum(recalls) FROM engram")}

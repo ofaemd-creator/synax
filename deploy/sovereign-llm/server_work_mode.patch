@@ -1,0 +1,12 @@
+--- a/deploy/sovereign-llm/server.py
++++ b/deploy/sovereign-llm/server.py
+@@ -576,7 +576,8 @@
+     route_info = classify_task_intent(last_user_text)
+     if route_info["domain"] != "general":
+         aug_notes.append(f"[SYNAX_TASK_ROUTER: uzman_alani={route_info['domain']}]")
+-    syn_hits = recall_synaptic_context(last_user_text, top_k=3)
++    recall_k = {"fast": 2, "balanced": 4, "deep": 8}.get(str(body.get("work_mode", "")), 3)
++    syn_hits = recall_synaptic_context(last_user_text, top_k=recall_k)
+     if syn_hits:
+         aug_notes.append(
+             "[SYNAX_SYNAPTIC_MEMORY — Sıkıştırılmış İlişkisel Bellek]:\n"

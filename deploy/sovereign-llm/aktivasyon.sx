@@ -1,0 +1,25 @@
+// SynaxMagicZIP hafızası - aktivasyon çekirdeği
+// seyrek:    kelime/kök eşleşmesinin (BM25) gücü
+// benzerlik: üç harfli parça örtüşmesi, 0..1 (Türkçe ekleri yakalar)
+synax 1.0
+
+kernel aktivasyon(
+  seyrek: tensor<f32>,
+  benzerlik: tensor<f32>
+) -> tensor<f32> {
+  intent "Kelime eslesmesi ile ek dayanikli benzerligi tek aktivasyonda birlestir"
+
+  require shape(seyrek) == shape(benzerlik)
+
+  safety {
+    nonfinite = heal(0.0)
+    range_check = clamp(0.0, 100000.0)
+  }
+
+  let pekisme: tensor<f32> = fma(benzerlik, 1.0, 1.0)
+  let guc: tensor<f32> = seyrek * pekisme
+  return guc
+
+  optimize latency
+  target auto
+}

@@ -4,8 +4,8 @@
     "synax": {
       "type": "local",
       "command": [
-        "/Users/o.farukaydin/.local/bin/python3",
-        "/Users/o.farukaydin/.gemini/antigravity/scratch/synax/synax_cli.py",
+        "/Users/o.farukaydin/.local/bin/python3.12",
+        "/Users/o.farukaydin/.gemini/antigravity/scratch/synax-claude/synax_cli.py",
         "mcp"
       ],
       "enabled": true

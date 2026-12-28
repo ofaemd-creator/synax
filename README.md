@@ -15,6 +15,11 @@
 
 ---
 
+## SX programları ve SynaxMagicZIP
+
+`.sx` artık döngü, fonksiyon, yapı ve dosya işlemleri olan, makine koduna derlenen programlar da yazabilir: [docs/SX_PROGRAM_DILI.md](docs/SX_PROGRAM_DILI.md).
+İlk büyük örnek, tamamı SX ile yazılmış kayıpsız arşivleyici: [programs/smz.sx](programs/smz.sx).
+
 ## 🗺️ Sürüm Haritası ve Yetkili Kaynak (Unified Version Matrix)
 
 Bu depo birden fazla bileşeni barındırır; tek yetkili kaynak bu deponun kök dizinidir (`src/synax/`, `sites/`, `deploy/sovereign-llm/`, `editors/`).
