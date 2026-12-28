@@ -1,6 +1,6 @@
 """Synax SMZ App deposu (Windows ve Linux). Depo.swift ile aynı kasa biçimi: icerik.json + veri/<kimlik>."""
 from __future__ import annotations
-import base64, hashlib, json, lzma, os, shutil, stat, subprocess, tempfile, uuid
+import base64, hashlib, json, lzma, os, re, shutil, stat, subprocess, tempfile, uuid
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -9,6 +9,7 @@ WIN = os.name == "nt"
 APPLE = 978307200  # Swift tarihleri 2001'den sayar
 ISARET = "Zone.Identifier"  # Windows'un "internetten indi" işareti
 PARCA = 1 << 20
+KIMLIK = re.compile(r"[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}")
 
 
 class Hata(Exception): pass
@@ -40,6 +41,7 @@ class Depo:
         self.dizin, self.veri = self.kok / "icerik.json", self.kok / "veri"
         if not WIN: os.umask(0o077)
         self.veri.mkdir(parents=True, exist_ok=True)
+        if self.veri.is_symlink() or self.veri.is_junction(): raise Hata("Kasanın veri klasörü bir bağ; açılmadı.")  # temizlik başka klasöre yönelmesin
         if not WIN: self.kok.chmod(0o700); self.veri.chmod(0o700)
         self._kilit = open(self.kok / "kilit", "a+b")
         try:
@@ -59,11 +61,11 @@ class Depo:
             return
         try:
             self.kayitlar = [Kayit(**k) for k in json.loads(self.dizin.read_text(encoding="utf-8"))]
-            for k in self.kayitlar: uuid.UUID(k.id)  # kimlik dosya adıdır; başka yeri gösteremesin
-            if any(c in k.id for k in self.kayitlar for c in "/\\:{}"): raise ValueError
+            if not all(KIMLIK.fullmatch(k.id) for k in self.kayitlar): raise ValueError  # kimlik dosya adıdır; başka yeri gösteremesin
         except (ValueError, TypeError, AttributeError):
             raise Hata(f"İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: {self.dizin}") from None
-        for a in artik - {k.id for k in self.kayitlar}: (self.veri / a).unlink()  # yarıda kalan eklemenin parçaları
+        for a in artik - {k.id for k in self.kayitlar}:
+            if KIMLIK.fullmatch(a): (self.veri / a).unlink()  # yarıda kalan eklemenin parçaları
 
     def kapat(self) -> None: self._kilit.close()
 
@@ -129,9 +131,11 @@ class Depo:
 
     # okuma
     def _oku(self, k: Kayit, c) -> None:
-        b = self.veri / k.id; oz = hashlib.sha256()
+        b = self.veri / k.id; oz = hashlib.sha256(); n = 0
         def akit(f):
+            nonlocal n
             while p := f.read(PARCA):
+                if (n := n + len(p)) > k.boy: raise Hata(f"“{k.ad}” bozulmuş; beklenenden büyük.")  # sıkıştırma bombası belleği doldurmasın
                 oz.update(p)
                 if c: c.write(p)
         if k.yontem == "smz":
@@ -143,7 +147,7 @@ class Depo:
                 with (lzma.open(b) if k.yontem == "lzma" else open(b, "rb")) as f: akit(f)
             except (lzma.LZMAError, EOFError): raise Hata(f"“{k.ad}” bozulmuş; açılamıyor.") from None
         else: raise Hata(f"“{k.ad}” bir Mac paketi; yalnız Mac sürümünde çıkarılabilir.")
-        if oz.hexdigest() != k.ozet: raise Hata(f"“{k.ad}” bozulmuş; sağlama tutmuyor.")
+        if n != k.boy or oz.hexdigest() != k.ozet: raise Hata(f"“{k.ad}” bozulmuş; sağlama tutmuyor.")
 
     def cikar(self, yol: str, hedef: Path) -> None:
         """Öğeyi (klasörse içindekilerle) hedefe yazar. Var olanın üzerine yazmaz."""

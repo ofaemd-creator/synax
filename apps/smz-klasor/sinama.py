@@ -1,5 +1,5 @@
 """Depo sınaması: python sinama.py SMZ_MOTORU [Mac'te yazılmış kasa]"""
-import hashlib, json, os, random, subprocess, sys, tempfile
+import hashlib, json, os, random, subprocess, sys, tempfile, uuid
 from pathlib import Path
 from depo import ISARET, WIN, Depo, Hata
 
@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as g_:
 
     s = Depo(kok, smz); patlar("ikinci açılış", lambda: Depo(kok, smz))
     s.ekle(d); s.ekle(d / "şok.txt", "Ders Notları"); patlar("kendi içine", lambda: s.ekle(g))
-    s.kapat(); (kok / "veri/yarim").write_bytes(b"x"); s = Depo(kok, smz); assert not (kok / "veri/yarim").exists()
+    s.kapat(); yarim = kok / "veri" / str(uuid.uuid4()); yarim.write_bytes(b"x"); s = Depo(kok, smz); assert not yarim.exists()
     y = {k.ad: k for k in s.kayitlar}
     assert [y[a].yontem for a in ("şok.txt", "rastgele.bin", "tekrar.bin")] == ["smz", "ham", "lzma"], s.kayitlar
     s.sil(["Ders Notları/şok 2.txt"]); c = g / "çıktı"; s.cikar("Ders Notları", c); assert agac(c) == agac(d)
@@ -41,6 +41,8 @@ with tempfile.TemporaryDirectory() as g_:
         assert (c / "bağ").is_symlink() and os.access(c / "sıfır", os.X_OK)
         for p in (kok, kok / "veri", kok / "icerik.json", kok / "kilit", kok / "veri" / y["şok.txt"].id): assert not p.stat().st_mode & 0o077, p
     patlar("üzerine yazma", lambda: s.cikar("Ders Notları", c))
+    t = s.bul("Ders Notları/alt/tekrar.bin"); t.boy = 1000; patlar("bomba", lambda: s._oku(t, None))
+    if not WIN: (g / "bagli").mkdir(); (g / "bagli/veri").symlink_to(d); patlar("bağ olan veri", lambda: Depo(g / "bagli", smz)); assert (d / "şok.txt").exists()
     b = kok / "veri" / y["rastgele.bin"].id; v = bytearray(b.read_bytes()); v[5] ^= 1; b.write_bytes(v)
     patlar("bozuk parça", lambda: s.cikar("Ders Notları/alt/rastgele.bin", g / "z")); assert not (g / "z").exists() and not list(g.glob(".smz-*"))
     s.kapat(); j = kok / "icerik.json"; liste = json.loads(j.read_text("utf-8")); liste[0]["id"] = "../x"; j.write_text(json.dumps(liste))

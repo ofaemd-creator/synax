@@ -143,7 +143,7 @@ class Uygulama:
         k = s[0]
         def oku():
             t = io.BytesIO(); self.depo._oku(k, t)
-            try: r = Image.open(t); r.thumbnail((280, 280)); return r.convert("RGBA"), k.ad
+            try: r = Image.open(t, formats=("PNG", "JPEG", "GIF", "BMP", "WEBP", "TIFF")); r.thumbnail((280, 280)); return r.convert("RGBA"), k.ad
             except Exception: b = t.getvalue(); return None, b[:80_000].decode("utf-8", "replace")[:20_000] if utf8(b) and b else f"{k.ad}\n\nÖnizleme yok; çift tıklayınca kendi programında açılır."
         self.is_ver(oku, lambda r: [x.id for x in self.secili()] == [k.id] and self._goster(*r))
 

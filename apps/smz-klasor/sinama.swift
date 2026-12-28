@@ -23,8 +23,8 @@ import Foundation
         patlar("ikinci açılış") { _ = try Depo(kok: kok, smz: smz) }
         try s!.ekle(d, paketMi: paket); try s!.ekle(d.appendingPathComponent("şok.txt"), klasor: "Ders Notları", paketMi: paket)
         patlar("kendi içine") { try s!.ekle(g, paketMi: paket) }
-        s = nil; try Data("artık".utf8).write(to: kok.appendingPathComponent("veri/yarim")); s = try Depo(kok: kok, smz: smz)
-        bekle(!fm.fileExists(atPath: kok.appendingPathComponent("veri/yarim").path), "sahipsiz parça")
+        let yarim = UUID().uuidString; s = nil; try Data("artık".utf8).write(to: kok.appendingPathComponent("veri/" + yarim)); s = try Depo(kok: kok, smz: smz)
+        bekle(!fm.fileExists(atPath: kok.appendingPathComponent("veri/" + yarim).path), "sahipsiz parça")
         let y = Dictionary(uniqueKeysWithValues: s!.kayitlar.map { ($0.ad, $0) })
         bekle(y["şok.txt"]?.yontem == .smz && y["rastgele.bin"]?.yontem == .ham && y["tekrar.bin"]?.yontem == .lzma && y["Ufak.app"]?.yontem == .aa, "yöntemler \(s!.kayitlar.map { ($0.ad, $0.yontem) })")
         bekle(y["şok 2.txt"] != nil, "ad çakışması")
@@ -43,6 +43,10 @@ import Foundation
         patlar("bozuk parça") { try s!.cikar("Ders Notları/alt/rastgele.bin", hedef: g.appendingPathComponent("z")) }
         s = nil; let j = kok.appendingPathComponent("icerik.json"); let duz = try String(contentsOf: j, encoding: .utf8)
         try duz.replacingOccurrences(of: y["rastgele.bin"]!.id, with: "../x").write(to: j, atomically: true, encoding: .utf8); patlar("kaçan kimlik") { _ = try Depo(kok: kok, smz: smz) }
+        try duz.replacingOccurrences(of: "\"hedef\":\"Ufak.app\"", with: "\"hedef\":\"..\"").write(to: j, atomically: true, encoding: .utf8)
+        bekle(try String(contentsOf: j, encoding: .utf8) != duz, "hedef sınaması boş"); patlar("kaçan hedef") { _ = try Depo(kok: kok, smz: smz) }
+        let bagli = g.appendingPathComponent("bagli"); try fm.createDirectory(at: bagli, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: bagli.appendingPathComponent("veri"), withDestinationURL: d); patlar("bağ olan veri") { _ = try Depo(kok: bagli, smz: smz) }
         try Data("bozuk".utf8).write(to: j)
         patlar("bozuk liste") { _ = try Depo(kok: kok, smz: smz) }
         try fm.removeItem(at: j); patlar("kayıp liste") { _ = try Depo(kok: kok, smz: smz) }

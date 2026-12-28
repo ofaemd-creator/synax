@@ -26,6 +26,8 @@ final class Depo {
     init(kok: URL, smz: URL) throws {
         (self.kok, self.smz) = (kok, smz); umask(0o077)  // kasa, geçici dosyalar ve çıkarılırken yazılanlar yalnız sahibine açık
         try fm.createDirectory(at: kok.appendingPathComponent("veri"), withIntermediateDirectories: true)
+        // Bağ olan "veri", temizliği başka bir klasöre yöneltirdi
+        guard (try? fm.destinationOfSymbolicLink(atPath: kok.appendingPathComponent("veri").path)) == nil else { throw Hata("Kasanın veri klasörü bir bağ; açılmadı.") }
         for u in [kok, kok.appendingPathComponent("veri")] { try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: u.path) }
         kilit = open(kok.appendingPathComponent("kilit").path, O_CREAT | O_RDWR, 0o600)
         guard kilit >= 0, flock(kilit, LOCK_EX | LOCK_NB) == 0 else { throw Hata("Bu SMZ klasörü zaten açık veya yazılamıyor.") }
@@ -34,9 +36,9 @@ final class Depo {
             do { kayitlar = try JSONDecoder().decode([Kayit].self, from: Data(contentsOf: dizin)) }
             catch { throw Hata("İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: \(dizin.path)") }
             // Kimlikler dosya adıdır; dışarıdan gelen bir kasa bunlarla başka yerleri gösteremesin
-            guard kayitlar.allSatisfy({ UUID(uuidString: $0.id) != nil }) else { throw Hata("İçerik listesi geçersiz. Hiçbir şey değiştirilmedi: \(dizin.path)") }
+            guard kayitlar.allSatisfy({ UUID(uuidString: $0.id) != nil && ($0.yontem != .aa || !["", ".", ".."].contains($0.hedef) && !$0.hedef.contains("/") && !$0.hedef.contains("\0")) }) else { throw Hata("İçerik listesi geçersiz. Hiçbir şey değiştirilmedi: \(dizin.path)") }
             // Yarıda kalan eklemenin sahipsiz parçaları
-            for a in artik.subtracting(kayitlar.map(\.id)) { try? fm.removeItem(at: veri.appendingPathComponent(a)) }
+            for a in artik.subtracting(kayitlar.map(\.id)) where UUID(uuidString: a) != nil { try? fm.removeItem(at: veri.appendingPathComponent(a)) }
         } else if !artik.isEmpty { throw Hata("İçerik listesi kayıp ama veri duruyor. Hiçbir şey değiştirilmedi: \(kok.path)") }
     }
     deinit { close(kilit) }
@@ -129,7 +131,7 @@ final class Depo {
         let b = try Data(contentsOf: blob(k), options: .mappedIfSafe); var ham = b
         if k.yontem == .lzma { ham = try (b as NSData).decompressed(using: .lzma) as Data }
         if k.yontem == .smz { try gecici { g in try kos(smz.path, "ac", blob(k).path, g.path); ham = try Data(contentsOf: g.appendingPathComponent("v")) } }
-        guard Depo.ozet(ham) == k.ozet else { throw Hata("“\(k.ad)” bozulmuş; sağlama tutmuyor.") }
+        guard ham.count == k.boy, Depo.ozet(ham) == k.ozet else { throw Hata("“\(k.ad)” bozulmuş; sağlama tutmuyor.") }
         return ham
     }
 
