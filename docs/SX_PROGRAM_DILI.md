@@ -64,7 +64,7 @@ Bayt olarak ölçüm (28 Aralık 2026, Apple M1; rakipler en yüksek ayarda, PPM
 Sınırlar: saniyede yaklaşık 0,1 MB (doğrulama dahil) ile zip'ten çok yavaştır, ~150 MB bellek kullanır, dosyaları belleğe alır; izin ve tarih saklamaz, sembolik bağları atlar. paq8/cmix gibi araştırma sıkıştırıcılarıyla karşılaştırılmadı.
 
 ## Synax SMZ App (macOS, Windows, Linux)
-`apps/smz-klasor`: kurulum gerektirmeyen, klasör gibi gezilen sıkıştırma uygulaması. İçine bırakılan dosya, klasör ve programlar sıkıştırılır, geri açılarak doğrulanır, özgünleri çöp kutusuna taşınır. Dışarı sürüklemek açar. Hazır paketler: [synax-magic-zip sürümleri](https://github.com/ofaemd-creator/synax-magic-zip/releases).
+`apps/smz-klasor`: kurulum gerektirmeyen, klasör gibi gezilen sıkıştırma uygulaması. İçine bırakılan dosya, klasör ve programlar sıkıştırılır, geri açılarak doğrulanır, özgünleri çöp kutusuna taşınır. Dışarı sürüklemek açar; Dosya menüsü standart ZIP içe aktarır ve ZIP olarak verir. Hazır paketler: [synax-magic-zip sürümleri](https://github.com/ofaemd-creator/synax-magic-zip/releases).
 
     apps/smz-klasor/derle.sh "$HOME/Desktop/Synax SMZ App.app"      # macOS 14+: Swift (Apple çipi ve Intel)
     python apps/smz-klasor/uygulama.py                              # Windows, Linux: Python + Tk; paketleme .github/workflows/smz-app.yml içinde

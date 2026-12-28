@@ -57,7 +57,8 @@ class Uygulama:
         p = self.pencere; ust = ttk.Frame(p, padding=(12, 10)); ust.pack(fill="x")
         self.geri = ttk.Button(ust, text="‹ Geri", width=8, command=self.yukari); self.geri.pack(side="left")
         self.yol_yazi = ttk.Label(ust, font=(YAZI, 11, "bold")); self.yol_yazi.pack(side="left", padx=12)
-        for ad, f in (("Dışarı Çıkar…", self.disari), ("Klasör Ekle…", self.klasor_sec), ("Dosya Ekle…", self.dosya_sec)): ttk.Button(ust, text=ad, command=f).pack(side="right", padx=(6, 0))
+        self.cikar_d = ttk.Button(ust, width=15, command=self.disari); self.cikar_d.pack(side="right", padx=(6, 0))
+        for ad, f in (("Klasör Ekle…", self.klasor_sec), ("Dosya Ekle…", self.dosya_sec)): ttk.Button(ust, text=ad, command=f).pack(side="right", padx=(6, 0))
         self.durum = ttk.Label(p, style="Soluk.TLabel", padding=(14, 6)); self.durum.pack(side="bottom", fill="x")
         orta = ttk.Frame(p, padding=(12, 0)); orta.pack(fill="both", expand=True)
         self.yan = ttk.Frame(orta, width=300, padding=(14, 0, 0, 0)); self.yan.pack(side="right", fill="y"); self.yan.pack_propagate(False)
@@ -76,13 +77,15 @@ class Uygulama:
         a.bind("<<TreeviewSelect>>", lambda e: self.onizle()); a.bind("<Double-1>", lambda e: a.identify_row(e.y) and self.ac()); a.bind("<Return>", lambda e: self.ac())
         a.bind("<Delete>", lambda e: self.sil()); a.bind("<BackSpace>", lambda e: self.yukari()); a.bind("<Control-a>", lambda e: a.selection_set(a.get_children()))
         m = tk.Menu(p, tearoff=False)
-        for ad, f in (("Aç", self.ac), ("Dışarı Çıkar…", self.disari), ("Sil…", self.sil)): m.add_command(label=ad, command=f)
+        for ad, f in (("Aç", self.ac), ("Dışarı Çıkar…", self.disari), ("ZIP Olarak Ver…", self.zip_ver), ("Sil…", self.sil)): m.add_command(label=ad, command=f)
         def sag(e):
             if (i := a.identify_row(e.y)):
                 if i not in a.selection(): a.selection_set(i)
                 m.tk_popup(e.x_root, e.y_root)
         a.bind("<Button-3>", sag)
-        cubuk = tk.Menu(p); y = tk.Menu(cubuk, tearoff=False); y.add_command(label=AD + " Hakkında", command=lambda: messagebox.showinfo(AD, HAKKINDA, parent=p)); cubuk.add_cascade(label="Yardım", menu=y); p.configure(menu=cubuk)
+        cubuk = tk.Menu(p); y = tk.Menu(cubuk, tearoff=False); cubuk.add_cascade(label="Dosya", menu=y)
+        for ad, f in (("ZIP İçe Aktar…", self.zip_al), ("ZIP Olarak Ver…", self.zip_ver)): y.add_command(label=ad, command=f)
+        y = tk.Menu(cubuk, tearoff=False); y.add_command(label=AD + " Hakkında", command=lambda: messagebox.showinfo(AD, HAKKINDA, parent=p)); cubuk.add_cascade(label="Yardım", menu=y); p.configure(menu=cubuk)
 
         def birak(w):  # imlecin altındaki parça hangisiyse bırakmayı o alır
             w.drop_target_register(DND_FILES); w.dnd_bind("<<Drop>>", self._birakildi)
@@ -122,6 +125,7 @@ class Uygulama:
         for k in l:
             b, s = d.boylar(k.yol); a.insert("", "end", k.id, text="  " + k.ad, image=self.klasor_r if k.tur == "klasor" else self.dosya_r, values=(boy_yaz(b), boy_yaz(s), f"%{100 * (1 - s / b):.0f}" if b else ""))
         self.yol_yazi["text"] = self.klasor.replace("/", " › ") or "Tüm içerik"; self.geri.state(["!disabled" if self.klasor else "disabled"])
+        self.cikar_d["text"] = "Tümünü Çıkar…"; self.cikar_d.state(["!disabled" if l else "disabled"])
         if l: self.karsilama.place_forget()
         else:
             self.karsilama.place(in_=self.orta, relwidth=1, relheight=1)
@@ -138,7 +142,7 @@ class Uygulama:
         self.on_yazi.configure(state="normal"); self.on_yazi.delete("1.0", "end"); self.on_yazi.insert("1.0", yazi); self.on_yazi.configure(state="disabled")
 
     def onizle(self):
-        s = self.secili()
+        s = self.secili(); self.cikar_d["text"] = "Dışarı Çıkar…" if s else "Tümünü Çıkar…"
         if len(s) != 1 or s[0].tur != "dosya" or s[0].boy > 20_000_000: return self._goster(None, s[0].ad if len(s) == 1 else "")
         k = s[0]
         def oku():
@@ -188,6 +192,15 @@ class Uygulama:
         def yap():
             for k in s: self.yaz(f"Çıkarılıyor: {k.ad}"); self.depo.cikar(k.yol, Path(h) / bos_ad(k.ad, lambda a: os.path.lexists(Path(h) / a)))
         self.is_ver(yap, self.yenile)
+
+    def zip_al(self):
+        klasor = self.klasor; y = filedialog.askopenfilename(parent=self.pencere, title="İçindekiler kasaya eklenecek ZIP", filetypes=[("ZIP", "*.zip")])
+        if y: self.is_ver(lambda: self.depo.zip_al(Path(y), klasor, lambda ad: self.yaz(f"Sıkıştırılıyor: {ad}")), self.yenile)
+
+    def zip_ver(self):
+        s = self.secili() or self.depo.icindekiler(self.klasor)
+        h = s and filedialog.asksaveasfilename(parent=self.pencere, title="Her bilgisayarda açılan standart ZIP", defaultextension=".zip", filetypes=[("ZIP", "*.zip")], initialfile=(Path(s[0].ad).stem if len(s) == 1 else "Synax SMZ") + ".zip")
+        if h: self.yaz("ZIP hazırlanıyor…"); self.is_ver(lambda: self.depo.zip_ver([k.yol for k in s], Path(h)), self.yenile)
 
     def _surukle(self, e):
         # shortcut: öğe sürükleme başlarken açılır; çok büyük dosyada pencere bekler. Büyükler için "Dışarı Çıkar…" var.

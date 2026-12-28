@@ -1,6 +1,6 @@
 """Synax SMZ App deposu (Windows ve Linux). Depo.swift ile aynı kasa biçimi: icerik.json + veri/<kimlik>."""
 from __future__ import annotations
-import base64, hashlib, json, lzma, os, re, shutil, stat, subprocess, tempfile, uuid
+import base64, hashlib, json, lzma, os, re, shutil, stat, subprocess, tempfile, time, uuid, zipfile
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -62,7 +62,7 @@ class Depo:
             return
         try:
             self.kayitlar = [Kayit(**k) for k in json.loads(self.dizin.read_text(encoding="utf-8"))]
-            if not all(KIMLIK.fullmatch(k.id) and type(k.boy) is type(k.saklanan) is int and min(k.boy, k.saklanan) >= 0 for k in self.kayitlar): raise ValueError  # kimlik dosya adıdır; başka yeri gösteremesin
+            if not all(KIMLIK.fullmatch(k.id) and type(k.boy) is type(k.saklanan) is int and 0 <= min(k.boy, k.saklanan) and max(k.boy, k.saklanan) <= 1 << 50 for k in self.kayitlar): raise ValueError  # kimlik dosya adıdır; başka yeri gösteremesin
         except (ValueError, TypeError, AttributeError):
             raise Hata(f"İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: {self.dizin}") from None
         for a in artik - {k.id for k in self.kayitlar}:
@@ -141,6 +141,9 @@ class Depo:
                 if c: c.write(p)
         if k.yontem == "smz":
             with self._gecici() as g:
+                # Başlıktaki açık boy = dosya + 12 baytlık kayıt başı; motor çalışmadan denetlenir
+                with open(b, "rb") as f: bas = f.read(10)
+                if k.boy > 1_000_000 or int.from_bytes(bas[4:], "little") != k.boy + 12: raise Hata(f"“{k.ad}” bozulmuş; boyutu tutmuyor.")
                 shutil.copyfile(b, g / "a"); self._smz(g, "ac", "a", "c")
                 with open(g / "c" / "v", "rb") as f: akit(f)
         elif k.yontem in ("ham", "lzma"):
@@ -168,6 +171,38 @@ class Depo:
             except BaseException: Path(g).unlink(missing_ok=True); raise
         if not WIN: hedef.chmod(k.izin & 0o777)
         os.utime(hedef, (k.tarih + APPLE,) * 2)
+
+    # standart ZIP
+    def zip_al(self, u: Path, klasor: str = "", durum=lambda ad: None) -> None:
+        """ZIP'in içindekileri, ZIP'in adını taşıyan bir klasör olarak ekler. ZIP'e dokunmaz."""
+        with self._gecici() as g:
+            d = g / Path(u).stem; d.mkdir()
+            try:
+                with zipfile.ZipFile(u) as z: z.extractall(d)
+            except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as h: raise Hata(f"“{Path(u).name}” açılamadı: {h}") from None
+            shutil.rmtree(d / "__MACOSX", ignore_errors=True)
+            if WIN and (iz := Path(f"{Path(u).resolve()}:{ISARET}")).exists():  # internetten inen ZIP'in işareti içindekilere de geçsin
+                for a in d.rglob("*"):
+                    if a.is_file(): Path(f"{a}:{ISARET}").write_bytes(iz.read_bytes())
+            self.ekle(d, klasor, durum)
+
+    def zip_ver(self, yollar: list[str], hedef: Path) -> None:
+        """Öğeleri her bilgisayarın açabildiği ZIP olarak yazar."""
+        t, g = tempfile.mkstemp(prefix=".smz-", dir=Path(hedef).parent)
+        try:
+            with open(t, "wb") as c, zipfile.ZipFile(c, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                for y in yollar:
+                    bas = len(self.bul(y).ust)
+                    for k in self.alt(y):
+                        ad = k.yol[bas:].lstrip("/"); an = max(k.tarih + APPLE, 315619200)  # ZIP 1980'den önceyi bilmez
+                        i = zipfile.ZipInfo(ad + "/" * (k.tur == "klasor"), time.localtime(an)[:6]); i.compress_type = zipfile.ZIP_DEFLATED
+                        i.external_attr = (stat.S_IFDIR if k.tur == "klasor" else stat.S_IFLNK if k.tur == "bag" else stat.S_IFREG) << 16 | (k.izin & 0o777) << 16
+                        if k.tur == "klasor": z.writestr(i, b"")
+                        elif k.tur == "bag": z.writestr(i, k.hedef)
+                        else:
+                            with z.open(i, "w", force_zip64=k.boy > 1 << 30) as f: self._oku(k, f)
+            os.replace(g, hedef)
+        except BaseException: Path(g).unlink(missing_ok=True); raise
 
     def sil(self, yollar: list[str]) -> None:
         giden = {k.id for y in yollar for k in self.alt(y)}

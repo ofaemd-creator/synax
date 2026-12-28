@@ -38,6 +38,8 @@ import Foundation
         for a in ["", "veri", "icerik.json", "kilit", "veri/" + y["şok.txt"]!.id, "veri/" + y["Ufak.app"]!.id] {
             let m = (try fm.attributesOfItem(atPath: kok.appendingPathComponent(a).path)[.posixPermissions] as? NSNumber)!.intValue; bekle(m & 0o077 == 0, "kasa izni \(a) \(String(m, radix: 8))")
         }
+        let zip = g.appendingPathComponent("Paylaş.zip"); try s!.zipVer(["Ders Notları"], hedef: zip); try Depo.ekYaz([q: iz], zip); try s!.zipAl(zip, klasor: "", paketMi: paket)
+        try s!.cikar("Paylaş/Ders Notları", hedef: g.appendingPathComponent("zipten")); bekle(fm.contentsEqual(atPath: d.path, andPath: g.appendingPathComponent("zipten").path), "ZIP gidiş dönüş"); bekle(Depo.ekOku(g.appendingPathComponent("zipten/alt/tekrar.bin"))[q] != nil, "ZIP karantina"); try s!.sil(["Paylaş"])
         patlar("üzerine yazma") { try s!.cikar("Ders Notları", hedef: c) }
         let b = kok.appendingPathComponent("veri/" + y["rastgele.bin"]!.id); var v = try Data(contentsOf: b); v[5] ^= 1; try v.write(to: b)
         patlar("bozuk parça") { try s!.cikar("Ders Notları/alt/rastgele.bin", hedef: g.appendingPathComponent("z")) }
@@ -46,6 +48,7 @@ import Foundation
         let tek = y["tekrar.bin"]!; try duz.replacingOccurrences(of: "\"boy\":\(tek.boy)", with: "\"boy\":1000").write(to: j, atomically: true, encoding: .utf8)
         s = try Depo(kok: kok, smz: smz); bekle(s!.kayitlar.contains { $0.id == tek.id && $0.boy == 1000 }, "bomba sınaması boş")
         do { try s!.cikar(tek.yol, hedef: g.appendingPathComponent("bomba")); bekle(false, "bomba") } catch { bekle(error.localizedDescription.contains("beklenenden büyük"), "bomba: \(error)") }; s = nil
+        try duz.replacingOccurrences(of: "\"boy\":\(tek.boy)", with: "\"boy\":\(Int64.max)").write(to: j, atomically: true, encoding: .utf8); patlar("taşan boyut") { _ = try Depo(kok: kok, smz: smz) }
         try duz.replacingOccurrences(of: "\"hedef\":\"Ufak.app\"", with: "\"hedef\":\"..\"").write(to: j, atomically: true, encoding: .utf8)
         bekle(try String(contentsOf: j, encoding: .utf8) != duz, "hedef sınaması boş"); patlar("kaçan hedef") { _ = try Depo(kok: kok, smz: smz) }
         let bagli = g.appendingPathComponent("bagli"); try fm.createDirectory(at: bagli, withIntermediateDirectories: true)

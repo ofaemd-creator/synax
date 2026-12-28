@@ -57,7 +57,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
     private let izgara = Izgara(), yolYazi = NSTextField(labelWithString: ""), durum = NSTextField(labelWithString: ""), halka = NSProgressIndicator()
     private let bos = NSStackView(), tanitim = NSStackView()
     private let hakkindaYazi = "SynaxCode ile yazılmış bir sıkıştırma programıdır. Metinleri küçülten SMZ motoru, SynaxCode'un kendi dili olan SX ile yazıldı."
-    private let geri = NSButton(), gecici = FileManager.default.temporaryDirectory.appendingPathComponent("smz-onizleme-" + UUID().uuidString)
+    private let cikarD = NSButton(), geri = NSButton(), gecici = FileManager.default.temporaryDirectory.appendingPathComponent("smz-onizleme-" + UUID().uuidString)
     private var onizleme: [URL] = [], kucuk: [String: NSImage] = [:]
 
     // MARK: açılış
@@ -87,16 +87,16 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
             let m = NSMenu(title: ad), i = NSMenuItem(); for (b, s, t) in o { m.addItem(withTitle: b, action: s, keyEquivalent: t) }; i.submenu = m; ana.addItem(i)
         }
         alt("Synax SMZ App", [("Synax SMZ App Hakkında", #selector(hakkinda), ""), ("Gizle", #selector(NSApplication.hide(_:)), "h"), ("Çık", #selector(NSApplication.terminate(_:)), "q")])
-        alt("Dosya", [("Ekle…", #selector(ekleSec), "o"), ("Dışarı Çıkar…", #selector(disariSec), "e"), ("Önizle", #selector(onizle), "y"), ("Sil…", #selector(silSor), "\u{8}"), ("Üst Klasör", #selector(yukari), "["), ("Kapat", #selector(NSWindow.performClose(_:)), "w")])
+        alt("Dosya", [("Ekle…", #selector(ekleSec), "o"), ("Dışarı Çıkar…", #selector(disariSec), "e"), ("ZIP İçe Aktar…", #selector(zipAlSec), "i"), ("ZIP Olarak Ver…", #selector(zipVerSec), "s"), ("Önizle", #selector(onizle), "y"), ("Sil…", #selector(silSor), "\u{8}"), ("Üst Klasör", #selector(yukari), "["), ("Kapat", #selector(NSWindow.performClose(_:)), "w")])
         alt("Düzen", [("Tümünü Seç", #selector(NSResponder.selectAll(_:)), "a")])
         NSApp.mainMenu = ana
-        let sag = NSMenu(); for (b, s) in [("Önizle", #selector(onizle)), ("Dışarı Çıkar…", #selector(disariSec)), ("Sil…", #selector(silSor))] { sag.addItem(withTitle: b, action: s, keyEquivalent: "").target = self }
+        let sag = NSMenu(); for (b, s) in [("Önizle", #selector(onizle)), ("Dışarı Çıkar…", #selector(disariSec)), ("ZIP Olarak Ver…", #selector(zipVerSec)), ("Sil…", #selector(silSor))] { sag.addItem(withTitle: b, action: s, keyEquivalent: "").target = self }
         izgara.menu = sag
     }
     func validateMenuItem(_ i: NSMenuItem) -> Bool {
         if i.action == #selector(hakkinda) { return true }
         if i.action == #selector(yukari) { return !klasor.isEmpty }
-        return i.action == #selector(ekleSec) || i.action == #selector(disariSec) && !gorunen.isEmpty || !secili.isEmpty
+        return i.action == #selector(ekleSec) || i.action == #selector(zipAlSec) || (i.action == #selector(disariSec) || i.action == #selector(zipVerSec)) && !gorunen.isEmpty || !secili.isEmpty
     }
 
     private func pencereKur() {
@@ -110,7 +110,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
         let kay = NSScrollView(); kay.documentView = izgara; kay.hasVerticalScroller = true; kay.drawsBackground = false
         geri.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Üst klasör"); geri.bezelStyle = .texturedRounded; geri.target = self; geri.action = #selector(yukari)
         yolYazi.font = .systemFont(ofSize: 13, weight: .semibold); yolYazi.lineBreakMode = .byTruncatingHead
-        let ekleD = NSButton(title: "Ekle…", target: self, action: #selector(ekleSec)), cikarD = NSButton(title: "Dışarı Çıkar…", target: self, action: #selector(disariSec))
+        let ekleD = NSButton(title: "Ekle…", target: self, action: #selector(ekleSec)); cikarD.target = self; cikarD.action = #selector(disariSec); cikarD.bezelStyle = .rounded; baslik()
         yolYazi.setContentHuggingPriority(.init(1), for: .horizontal); geri.setContentHuggingPriority(.required, for: .horizontal); yolYazi.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let ust = NSStackView(views: [geri, yolYazi, ekleD, cikarD]); ust.distribution = .fill; ust.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
         halka.style = .spinning; halka.controlSize = .small; halka.isDisplayedWhenStopped = false; durum.font = .systemFont(ofSize: 11); durum.textColor = .secondaryLabelColor; durum.lineBreakMode = .byTruncatingMiddle
@@ -164,7 +164,7 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
             let l = depo!.icindekiler(k), b = l.map { depo!.boylar($0.yol) }, t = depo!.boylar(nil), n = depo!.kayitlar.filter { $0.tur != .klasor }.count
             DispatchQueue.main.async {
                 guard k == self.klasor else { return }
-                self.gorunen = l; self.boylar = b; self.izgara.reloadData(); self.bos.isHidden = !l.isEmpty; self.tanitim.isHidden = !k.isEmpty; self.geri.isEnabled = !k.isEmpty
+                self.gorunen = l; self.boylar = b; self.izgara.reloadData(); self.baslik(); self.bos.isHidden = !l.isEmpty; self.tanitim.isHidden = !k.isEmpty; self.geri.isEnabled = !k.isEmpty
                 self.yolYazi.stringValue = k.isEmpty ? "Tüm içerik" : k.replacingOccurrences(of: "/", with: " › ")
                 if self.isSayisi == 0 {
                     let y = t.0 > 0 ? Int((1 - Double(t.1) / Double(t.0)) * 100) : 0
@@ -192,6 +192,24 @@ final class Uygulama: NSObject, NSApplicationDelegate, NSWindowDelegate, NSColle
                 for k in y { try depo.cikar(k.yol, hedef: d.appendingPathComponent(Depo.bosAd(k.ad) { FileManager.default.fileExists(atPath: d.appendingPathComponent($0).path) })) }
                 NSWorkspace.shared.activateFileViewerSelecting([d])
             }
+        }
+    }
+    private func baslik() { cikarD.title = secili.isEmpty ? "Tümünü Çıkar…" : "Dışarı Çıkar…"; cikarD.isEnabled = !gorunen.isEmpty }
+    func collectionView(_ c: NSCollectionView, didSelectItemsAt i: Set<IndexPath>) { baslik() }
+    func collectionView(_ c: NSCollectionView, didDeselectItemsAt i: Set<IndexPath>) { baslik() }
+    @objc private func zipAlSec() {
+        let p = NSOpenPanel(); p.allowedContentTypes = [.zip]; p.allowsMultipleSelection = true; p.prompt = "İçe Aktar"; p.message = "ZIP içindekiler kasaya eklenir; ZIP dosyası yerinde kalır."
+        let h = klasor; p.beginSheetModal(for: pencere) { r in
+            guard r == .OK else { return }
+            self.calistir("ZIP içe aktarılıyor…") { [depo = self.depo!] in for u in p.urls { try depo.zipAl(u, klasor: h, paketMi: { NSWorkspace.shared.isFilePackage(atPath: $0.path) }) { self.yaz("Sıkıştırılıyor: \($0)") } } }
+        }
+    }
+    @objc private func zipVerSec() {
+        let y = secili.isEmpty ? gorunen : secili; guard !y.isEmpty else { return }
+        let p = NSSavePanel(); p.allowedContentTypes = [.zip]; p.nameFieldStringValue = (y.count == 1 ? (y[0].ad as NSString).deletingPathExtension : "Synax SMZ") + ".zip"; p.message = "Her bilgisayarda açılan standart ZIP."
+        p.beginSheetModal(for: pencere) { r in
+            guard r == .OK, let u = p.url else { return }
+            self.calistir("ZIP hazırlanıyor…") { [depo = self.depo!] in try depo.zipVer(y.map(\.yol), hedef: u); NSWorkspace.shared.activateFileViewerSelecting([u]) }
         }
     }
     @objc private func silSor() {

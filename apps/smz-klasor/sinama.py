@@ -40,6 +40,8 @@ with tempfile.TemporaryDirectory() as g_:
     else:
         assert (c / "bağ").is_symlink() and os.access(c / "sıfır", os.X_OK)
         for p in (kok, kok / "veri", kok / "icerik.json", kok / "kilit", kok / "veri" / y["şok.txt"].id): assert not p.stat().st_mode & 0o077, p
+    s.zip_ver(["Ders Notları"], g / "Paylaş.zip"); WIN and Path(f"{g / 'Paylaş.zip'}:{ISARET}").write_bytes(b"ZoneId=3"); s.zip_al(g / "Paylaş.zip"); s.cikar("Paylaş/Ders Notları", g / "zipten")
+    z = agac(g / "zipten"); a = agac(d); a.pop("bağ", 0); z.pop("bağ", 0); assert z == a; assert not WIN or Path(f"{g / 'zipten/alt/tekrar.bin'}:{ISARET}").read_bytes() == b"ZoneId=3"; s.sil(["Paylaş"]); (g / "x.zip").write_bytes(b"zip degil"); patlar("bozuk ZIP", lambda: s.zip_al(g / "x.zip"))
     patlar("üzerine yazma", lambda: s.cikar("Ders Notları", c))
     t = s.bul("Ders Notları/alt/tekrar.bin"); t.boy = 1000; patlar("bomba", lambda: s._oku(t, None))
     if not WIN: (g / "bagli").mkdir(); (g / "bagli/veri").symlink_to(d); patlar("bağ olan veri", lambda: Depo(g / "bagli", smz)); (g / "bagli/veri").unlink(); (g / "bagli/icerik.json").symlink_to(d / "şok.txt"); patlar("bağ olan liste", lambda: Depo(g / "bagli", smz)); assert (d / "şok.txt").read_bytes() == METIN.encode()

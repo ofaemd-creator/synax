@@ -37,7 +37,7 @@ final class Depo {
             do { kayitlar = try JSONDecoder().decode([Kayit].self, from: Data(contentsOf: dizin)) }
             catch { throw Hata("İçerik listesi okunamadı. Hiçbir şey değiştirilmedi: \(dizin.path)") }
             // Kimlikler dosya adıdır; dışarıdan gelen bir kasa bunlarla başka yerleri gösteremesin
-            guard kayitlar.allSatisfy({ UUID(uuidString: $0.id) != nil && $0.boy >= 0 && $0.saklanan >= 0 && ($0.yontem != .aa || !["", ".", ".."].contains($0.hedef) && !$0.hedef.contains("/") && !$0.hedef.contains("\0")) }) else { throw Hata("İçerik listesi geçersiz. Hiçbir şey değiştirilmedi: \(dizin.path)") }
+            guard kayitlar.allSatisfy({ UUID(uuidString: $0.id) != nil && (0...(1 << 50)).contains($0.boy) && (0...(1 << 50)).contains($0.saklanan) && ($0.yontem != .smz || $0.boy <= 1_000_000) && ($0.yontem != .aa || !["", ".", ".."].contains($0.hedef) && !$0.hedef.contains("/") && !$0.hedef.contains("\0")) }) else { throw Hata("İçerik listesi geçersiz. Hiçbir şey değiştirilmedi: \(dizin.path)") }
             // Yarıda kalan eklemenin sahipsiz parçaları
             for a in artik.subtracting(kayitlar.map(\.id)) where UUID(uuidString: a) != nil { try? fm.removeItem(at: veri.appendingPathComponent(a)) }
         } else if !artik.isEmpty { throw Hata("İçerik listesi kayıp ama veri duruyor. Hiçbir şey değiştirilmedi: \(kok.path)") }
@@ -50,7 +50,7 @@ final class Depo {
     }
     private func alt(_ yol: String) -> [Kayit] { kayitlar.filter { $0.yol == yol || $0.yol.hasPrefix(yol + "/") } }
     func boylar(_ yol: String?) -> (Int64, Int64) {
-        (yol.map(alt) ?? kayitlar).reduce((0, 0)) { ($0.0 + $1.boy, $0.1 + $1.saklanan) }
+        (yol.map(alt) ?? kayitlar).reduce((0, 0)) { ($0.0 &+ $1.boy, $0.1 &+ $1.saklanan) }
     }
 
     static func bosAd(_ ad: String, _ dolu: (String) -> Bool) -> String {
@@ -129,13 +129,18 @@ final class Depo {
 
     // MARK: okuma
     private func oku(_ k: Kayit) throws -> Data {
+        // shortcut: bellekte açılır; Windows/Linux sürümünün eklediği daha büyük dosyalar gerekirse diske akıtılmalı
+        if k.boy > 200_000_000 { throw Hata("“\(k.ad)” bu sürüm için çok büyük; Windows veya Linux sürümünde çıkarın.") }
         let b = try Data(contentsOf: blob(k), options: .mappedIfSafe); var ham = b
         if k.yontem == .lzma {  // parça parça: sıkıştırma bombası belleği doldurmadan durur
             var i = 0; ham = Data()
             let f = try InputFilter(.decompress, using: .lzma) { n -> Data? in let p = b[(b.startIndex + i)..<(b.startIndex + min(i + n, b.count))]; i += p.count; return p.isEmpty ? nil : p }
             while let p = try f.readData(ofLength: 1 << 20), !p.isEmpty { ham += p; if ham.count > k.boy { throw Hata("“\(k.ad)” bozulmuş; beklenenden büyük.") } }
         }
-        if k.yontem == .smz { try gecici { g in try kos(smz.path, "ac", blob(k).path, g.path); let v = g.appendingPathComponent("v")
+        if k.yontem == .smz { try gecici { g in
+            // Başlıktaki açık boy (4. bayttan 6 bayt) = dosya + 12 baytlık kayıt başı; motor çalışmadan denetlenir
+            guard b.count > 10, b.dropFirst(4).prefix(6).reversed().reduce(0, { $0 << 8 | Int64($1) }) == k.boy + 12 else { throw Hata("“\(k.ad)” bozulmuş; boyutu tutmuyor.") }
+            try kos(smz.path, "ac", blob(k).path, g.path); let v = g.appendingPathComponent("v")
             guard (try fm.attributesOfItem(atPath: v.path)[.size] as? NSNumber)?.int64Value == k.boy else { throw Hata("“\(k.ad)” bozulmuş; boyutu tutmuyor.") }; ham = try Data(contentsOf: v) } }
         guard ham.count == k.boy, Depo.ozet(ham) == k.ozet else { throw Hata("“\(k.ad)” bozulmuş; sağlama tutmuyor.") }
         return ham
@@ -155,7 +160,7 @@ final class Depo {
                 // Hedefin yanında aç: aynı diskte taşımak anlıktır ve yarım öğe görünmez.
                 let g = hedef.deletingLastPathComponent().appendingPathComponent(".smz-" + UUID().uuidString)
                 try fm.createDirectory(at: g, withIntermediateDirectories: false); defer { try? fm.removeItem(at: g) }
-                try kos("/usr/bin/aa", "extract", "-d", g.path, "-i", blob(k).path)
+                try kos("/usr/bin/aa", "extract", "-d", g.path, "-i", blob(k).path) { self.boyut(g) > k.boy + 16_000_000 }
                 let c = g.appendingPathComponent(k.hedef); try Depo.ekYaz(k.ekler, c); try fm.moveItem(at: c, to: hedef)
                 return
             }
@@ -163,6 +168,27 @@ final class Depo {
         }
         do { try Depo.ekYaz(k.ekler, hedef) } catch { try? fm.removeItem(at: hedef); throw error }
         try fm.setAttributes([.posixPermissions: NSNumber(value: k.izin), .modificationDate: k.tarih], ofItemAtPath: hedef.path)
+    }
+
+    // MARK: standart ZIP
+    /// ZIP'in içindekileri, ZIP'in adını taşıyan bir klasör olarak ekler. ZIP'e dokunmaz.
+    func zipAl(_ u: URL, klasor: String, paketMi: (URL) -> Bool, durum: (String) -> Void = { _ in }) throws {
+        try gecici { g in
+            let d = g.appendingPathComponent(u.deletingPathExtension().lastPathComponent); try fm.createDirectory(at: d, withIntermediateDirectories: false)
+            try kos("/usr/bin/ditto", "-x", "-k", u.path, d.path)
+            let q = "com.apple.quarantine"  // internetten inen ZIP'in işareti içindekilere de geçsin
+            if let iz = Depo.ekOku(u)[q] { for a in fm.enumerator(at: d, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [] where (try? fm.destinationOfSymbolicLink(atPath: a.path)) == nil { try Depo.ekYaz([q: iz], a) } }
+            try ekle(d, klasor: klasor, paketMi: paketMi, durum: durum)
+        }
+    }
+    /// Öğeleri her bilgisayarın açabildiği ZIP olarak yazar.
+    func zipVer(_ yollar: [String], hedef: URL) throws {
+        try gecici { g in
+            let d = g.appendingPathComponent("d"), z = g.appendingPathComponent("z.zip"); try fm.createDirectory(at: d, withIntermediateDirectories: false)
+            for y in yollar { try cikar(y, hedef: d.appendingPathComponent((y as NSString).lastPathComponent)) }
+            try kos("/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", d.path, z.path)
+            if fm.fileExists(atPath: hedef.path) { _ = try fm.replaceItemAt(hedef, withItemAt: z) } else { try fm.moveItem(at: z, to: hedef) }
+        }
     }
 
     func sil(_ yollar: [String]) throws {
@@ -177,9 +203,12 @@ final class Depo {
         let g = fm.temporaryDirectory.appendingPathComponent("smz-" + UUID().uuidString)
         try fm.createDirectory(at: g, withIntermediateDirectories: true); defer { try? fm.removeItem(at: g) }; try is_(g)
     }
-    private func kos(_ yol: String, _ arg: String...) throws {
+    /// `asti` çalışma sürerken yoklanır; doğruysa iş durdurulur (açılınca beklenenden büyüyen arşiv).
+    private func kos(_ yol: String, _ arg: String..., asti: (() -> Bool)? = nil) throws {
         let p = Process(), h = Pipe(); p.executableURL = URL(fileURLWithPath: yol); p.arguments = arg; p.standardError = h; p.standardOutput = FileHandle.nullDevice
-        try p.run(); let e = h.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+        try p.run()
+        if let asti { while p.isRunning { if asti() { p.terminate(); p.waitUntilExit(); throw Hata("Arşiv beklenenden büyük; durduruldu.") }; usleep(100_000) } }
+        let e = h.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
         if p.terminationStatus != 0 { throw Hata("Sıkıştırma aracı durdu: " + String(decoding: e.prefix(400), as: UTF8.self)) }
     }
     /// Finder etiketleri, yorumlar, karantina bilgisi, kaynak çatalı
