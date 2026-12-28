@@ -148,6 +148,10 @@ jobs:
           python tests/test_sx_program.py
           python tests/test_smz_memory.py
 
+      - name: Site security tests
+        if: runner.os == 'Linux'
+        run: node --test tests/site_security.test.cjs
+
       - name: SMZ folder app storage tests and build (macOS)
         if: runner.os == 'macOS'
         run: |

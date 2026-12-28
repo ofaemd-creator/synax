@@ -46,15 +46,16 @@ apt-get install -y curl python3 ca-certificates gnupg debian-keyring debian-arch
 
 if ! command -v strata >/dev/null 2>&1; then
   echo "==> Niko1221/Strata (MIT) kuruluyor..."
-  curl -fsSL --connect-timeout 15 --max-time 120 https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o /tmp/strata_install.sh
-  sh /tmp/strata_install.sh
-  rm -f /tmp/strata_install.sh
+  INSTALLER="$(mktemp)"
+  curl -fsSL --connect-timeout 15 --max-time 120 https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o "${INSTALLER}"
+  sh "${INSTALLER}"
+  rm -f "${INSTALLER}"
 fi
 
 mkdir -p "${STRATA_ENV_DIR}"
 if [[ ! -f "${STRATA_ENV_DIR}/env" ]]; then
   API_KEY="sx_strata_$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
-  cat > "${STRATA_ENV_DIR}/env" <<EOF
+  (umask 077; cat > "${STRATA_ENV_DIR}/env") <<EOF
 STRATA_HOST=127.0.0.1
 STRATA_PORT=${STRATA_PORT}
 STRATA_API_KEY=${API_KEY}
@@ -77,7 +78,7 @@ After=network-online.target
 Type=simple
 User=${STRATA_USER}
 EnvironmentFile=${STRATA_ENV_DIR}/env
-ExecStart=${STRATA_BIN} launch --family ${FAMILY} --model ${MODEL} --access local --port ${STRATA_PORT} --key ${API_KEY} --yes --no-tui
+ExecStart=${STRATA_BIN} launch --family ${FAMILY} --model ${MODEL} --access local --port ${STRATA_PORT} --key \${STRATA_API_KEY} --yes --no-tui
 Restart=always
 RestartSec=5
 

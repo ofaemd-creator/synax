@@ -93,5 +93,14 @@ class SxProgram(unittest.TestCase):
         self.assertIn("güvensiz yol", calis("ac", self.g / "k.smz", self.g / "x").stderr); self.assertFalse((self.g / "kaçak").exists())
 
 
+class Synax2Sinir(unittest.TestCase):
+    def test_python_icine_kacamaz(self):
+        from synax.program_runtime import SynaxProgramRuntime, SynaxRuntimeError
+        r = SynaxProgramRuntime(tempfile.gettempdir())
+        for kod in ("().__class__.__base__.__subclasses__()", "fs._funcs", '"{0.__class__}".format(1)', "[x for x in [1]]", "str.mro()", 'f"{().__class__}"'):
+            with self.assertRaises(SynaxRuntimeError, msg=kod): r.execute(f"print({kod})")
+        self.assertEqual(r.execute('let a = [1, 2]\nprint(a[1] * 3, len(a), "x".upper())').outputs, ["6 2 X"])
+
+
 if __name__ == "__main__":
     unittest.main()

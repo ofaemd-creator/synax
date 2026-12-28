@@ -14,7 +14,25 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <link id="hljsThemeLink" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+  <script id="synax-guvenli-markdown">
+    // Model yanıtı güvenilmez: ham HTML metin olarak gösterilir, yalnız bilinen adres türleri bağlantı olur.
+    if (window.marked) marked.use({ renderer: { image({ href, text }) {
+      // marked görsel açıklamasındaki tırnağı kaçırmaz; açıklama öznitelikten çıkıp kod çalıştırabilir.
+      const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      return `<img src="${esc(href)}" alt="${esc(text)}">`;
+    } }, walkTokens(t) {
+      if (t.type === 'html' && !/^<\/?(br|sub|sup)\s*\/?>$/i.test(t.raw.trim())) {
+        t.text = t.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      } else if (t.type === 'text' && t.escaped) {
+        t.escaped = false;
+      } else if ((t.type === 'link' || t.type === 'image') && !/^(https?:|mailto:|tel:|[#/]|data:image\/(png|jpe?g|gif|webp);)/i.test(t.href) && !(t.type === 'image' && /^data:image\//i.test(t.href))) {
+        t.href = '#';
+      }
+      // Yabancı görsel kendiliğinden yüklenmez: adresi sohbetten bilgi sızdırabilir. Bağlantı olarak gösterilir.
+      if (t.type === 'image' && !/^(data:image\/|\/(?![\/\\])|https:\/\/(image\.pollinations\.ai|([a-z0-9-]+\.)?synaxcode\.(com|org|online))\/)/i.test(t.href)) t.type = 'link';
+    } });
+  </script>
   <!-- Multi-Format Document Export Engines (DOCX via JSZip OOXML + PDF via html2pdf) -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc" crossorigin="anonymous"></script>
@@ -2022,7 +2040,7 @@
           <div class="p-2.5 rounded-xl bg-[#070b14] border border-slate-800 space-y-1">
             <div class="flex items-center justify-between text-[10px] font-mono">
               <span class="text-emerald-300 font-bold">${escapeHtml(c.domain || 'Otonom Keşif')}</span>
-              <a href="${c.url || '#'}" target="_blank" class="text-cyan-400 hover:underline">${escapeHtml(c.source || 'Kaynak')} ↗</a>
+              <a href="${safeUrl(c.url)}" target="_blank" class="text-cyan-400 hover:underline">${escapeHtml(c.source || 'Kaynak')} ↗</a>
             </div>
             <div class="font-bold text-white text-xs">${escapeHtml(c.title || '')}</div>
             <div class="text-slate-400 text-[11px] leading-relaxed">${escapeHtml(c.synthesized_insight || '')}</div>
@@ -3674,7 +3692,7 @@
         : (artType === 'SVG'
           ? `<!DOCTYPE html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0b121e;">${currentArtifactContent}</body></html>`
           : `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(currentArtifactTitle)}</title></head><body style="font-family:system-ui,sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.6;"><pre style="white-space:pre-wrap;">${escapeHtml(currentArtifactContent)}</pre></body></html>`);
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const blob = new Blob([sandboxedPage(html)], { type: 'text/html;charset=utf-8' });
       window.open(URL.createObjectURL(blob), '_blank', 'noopener');
     }
 
@@ -3755,6 +3773,20 @@
         .replace(/'/g, '&#39;');
     }
 
+    // encodeURIComponent tek tırnağı bırakır; onclick='...' içinde metinden çıkılmasın.
+    function encJs(str) {
+      return encodeURIComponent(str).replace(/'/g, '%27');
+    }
+
+    function safeUrl(u) {
+      return /^https?:\/\//i.test(u || '') ? escapeHtml(u) : '#';
+    }
+
+    // Üretilen sayfa sitenin yetkisiyle değil, yalıtılmış çerçevede çalışır.
+    function sandboxedPage(html) {
+      return `<!DOCTYPE html><meta charset="utf-8"><title>SYNAX</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style><iframe sandbox="allow-scripts allow-forms allow-modals" srcdoc="${escapeHtml(html)}"></iframe>`;
+    }
+
     function openInCanvas(title, encContent, preferredMode = '') {
       const content = decodeURIComponent(encContent);
       setArtifact(title, content, true, preferredMode);
@@ -3825,7 +3857,7 @@
         let mv = { title: 'SYNAX Sovereign Reels', narration: '', duration: 6, aspect: '9:16', b64_mp4: '' };
         try { mv = JSON.parse(jsonBody.trim()); } catch (_) {}
         const safeBase = escapeHtml((mv.title || 'synax_reels').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
-        const srcUrl = mv.b64_mp4 ? `data:video/mp4;base64,${mv.b64_mp4}` : '';
+        const srcUrl = mv.b64_mp4 ? `data:video/mp4;base64,${escapeHtml(mv.b64_mp4)}` : '';
         const maxW = mv.aspect === '9:16' ? 'max-w-[340px]' : 'max-w-[680px]';
         return stashMedia(`
           <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
@@ -3845,7 +3877,7 @@
         let tt = { title: 'SYNAX Türkçe Ses', script: '', duration: 4, b64_audio: '' };
         try { tt = JSON.parse(jsonBody.trim()); } catch (_) {}
         const safeBase = escapeHtml((tt.title || 'synax_ses').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
-        const srcUrl = tt.b64_audio ? `data:audio/mpeg;base64,${tt.b64_audio}` : '';
+        const srcUrl = tt.b64_audio ? `data:audio/mpeg;base64,${escapeHtml(tt.b64_audio)}` : '';
         return stashMedia(`
           <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
             <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
@@ -3870,9 +3902,9 @@
             <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
               <span class="truncate sx-muted">✦ SYNAX Sovereign Vision · ${escapeHtml(altTxt || 'Görsel')}</span>
               <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                <button type="button" onclick="sendStarterPrompt('/resim ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="Aynı istemle yeni varyasyon üret">↻ Varyasyon</button>
-                <button type="button" onclick="sendStarterPrompt('/resim 16:9 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="16:9 Yatay üret">16:9</button>
-                <button type="button" onclick="sendStarterPrompt('/resim 9:16 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="9:16 Dikey üret">9:16</button>
+                <button type="button" onclick="sendStarterPrompt('/resim ' + decodeURIComponent('${encJs(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="Aynı istemle yeni varyasyon üret">↻ Varyasyon</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 16:9 ' + decodeURIComponent('${encJs(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="16:9 Yatay üret">16:9</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 9:16 ' + decodeURIComponent('${encJs(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="9:16 Dikey üret">9:16</button>
                 <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
               </div>
             </div>
@@ -3886,8 +3918,8 @@
       const restoreMedia = (htmlStr) => {
         let out = htmlStr;
         for (const slot of mediaSlots) {
-          out = out.replace(new RegExp(`<p>\\s*${slot.key}\\s*</p>`, 'g'), slot.html);
-          out = out.replace(slot.key, slot.html);
+          out = out.replace(new RegExp(`<p>\\s*${slot.key}\\s*</p>`, 'g'), () => slot.html);
+          out = out.replace(slot.key, () => slot.html);
         }
         return out;
       };
@@ -3897,7 +3929,7 @@
           const codeStr = typeof codeObj === 'object' ? (codeObj.text || '') : String(codeObj || '');
           const langStr = typeof codeObj === 'object' ? (codeObj.lang || '') : String(langArg || '');
           const cleanLang = (langStr || 'code').toUpperCase();
-          const enc = encodeURIComponent(codeStr.trim());
+          const enc = encJs(codeStr.trim());
           if (cleanLang === 'SYNAX-VIDEO') {
             const vidId = 'sxvid_' + Math.random().toString(36).slice(2, 9);
             window._sxStudioData = window._sxStudioData || {};
@@ -3927,7 +3959,7 @@
             let mv = { title: 'SYNAX Sovereign Reels', narration: '', duration: 6, aspect: '9:16', b64_mp4: '' };
             try { mv = JSON.parse(codeStr.trim()); } catch (_) {}
             const safeBase = escapeHtml((mv.title || 'synax_reels').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
-            const srcUrl = mv.b64_mp4 ? `data:video/mp4;base64,${mv.b64_mp4}` : '';
+            const srcUrl = mv.b64_mp4 ? `data:video/mp4;base64,${escapeHtml(mv.b64_mp4)}` : '';
             const maxW = mv.aspect === '9:16' ? 'max-w-[340px]' : 'max-w-[680px]';
             return `
               <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
@@ -3946,7 +3978,7 @@
             let tt = { title: 'SYNAX Türkçe Ses', script: '', duration: 4, b64_audio: '' };
             try { tt = JSON.parse(codeStr.trim()); } catch (_) {}
             const safeBase = escapeHtml((tt.title || 'synax_ses').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32));
-            const srcUrl = tt.b64_audio ? `data:audio/mpeg;base64,${tt.b64_audio}` : '';
+            const srcUrl = tt.b64_audio ? `data:audio/mpeg;base64,${escapeHtml(tt.b64_audio)}` : '';
             return `
               <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
                 <div class="px-3.5 py-2.5 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
@@ -3996,7 +4028,7 @@
             try { deck = JSON.parse(codeStr.trim()); } catch (_) {}
             window._sxStudioData[slId] = { deck, idx: 0 };
             const first = (deck.slides && deck.slides[0]) || { title: deck.title, bullets: ['İçerik hazır'], takeaway: '' };
-            const total = (deck.slides || []).length || 1;
+            const total = Number((deck.slides || []).length) || 1;
             return `
               <div class="my-3.5 rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">
                 <div class="px-3.5 py-2 sx-code-header flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono">
@@ -4122,8 +4154,8 @@
                 <span class="font-bold sx-accent tracking-wide">${escapeHtml(cleanLang)}</span>
                 <div class="flex items-center gap-3">
                   <button type="button" onclick="copyCodeBlock('${enc}')" class="hover:sx-ink transition">📋 Kopyala</button>
-                  ${isPreviewable ? `<button type="button" onclick="openInCanvas('SYNAX_${escapeHtml(cleanLang)}${ext}', '${enc}', 'preview')" class="sx-accent font-bold hover:underline transition">👁️ Canlı Önizle</button>` : ''}
-                  <button type="button" onclick="openInCanvas('SYNAX_${escapeHtml(cleanLang)}${ext}', '${enc}', 'edit')" class="sx-accent hover:underline transition">✏️ Canvas</button>
+                  ${isPreviewable ? `<button type="button" onclick="openInCanvas('SYNAX_${cleanLang.replace(/[^A-Z0-9_-]/g, '')}${ext}', '${enc}', 'preview')" class="sx-accent font-bold hover:underline transition">👁️ Canlı Önizle</button>` : ''}
+                  <button type="button" onclick="openInCanvas('SYNAX_${cleanLang.replace(/[^A-Z0-9_-]/g, '')}${ext}', '${enc}', 'edit')" class="sx-accent hover:underline transition">✏️ Canvas</button>
                 </div>
               </div>
               <pre class="p-3.5 overflow-x-auto"><code class="hljs">${highlighted}</code></pre>
@@ -4142,9 +4174,9 @@
             <div class="flex items-center justify-between px-3 py-1.5 bg-[var(--sidebar)] border-t border-[var(--line)] text-[11px] font-mono">
               <span class="truncate sx-muted">✦ SYNAX 2.0 · ${escapeHtml(alt || 'Görsel')}</span>
               <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-                <button type="button" onclick="sendStarterPrompt('/resim ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="Aynı istemle yeni varyasyon üret">↻ Varyasyon</button>
-                <button type="button" onclick="sendStarterPrompt('/resim 16:9 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="16:9 Yatay üret">16:9</button>
-                <button type="button" onclick="sendStarterPrompt('/resim 9:16 ' + decodeURIComponent('${encodeURIComponent(altTxt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="9:16 Dikey üret">9:16</button>
+                <button type="button" onclick="sendStarterPrompt('/resim ' + decodeURIComponent('${encJs(alt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="Aynı istemle yeni varyasyon üret">↻ Varyasyon</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 16:9 ' + decodeURIComponent('${encJs(alt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="16:9 Yatay üret">16:9</button>
+                <button type="button" onclick="sendStarterPrompt('/resim 9:16 ' + decodeURIComponent('${encJs(alt || '')}'))" class="px-2 py-0.5 rounded border border-[var(--line)] hover:border-[var(--accent)] sx-ink font-semibold" title="9:16 Dikey üret">9:16</button>
                 <button type="button" onclick="sxDownloadImageAsPng(this.closest('.sx-gen-img').querySelector('img').src, '${safeBase}')" class="px-2.5 py-0.5 rounded bg-[var(--accent)] text-white font-semibold">⬇ PNG İndir</button>
               </div>
             </div>` : '';
@@ -4154,7 +4186,7 @@
               <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="${imgId}_bar" class="h-full bg-gradient-to-r from-[#0ea5a4] to-[#8ee2db] transition-all duration-300" style="width:18%"></div></div>
             </div>` : '';
           const onloadAttr = (isGenImg && !isSvg && !isDataImg) ? ` crossorigin="anonymous" onload="sxApplySynaxWatermark(this, '${imgId}')"` : '';
-          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">${loadOverlay}<img id="${imgId}" src="${href}" alt="${escapeHtml(alt)}" class="w-full h-auto block" style="min-height:120px;object-fit:contain;"${onloadAttr} />${dlBar}</div>`;
+          return `<div class="sx-gen-img my-3 rounded-xl overflow-hidden border border-[var(--line)] bg-[var(--paper)] shadow-sm">${loadOverlay}<img id="${imgId}" src="${escapeHtml(href)}" alt="${escapeHtml(alt)}" class="w-full h-auto block" style="min-height:120px;object-fit:contain;"${onloadAttr} />${dlBar}</div>`;
         };
         marked.setOptions({ gfm: true, breaks: true, renderer });
         let html = marked.parse(raw);
@@ -4288,7 +4320,7 @@
                 <summary class="cursor-pointer font-mono text-[11px] sx-accent font-semibold">🌐 Kaynaklar (${m.sources.length} doğrulanmış kaynak)</summary>
                 <div class="mt-2 flex gap-2 overflow-x-auto pb-1">
                   ${m.sources.map(s => `
-                    <a href="${s.url || '#'}" target="_blank" class="sx-paper shrink-0 w-56 p-2 rounded-lg hover:border-[var(--accent)] transition block">
+                    <a href="${safeUrl(s.url)}" target="_blank" class="sx-paper shrink-0 w-56 p-2 rounded-lg hover:border-[var(--accent)] transition block">
                       <div class="flex items-center justify-between text-[10px] font-mono sx-accent font-bold">
                         <span>[${s.index || 1}] ${escapeHtml(s.badge || 'WEB')}</span><span>↗</span>
                       </div>
@@ -4326,7 +4358,7 @@
               </details>
             `;
           }
-          const encFull = encodeURIComponent(m.content || '');
+          const encFull = encJs(m.content || '');
           const cleanModelLabel = (m.model || 'Synax').replace(/\(openai\/.*?\)|\(qwen\/.*?\)|\(llama.*?\)/gi, '').trim();
           const detectedArt = extractPrimaryArtifact(m.content || '');
           const artifactCardHtml = detectedArt ? `
@@ -4338,7 +4370,7 @@
                   <div class="text-[10px] font-mono sx-muted">${escapeHtml(detectedArt.lang)} · ${detectedArt.lines} satır · ${detectedArt.isLive ? 'Canlı önizlenebilir Artifact' : 'Düzenlenebilir kod'}</div>
                 </div>
               </div>
-              <button type="button" onclick="openInCanvas('${escapeHtml(detectedArt.title)}', '${encodeURIComponent(detectedArt.content)}', '${detectedArt.isLive ? 'preview' : 'edit'}')" class="sx-btn-primary px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">
+              <button type="button" onclick="openInCanvas('${escapeHtml(detectedArt.title)}', '${encJs(detectedArt.content)}', '${detectedArt.isLive ? 'preview' : 'edit'}')" class="sx-btn-primary px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">
                 ${detectedArt.isLive ? '👁️ Canlı Aç' : '✏️ Canvas'}
               </button>
             </div>
@@ -4348,7 +4380,7 @@
             followUpsHtml = `
               <div class="mt-3 flex flex-wrap gap-1.5">
                 ${m.follow_ups.slice(0, 3).map(fu => `
-                  <button type="button" onclick="sendStarterPrompt(decodeURIComponent('${encodeURIComponent(fu)}'))" class="sx-btn-outline px-2.5 py-1 rounded-full text-[11px] transition text-left">↳ ${escapeHtml(fu)}</button>
+                  <button type="button" onclick="sendStarterPrompt(decodeURIComponent('${encJs(fu)}'))" class="sx-btn-outline px-2.5 py-1 rounded-full text-[11px] transition text-left">↳ ${escapeHtml(fu)}</button>
                 `).join('')}
               </div>
             `;
