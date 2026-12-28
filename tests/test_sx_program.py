@@ -18,6 +18,11 @@ class SxProgram(unittest.TestCase):
     def govde(self, kod): return self.kos("fn main() {\n" + kod + "\n}")
     def cikti(self, kod, bek): r = self.govde(kod); self.assertEqual((r.stdout, r.stderr, r.returncode), (bek, "", 0))
 
+    def test_synax2_dosyasina_karismaz(self):
+        self.assertFalse(program.program_mu("// not\nsynax 2.0\nprogram a {\n  fn f() { return 1 }\n}"))
+        self.assertFalse(program.program_mu("program a {\n  fn f() { return 1 }\n}"))
+        self.assertTrue(program.program_mu("fn main() { print(1) }"))
+
     def test_dil(self):
         self.cikti('for i in 0..3 { if i == 1 { continue } print(i) }', "0\n2\n")
         self.cikti('var i = 10 while i > 0 { i -= 3 if i < 5 { break } } print(i)', "4\n")
