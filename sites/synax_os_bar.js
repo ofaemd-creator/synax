@@ -447,7 +447,7 @@
       "@keyframes spinWheel{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}" +
       /* Center Console Card */
       ".center-console{" +
-        "position:relative;z-index:6;width:min(420px,90vw);display:flex;flex-direction:column;align-items:center;gap:14px;" +
+        "position:relative;z-index:6;width:min(420px,90vw);max-height:calc(100vh - 24px);overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;" +
         "transition:opacity 0.28s ease, transform 0.32s ease;" +
       "}" +
       ".vault-stage.console-hidden .center-console{opacity:0;transform:scale(0.92);pointer-events:none;}" +
