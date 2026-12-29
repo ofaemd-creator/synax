@@ -162,7 +162,11 @@ function synax_verify_token($secret, $token) {
 }
 
 $sovereign_configured = ($sovereign_pass_hash !== '' && $sovereign_pass_salt !== '' && $sovereign_session_secret !== '');
-$client_token = trim((string)($_SERVER['HTTP_X_SYNAX_SOVEREIGN_TOKEN'] ?? ($data['sovereign_token'] ?? ($_COOKIE['synax_founder_token'] ?? ''))));
+// Çerez yalnız sitelerimizin kendi betik isteklerinde geçerli: bağlantı, resim veya yabancı site kurucu adına işlem yapamaz.
+$cookie_token = in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['same-origin', 'same-site'], true)
+    && in_array($_SERVER['HTTP_SEC_FETCH_MODE'] ?? '', ['cors', 'same-origin'], true)
+    ? ($_COOKIE['synax_founder_token'] ?? '') : '';
+$client_token = trim((string)($_SERVER['HTTP_X_SYNAX_SOVEREIGN_TOKEN'] ?? ($data['sovereign_token'] ?? $cookie_token)));
 $is_sovereign_founder = $sovereign_configured && synax_verify_token($sovereign_session_secret, $client_token);
 
 if ($action === '') {
@@ -239,6 +243,35 @@ if ($action === 'verify_sovereign') {
     usleep(700000);
     http_response_code(403);
     echo json_encode(['authorized' => false, 'error' => 'Doğrulama başarısız.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// Alan adları arası geçiş: anahtar yerine 60 saniyelik, tek kullanımlık kod taşınır.
+if ($action === 'vault_handoff') {
+    if (!$is_sovereign_founder) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Kurucu yetkisi gerekli.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    foreach (glob(__DIR__ . '/.synax_handoff_*.php') ?: [] as $old) {
+        if (filemtime($old) < time() - 60) @unlink($old);
+    }
+    $code = bin2hex(random_bytes(32));
+    synax_write_guarded(__DIR__ . '/.synax_handoff_' . hash('sha256', $code) . '.php', ['until' => time() + 60, 'exp' => (int)explode('.', $client_token)[0]]);
+    echo json_encode(['code' => $code]);
+    exit;
+}
+
+if ($action === 'vault_handoff_redeem') {
+    $handoff_file = __DIR__ . '/.synax_handoff_' . hash('sha256', (string)($data['code'] ?? '')) . '.php';
+    $handoff = synax_read_guarded($handoff_file);
+    // unlink yalnız bir istekte başarılı olur; kod ikinci kez kullanılamaz.
+    if (!$handoff || !@unlink($handoff_file) || $handoff['until'] < time() || $handoff['exp'] <= time()) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Geçiş kodu geçersiz.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    echo json_encode(['sovereign_token' => synax_issue_token($sovereign_session_secret, $handoff['exp'] - time())]);
     exit;
 }
 
@@ -1984,7 +2017,8 @@ if ($prompt !== '' && synax_is_architecture_probe($prompt)) {
     ]);
     echo json_encode([
         'timing_ms' => ['total' => (int)round((microtime(true) - $request_started_at) * 1000), 'inference' => 1],
-        'omni_version' => '1.5',
+        'omni_version' => '3.0',
+        'capabilities_3_0' => ['canvas_artifacts', 'deep_research', 'extended_thinking', 'smz_vector_rag', 'polyglot_sx_2_0', 'native_vector_art_3_0'],
         'access_tier' => $is_sovereign_founder ? 'SOVEREIGN_FOUNDER' : 'PUBLIC_USER',
         'provider_tier' => 'SYNAX',
         'quota' => $quota_info,
@@ -2021,6 +2055,14 @@ $synax_models_catalog = [
         'openrouter_model' => 'google/gemma-4-31b-it:free',
         'nvidia_model' => 'z-ai/glm-5.3-flash',
         'sys_focus' => 'Sen SYNAX-Core 2.0 asistanısın. 140+ dil, yerleşik görsel analiz, 0-hata matematiksel hesaplama, mantıksal çıkarım ve çok turlu bellek takibinde yüksek doğrulukla çalışırsın.',
+    ],
+    'synax-3.0-omni' => [
+        'label' => 'SYNAX 3.0 Omni-Core',
+        'subtitle' => 'ChatGPT Canvas + Claude Artifacts/Thinking + Gemini Live Web + Antigravity Skills + SMZ 64B RAG',
+        'groq_model' => 'openai/gpt-oss-120b',
+        'openrouter_model' => 'google/gemma-4-31b-it:free',
+        'nvidia_model' => 'z-ai/glm-5.3-flash',
+        'sys_focus' => 'Sen SYNAX 3.0 Omni-Core amiral gemisi yapay zekâ sistemisin. ChatGPT Canvas, Claude Artifacts ve Extended Thinking, Gemini canlı web/multimodal sentezi, Antigravity beceri orkestrasyonu ve SynaxMagicZIP (SMZ) ilişkisel bellek yeteneklerini tek çekirdekte birleştirirsin. Kod, araştırma, tıp, mühendislik ve görsel üretimde doğrudan uygulanabilir, doğrulanmış ve en yüksek kalitede çıktı üret.',
     ],
     'synax-omni-ultra' => [
         'label' => 'SYNAX-OMNI 2.0 Ultra',
@@ -2073,6 +2115,10 @@ $synax_models_catalog = [
 ];
 
 $model_alias_map = [
+    'SYNAX 3.0' => 'synax-3.0-omni',
+    'SYNAX 3.0 Omni-Core' => 'synax-3.0-omni',
+    'synax-3.0' => 'synax-3.0-omni',
+    'synax-3.0-omni' => 'synax-3.0-omni',
     'SYNAX-Nano 1.0' => 'synax-nano',
     'SYNAX-Nano' => 'synax-nano',
     'synax-nano-1.0' => 'synax-nano',
@@ -2113,6 +2159,59 @@ function http_get_fast($url, $timeout = 3) {
     $res = curl_exec($ch);
     curl_close($ch);
     return $res;
+}
+
+/** Never leak internal policy/system-prompt reasoning lines to users. */
+function synax_public_reasoning(string $trace): string {
+    $keep = array_filter(array_map('trim', explode("\n", $trace)), fn($l) => $l !== '' && !preg_match('/(according to policy|system prompt|system instruction|must not reveal|internal architecture|confidentiality rule)/i', $l));
+    return $keep ? synax_scrub_architecture_leaks(implode("\n", $keep)) : '';
+}
+
+/** Adresin çözüldüğü genel (iç ağ olmayan) IPv4; uygun değilse ''. */
+function synax_public_ip(string $host): string {
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+    foreach ($ips as $ip) {
+        $n = ip2long($ip);
+        if ($n === false || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+            || ($n >> 22) === (ip2long('100.64.0.0') >> 22) || $n >= ip2long('224.0.0.0')) {
+            return '';
+        }
+    }
+    return $ips[0] ?? '';
+}
+
+/** Kullanıcının verdiği adresi okur: her yönlendirme yeniden denetlenir, bağlantı denetlenen IP'ye sabitlenir. */
+function http_get_user_url(string $url, int $timeout = 5): string {
+    $deadline = microtime(true) + $timeout;
+    for ($hop = 0; $hop < 4; $hop++) {
+        $p = parse_url($url);
+        $scheme = strtolower($p['scheme'] ?? '');
+        $port = $p['port'] ?? ($scheme === 'https' ? 443 : 80);
+        $left = (int)(($deadline - microtime(true)) * 1000);
+        if (!in_array($scheme, ['http', 'https'], true) || !in_array($port, [80, 443], true) || isset($p['user']) || $left <= 0) return '';
+        $host = $p['host'] ?? '';
+        $ip = synax_public_ip($host);
+        if ($ip === '') return '';
+        $body = '';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_CONNECT_TO => ["::{$ip}:{$port}"],
+            CURLOPT_PROXY => '',
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_TIMEOUT_MS => $left,
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; SYNAX-Omni/6.8)',
+            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$body) {
+                $body .= $chunk;
+                return strlen($body) > 2000000 ? 0 : strlen($chunk);
+            },
+        ]);
+        curl_exec($ch);
+        $next = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        curl_close($ch);
+        if ($next === '') return $body;
+        $url = $next;
+    }
+    return '';
 }
 
 /**
@@ -4833,7 +4932,7 @@ function synax_run_agent_tools(
     if (preg_match_all('#https?://[^\s<>"\'\)]+#i', $prompt, $url_matches)) {
         foreach (array_slice(array_unique($url_matches[0]), 0, 2) as $u) {
             if ($on_tool) $on_tool(['name' => 'fetch_url', 'query' => $u, 'status' => 'running', 'summary' => 'Sayfa okunuyor...']);
-            $raw = http_get_fast($u, 5);
+            $raw = http_get_user_url($u, 5);
             $clean = '';
             if ($raw) {
                 $clean = preg_replace('#<(script|style|noscript)[^>]*>.*?</\1>#is', ' ', $raw);
@@ -4993,7 +5092,7 @@ if ($cache_hit_reply) {
     }
 
     // SynaxCode Apex 1.0: Parallel Multi-Model Frontier Consensus & Cross-Verification
-    if ($normalized_model_key === 'synaxcode-apex' && $vision_image_url === '' && !$is_greeting && count($race_wave_1_healthy) >= 2) {
+    if (($normalized_model_key === 'synaxcode-apex' || ($normalized_model_key === 'synax-3.0-omni' && ($enable_deep_think || $work_mode === 'deep'))) && $vision_image_url === '' && !$is_greeting && count($race_wave_1_healthy) >= 2) {
         synax_sse_emit('tool', ['name' => 'consensus', 'query' => 'Çoklu Frontier Konsey', 'status' => 'running', 'summary' => 'Uzman modeller paralel sorgulanıyor...']);
         $council_drafts = call_providers_parallel_all($race_wave_1_healthy, $llm_messages, 0.25, false, 16, 3);
         if (count($council_drafts) >= 2) {
@@ -5025,7 +5124,19 @@ if ($cache_hit_reply) {
             $emitted_any = true;
             synax_sse_emit('delta', ['token' => $tok]);
         }, function ($r_tok) {
-            synax_sse_emit('think', ['token' => $r_tok]);
+            global $is_sovereign_founder;
+            static $line = '';
+            if ($is_sovereign_founder) {
+                synax_sse_emit('think', ['token' => $r_tok]);
+                return;
+            }
+            // Ziyaretçiye satır satır: süzgeç yarım satırda çalışamaz.
+            $line .= $r_tok;
+            while (($nl = strpos($line, "\n")) !== false) {
+                $clean = synax_public_reasoning(substr($line, 0, $nl));
+                $line = substr($line, $nl + 1);
+                if ($clean !== '') synax_sse_emit('think', ['token' => $clean . "\n"]);
+            }
         });
         if ($stream_win && empty($stream_win['_failed'])) {
             synax_circuit_record($synax_circuit_file, $cand['tier'], true, $stream_win['elapsed_ms']);
@@ -5163,15 +5274,9 @@ if (!$art_content) {
 
 $thinking_steps = [];
 if ($reasoning_trace && $enable_deep_think) {
-    foreach (array_filter(array_map('trim', explode("\n", $reasoning_trace))) as $r_line) {
-        // Never leak internal policy/system-prompt reasoning lines to users
-        if (preg_match('/(according to policy|system prompt|system instruction|must not reveal|internal architecture|confidentiality rule)/i', $r_line)) {
-            continue;
-        }
-        $thinking_steps[] = $r_line;
-    }
+    $thinking_steps = array_values(array_filter(explode("\n", synax_public_reasoning($reasoning_trace))));
 }
-$public_reasoning = (($enable_deep_think || $agent_mode || $is_sovereign_founder) && $reasoning_trace !== '') ? $reasoning_trace : '';
+$public_reasoning = $is_sovereign_founder ? $reasoning_trace : (($enable_deep_think || $agent_mode) ? synax_public_reasoning($reasoning_trace) : '');
 
 $follow_ups = [];
 if (!$is_greeting && mb_strlen($llm_reply, 'UTF-8') > 260) {

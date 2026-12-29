@@ -598,8 +598,8 @@ def normalize_chat_payload(body: Dict[str, Any], default_model: str = DEFAULT_MO
         max_tokens = 4096
 
     req_model = str(body.get("model", "")).strip()
-    if req_model in ("synax-strata-mini", "synax-core"):
-        model = req_model
+    if req_model in ("synax-strata-mini", "synax-core", "synax-3.0-omni"):
+        model = "synax-strata-mini" if req_model == "synax-3.0-omni" else req_model
     else:
         model = default_model if (not req_model or req_model.startswith("synax")) else req_model
 
@@ -760,6 +760,7 @@ class SynaxGatewayHandler(BaseHTTPRequestHandler):
                 "data": [
                     {"id": DEFAULT_MODEL, "object": "model", "owned_by": "synax-sovereign"},
                     {"id": "synax-strata-mini", "object": "model", "owned_by": "synax-strata"},
+                    {"id": "synax-3.0-omni", "object": "model", "owned_by": "synax-3.0"},
                 ],
             })
             return
