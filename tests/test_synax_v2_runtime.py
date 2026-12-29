@@ -90,7 +90,7 @@ class SynaxV2RuntimeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             prog_path = Path(tmp) / "app.sx"
-            prog_path.write_text((ROOT / "examples" / "synax_v2_program.sx").read_text(encoding="utf-8"), encoding="utf-8")
+            prog_path.write_text((ROOT / "examples" / "programs" / "synax_v2_program.sx").read_text(encoding="utf-8"), encoding="utf-8")
 
             buf = io.StringIO()
             with redirect_stdout(buf):
