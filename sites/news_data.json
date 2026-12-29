@@ -1,5 +1,31 @@
 [
   {
+    "id": "synax-magic-zip-smz-app-v1",
+    "date": "29 Aralık 2026",
+    "category": "SynaxMagicZIP",
+    "tag": "Yeni Sürüm v1.0.0",
+    "title": "SynaxMagicZIP (SMZ) & Synax SMZ App v1.0.0: Klasör Gibi Gezilen Sıkıştırma Kasası ve 64B Vektör RAG Yayında",
+    "summary": "Kurulum gerektirmeyen Synax SMZ App (macOS .dmg, Windows .exe, Linux) ile dosya ve klasörleri sürükle-bırakla sıkıştırın, çıkarmadan anında ön izleyin; sunucu tarafında zlib L9 + 64-byte Vector RAG ile kalıcı bellek kullanın.",
+    "body": "SynaxCode ile geliştirilen SynaxMagicZIP (SMZ) ekosistemi masaüstü ve sunucu katmanında yayınlandı:\n\n• Synax SMZ App (Masaüstü Klasör Kasası): Dosya ve bütün klasörleri doğrudan uygulama ikonuna veya penceresine sürükleyip bırakın; resim, PDF, SVG ve kod belgelerini diske çıkarmadan anında ön izleyin, tek tıkla dışarı alın.\n• Özgün .smz Formatı & Çoklu Platform: macOS için ZIP'siz doğrudan .dmg (Synax-SMZ-App-macOS.dmg & SynaxCodeSMZ.dmg), yarı boyutlu özgün .smz (975 KB), Windows 64-bit .exe ve Linux x64/ARM64 paketleri.\n• Sunucu Çekirdeği (synax-strata-mini + SMZ): SHA-256 tekilleştirme, zlib seviye-9 sıkıştırma, 64 baytlık nicelenmiş hibrit vektör RAG ve Hebbian sinaptik graf ile < 1.2 GB RAM altında ilişkisel bellek.",
+    "demo_url": "https://synaxcode.com/downloads/",
+    "demo_label": "İndirme Merkezi",
+    "repo_url": "https://github.com/ofaemd-creator/synax-magic-zip",
+    "repo_label": "GitHub (SMZ)"
+  },
+  {
+    "id": "synax-3-0-omni-release",
+    "date": "29 Aralık 2026",
+    "category": "SYNAX 3.0",
+    "tag": "Amiral Gemisi",
+    "title": "SYNAX 3.0 Omni-Core & SYNAX 2.0 (.sx) Programlama Dili Yayında",
+    "summary": "SYNAX 3.0 Omni-Core; Hızlı/Dengeli/Derin çalışma modları, 3D fiziksel kasa kapısı, döngü ve korumalı dosya G/Ç destekli SYNAX 2.0 (.sx) dili ve çoklu-dil (Python/C/Java/HTML/React) üretimiyle canlıda.",
+    "body": "SYNAX platformu 3.0 nesline yükseltildi:\n\n• SYNAX 3.0 Omni-Core: Hızlı, Dengeli ve Derin çalışma modları; akıllı görev yönlendirici (code/analysis/visual/general); komuta sadık Native Vector Art 3.0 ve Canvas/Artifacts çalışma alanı.\n• SYNAX 2.0 (.sx) Dili: for/while döngüleri, korumalı dosya sistemi (fs.*), yerleşik smz.zip/unzip/remember/recall ve tek kaynaktan Python, C, Java, HTML ve React kodu üreten polyglot motor.\n• 3D Fiziksel Kasa Kapısı & Misafir Erişimi: Çelik kenarlı ve geri çekilen sürgülü 3D kasa kapısı ile hem Kurucu hem de tek tıkla Misafir/Demo erişimi.",
+    "demo_url": "https://chat.synaxcode.com",
+    "demo_label": "SYNAX 3.0'ı Dene",
+    "repo_url": "https://github.com/ofaemd-creator/synax-lang",
+    "repo_label": "SYNAX 2.0 Dili"
+  },
+  {
     "id": "synax-core-academic-medicolegal-20",
     "date": "10 Aralık 2026",
     "category": "Çekirdek 2.0",
