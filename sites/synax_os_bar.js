@@ -108,31 +108,57 @@
     }
   }
 
-  function extractTokenFromHash() {
+  function readGuestFromHash() {
     var h = window.location.hash || "";
-    if (h.indexOf("svt=") === -1) return "";
+    if (h.indexOf("svt=") === -1) return;
     var m = h.match(/svt=([^&]+)/);
-    if (!m || !m[1]) return "";
+    if (!m || !m[1]) return;
     var tok = "";
     try { tok = decodeURIComponent(m[1]); } catch (_) { tok = m[1]; }
-    if (tok === "guest") {
-      writeTier("guest");
-    } else if (tok) {
-      writeToken(tok);
-      writeTier("founder");
-    }
+    if (tok === "guest") writeTier("guest");
     if (tok) {
       try {
         var cleanHash = h.replace(/([#&])svt=[^&]*/g, "$1").replace(/^#&/, "#").replace(/^#$/, "");
         window.history.replaceState(null, "", window.location.pathname + window.location.search + cleanHash);
       } catch (_) {}
     }
-    return tok === "guest" ? "" : tok;
+  }
+
+  // Tek kullanımlık, 60 saniyelik geçiş kodu; kurucu anahtarı adrese hiç yazılmaz.
+  function takeHandoffCode() {
+    var m = (window.location.hash || "").match(/svc=([a-f0-9]{64})/);
+    if (!m) return "";
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (_) {}
+    return m[1];
+  }
+
+  function vaultCall(action, extra, token) {
+    var headers = { "Content-Type": "application/json" };
+    if (token) headers["X-SYNAX-SOVEREIGN-TOKEN"] = token;
+    var body = { action: action };
+    for (var k in extra) body[k] = extra[k];
+    return fetch(getVaultApiBase() + "?action=" + action, { method: "POST", headers: headers, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+
+  function cookieDomainOf(host) {
+    var m = (host || "").toLowerCase().match(/synaxcode\.(com|org|online)$/);
+    return m ? m[0] : "";
+  }
+
+  function needsHandoff(href) {
+    if (!isSynaxUrl(href)) return false;
+    try { return cookieDomainOf(new URL(href).hostname) !== cookieDomainOf(window.location.hostname); } catch (_) { return false; }
+  }
+
+  function goWithHandoff(href, token) {
+    vaultCall("vault_handoff", {}, token)
+      .then(function (d) { window.location.href = d && d.code ? href.split("#")[0] + "#svc=" + d.code : href; })
+      .catch(function () { window.location.href = href; });
   }
 
   function getStoredToken() {
-    var fromHash = extractTokenFromHash();
-    if (fromHash) return fromHash;
+    readGuestFromHash();
     var fromSession = "";
     try { fromSession = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) {}
     if (fromSession) return fromSession;
@@ -148,13 +174,13 @@
     return /^https:\/\/([a-z0-9-]+\.)?synaxcode\.(com|org|online)(\/|$|#|\?)/i.test(href || "");
   }
 
-  function appendTokenToUrl(href, token) {
-    if (!token || !isSynaxUrl(href)) return href;
+  function appendGuestToUrl(href) {
+    if (!isSynaxUrl(href)) return href;
     try {
       var u = new URL(href);
       if (u.hostname === window.location.hostname) return href;
       var cleanHash = (u.hash || "").replace(/([#&])svt=[^&]*/g, "$1").replace(/^#&/, "#").replace(/^#$/, "");
-      u.hash = (cleanHash ? cleanHash + "&" : "#") + "svt=" + encodeURIComponent(token);
+      u.hash = (cleanHash ? cleanHash + "&" : "#") + "svt=guest";
       return u.toString();
     } catch (_) {
       return href;
@@ -356,20 +382,30 @@
         "background:radial-gradient(circle at 50% 50%, rgba(16,185,129,0.06), transparent 65%), rgba(3,6,11,0.96);" +
         "transition:background 0.7s ease;" +
       "}" +
-      ".vault-stage.doors-open{background:rgba(3,6,11,0);pointer-events:none;}" +
-      /* Heavy 3D Rotating Bank-Vault Door Hinged on Left */
+      ".vault-stage.doors-open{background:radial-gradient(circle at 75% 50%, rgba(20,184,166,0.16), rgba(3,6,11,0) 68%);pointer-events:none;}" +
+      /* Heavy 3D Rotating Bank-Vault Door Hinged on Left with Physical Edge Thickness */
       ".vault-door{" +
         "position:relative;width:100%;height:100%;transform-style:preserve-3d;" +
         "transform-origin:left center;" +
-        "transform:rotateY(0deg);" +
-        "transition:transform 1.05s cubic-bezier(0.22,1,0.36,1), box-shadow 0.8s ease;" +
-        "background:linear-gradient(145deg,#111a28 0%,#080d16 52%,#04070d 100%);" +
-        "box-shadow:inset 0 0 120px rgba(0,0,0,0.85), 24px 0 80px rgba(0,0,0,0.9);" +
-        "display:flex;align-items:center;justify-content:center;overflow:hidden;" +
+        "transform:rotateY(0deg) translateZ(0px);" +
+        "transition:transform 1.18s cubic-bezier(0.22,1,0.36,1), box-shadow 0.9s ease;" +
+        "background:linear-gradient(145deg,#131e2e 0%,#09101a 52%,#04070d 100%);" +
+        "box-shadow:inset 0 0 120px rgba(0,0,0,0.88), 28px 0 90px rgba(0,0,0,0.92);" +
+        "display:flex;align-items:center;justify-content:center;overflow:visible;" +
       "}" +
+      ".door-edge{" +
+        "position:absolute;top:0;right:0;width:44px;height:100%;transform-origin:right center;" +
+        "transform:rotateY(90deg);pointer-events:none;" +
+        "background:repeating-linear-gradient(180deg,#334155 0px,#64748b 18px,#1e293b 36px);" +
+        "border-left:1px solid rgba(255,255,255,0.22);border-right:1px solid rgba(0,0,0,0.8);" +
+        "box-shadow:inset 0 0 18px rgba(0,0,0,0.8);" +
+      "}" +
+      ".side-bolts{position:absolute;top:0;right:-26px;height:100%;width:28px;display:flex;flex-direction:column;justify-content:space-evenly;pointer-events:none;z-index:5;}" +
+      ".sbolt{width:34px;height:22px;border-radius:4px 8px 8px 4px;background:linear-gradient(180deg,#e2e8f0,#64748b 55%,#334155);border:1px solid rgba(255,255,255,0.35);box-shadow:0 4px 12px rgba(0,0,0,0.8);transition:transform 0.44s cubic-bezier(0.4,0,0.2,1);}" +
+      ".vault-stage.bolts-retracted .sbolt{transform:translateX(-30px);}" +
       ".vault-stage.doors-open .vault-door{" +
-        "transform:rotateY(-108deg);" +
-        "box-shadow:40px 0 100px rgba(0,0,0,0.95);" +
+        "transform:rotateY(-112deg) translateZ(18px);" +
+        "box-shadow:48px 0 110px rgba(0,0,0,0.96);" +
       "}" +
       ".door-grid{" +
         "position:absolute;inset:0;opacity:0.13;pointer-events:none;" +
@@ -472,12 +508,14 @@
       ".tier-pill{padding:3px 8px;border-radius:6px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.18);color:#94a3b8;font-weight:600;}" +
       ".guest-sep{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:10.5px;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;}" +
       ".guest-sep::before,.guest-sep::after{content:'';flex:1;height:1px;background:rgba(148,163,184,0.15);}" +
-      ".btn-guest{width:100%;height:38px;border-radius:10px;border:1px solid rgba(56,189,248,0.34);background:rgba(56,189,248,0.08);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;transition:background 0.15s,border-color 0.15s;}" +
-      ".btn-guest:hover{background:rgba(56,189,248,0.18);border-color:#38bdf8;color:#ffffff;}" +
+      ".btn-guest{width:100%;height:42px;border-radius:10px;border:1px solid rgba(56,189,248,0.48);background:linear-gradient(135deg,rgba(20,184,166,0.16),rgba(56,189,248,0.16));color:#e0f2fe;font-size:12.5px;font-weight:700;cursor:pointer;transition:background 0.15s,border-color 0.15s,transform 0.12s;}" +
+      ".btn-guest:hover{background:linear-gradient(135deg,rgba(20,184,166,0.28),rgba(56,189,248,0.28));border-color:#38bdf8;color:#ffffff;transform:translateY(-1px);}" +
       "@media (max-width:520px){.hinge{display:none;}.card{padding:20px 16px;}}" +
       "</style>" +
       '<div class="vault-stage" id="stage">' +
         '<div class="vault-door" id="vaultDoor">' +
+          '<div class="door-edge"></div>' +
+          '<div class="side-bolts"><div class="sbolt"></div><div class="sbolt"></div><div class="sbolt"></div><div class="sbolt"></div></div>' +
           '<div class="door-grid"></div><div class="door-frame"></div>' +
           '<div class="hinge hinge-top"></div><div class="hinge hinge-bot"></div>' +
           '<span class="serial">SYNAX-VAULT // ZERO-TRUST</span>' +
@@ -519,7 +557,7 @@
               '</div>' +
               '<button type="submit" class="btn-open" id="unlockBtn">KASAYI AÇ</button>' +
               '<div class="guest-sep">veya</div>' +
-              '<button type="button" class="btn-guest" id="guestEnterBtn">Ziyaretçi / Demo Girişi (Sohbet &amp; Vitrin)</button>' +
+              '<button type="button" class="btn-guest" id="guestEnterBtn">Misafir / Ziyaretçi Girişi (Sohbet &amp; Demo Alanı)</button>' +
               '<div class="msg" id="vaultMsg">Oturum doğrulanıyor...</div>' +
               '<div class="tier-foot">' +
                 '<span>Mod: Kişisel Kasa</span>' +
@@ -714,8 +752,16 @@
       });
   }
 
-  function verifyInitialSession() {
+  function verifyInitialSession(handoffDone) {
     createVaultOverlay();
+    var code = handoffDone ? "" : takeHandoffCode();
+    if (code) {
+      vaultCall("vault_handoff_redeem", { code: code })
+        .then(function (d) { if (d && d.sovereign_token) writeToken(d.sovereign_token); })
+        .catch(function () {})
+        .then(function () { verifyInitialSession(true); });
+      return;
+    }
     var token = getStoredToken();
     var savedTier = readTier();
     var act = detectActive();
@@ -878,19 +924,16 @@
         }
         var tok = getStoredToken();
         if (!tok && currentAccessTier === "guest") {
-          var nextGuestHref = appendTokenToUrl(a.href, "guest");
+          var nextGuestHref = appendGuestToUrl(a.href);
           if (nextGuestHref !== a.href) {
             e.preventDefault();
             window.location.href = nextGuestHref;
           }
           return;
         }
-        if (!tok) return;
-        var nextHref = appendTokenToUrl(a.href, tok);
-        if (nextHref !== a.href) {
-          e.preventDefault();
-          window.location.href = nextHref;
-        }
+        if (!tok || !needsHandoff(a.href)) return;
+        e.preventDefault();
+        goWithHandoff(a.href, tok);
       });
     });
 
@@ -907,12 +950,10 @@
     var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
     var tok = getStoredToken();
-    if (!tok) return;
-    var nextHref = appendTokenToUrl(a.href, tok);
-    if (nextHref !== a.href) {
-      e.preventDefault();
-      window.location.href = nextHref;
-    }
+    if (!tok || !needsHandoff(a.href)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    goWithHandoff(a.href, tok);
   }, true);
 
   verifyInitialSession();
