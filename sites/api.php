@@ -3710,24 +3710,24 @@ if ($is_gorsel_cmd || $is_natural_img_gen) {
 
     // 2. SYNAX Native Vector Art Engine (100% prompt-faithful, zero Pollinations, multi-provider LLM)
     if ($png_b64_out === '') {
-        $svg_sys = "Sen uzman bir vektörel grafik tasarımcısısın. İstenen sahneyi temiz, estetik, tanınabilir bir SVG olarak çiz.\n"
+        $svg_sys = "Sen ödüllü bir dijital illüstratör ve vektörel grafik tasarımcısısın. İstenen sahneyi zengin, katmanlı, atmosferik ve her detayıyla tanınabilir bir sanat eseri olarak çiz.\n"
             . "KURALLAR:\n"
             . "- SADECE geçerli <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 960 540\" width=\"960\" height=\"540\">...</svg> kodunu döndür; markdown ``` veya açıklama ekleme.\n"
-            . "- En fazla 25-35 adet net <path>, <rect>, <circle>, <ellipse>, <polygon> ve <linearGradient> kullan ki yanıt kesinlikle </svg> ile kapansın.\n"
-            . "- ASLA <script>, <foreignObject>, on* olayları veya harici URL kullanma.";
+            . "- ZORUNLU KATMANLAR: (1) <defs> içinde birden fazla <linearGradient> ve <radialGradient> (gökyüzü/arka plan, zemin/su, ışık yansıması, ana obje gölgelendirmesi), (2) tam boy atmosferik arka plan ve derinlik (ufuk çizgisi, bulut/yıldız/şehir/doğa silüetleri), (3) ana öznenin anatomik/geometrik olarak doğru gövdesi, (4) parlama (highlight), gölge (shadow) ve yansıma katmanları.\n"
+            . "- 45-80 adet temiz <path>, <rect>, <circle>, <ellipse>, <polygon> kullan; basit kutu veya 5-10 şekilli karikatür ASLA çizme, ama yanıt kesinlikle </svg> ile kapansın.\n"
+            . "- Kullanıcının istediği her nesneyi, rengi ve atmosferi eksiksiz işle. ASLA <script>, <foreignObject>, on* olayları veya harici URL kullanma.";
         $svg_routes = [];
         if ($active_key) {
-            $svg_routes[] = ['tier' => 'Groq 120B SVG', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'openai/gpt-oss-120b', 'headers' => [], 'max_tokens' => 3200, 'timeout' => 16];
-            $svg_routes[] = ['tier' => 'Groq 8B SVG', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'llama-3.1-8b-instant', 'headers' => [], 'max_tokens' => 2200, 'timeout' => 14];
+            $svg_routes[] = ['tier' => 'Groq 120B SVG', 'url' => 'https://api.groq.com/openai/v1/chat/completions', 'key' => $active_key, 'model' => 'openai/gpt-oss-120b', 'headers' => [], 'max_tokens' => 4500, 'timeout' => 22];
         }
         if ($server_evren_key) {
-            $svg_routes[] = ['tier' => 'EVREN SVG', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key], 'max_tokens' => 2200, 'timeout' => 16];
+            $svg_routes[] = ['tier' => 'EVREN SVG', 'url' => 'https://evren-llmapi.ssyz.org.tr/v1/chat/completions', 'key' => $server_evren_key, 'model' => 'deepseek-v4.1-flash', 'headers' => ['X-API-Key: ' . $server_evren_key], 'max_tokens' => 4500, 'timeout' => 22];
         }
         if ($server_nvidia_key) {
-            $svg_routes[] = ['tier' => 'NVIDIA SVG', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'max_tokens' => 2200, 'timeout' => 18];
+            $svg_routes[] = ['tier' => 'NVIDIA SVG', 'url' => 'https://integrate.api.nvidia.com/v1/chat/completions', 'key' => $server_nvidia_key, 'model' => 'z-ai/glm-5.3-flash', 'headers' => [], 'no_think' => true, 'max_tokens' => 3600, 'timeout' => 22];
         }
         if ($server_openrouter_key) {
-            $svg_routes[] = ['tier' => 'OpenRouter SVG', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-Visual'], 'max_tokens' => 2200, 'timeout' => 16];
+            $svg_routes[] = ['tier' => 'OpenRouter SVG', 'url' => 'https://openrouter.ai/api/v1/chat/completions', 'key' => $server_openrouter_key, 'model' => 'google/gemma-4-31b-it:free', 'headers' => ['HTTP-Referer: https://chat.synaxcode.com', 'X-Title: SYNAX-Visual'], 'max_tokens' => 3600, 'timeout' => 20];
         }
         if (!empty($server_self_hosted_url)) {
             $svg_routes[] = ['tier' => 'Strata Mini SVG', 'url' => rtrim($server_self_hosted_url, '/') . '/v1/chat/completions', 'key' => $server_self_hosted_key ?? '', 'model' => 'synax-strata-mini', 'headers' => [], 'max_tokens' => 2200, 'timeout' => 16];
