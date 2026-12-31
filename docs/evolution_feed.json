@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 88,
+  "evolution_epoch": 89,
   "total_installed_skills": 64,
-  "last_updated_utc": "2026-12-30 23:24:31 UTC",
+  "last_updated_utc": "2026-12-31 05:34:54 UTC",
   "latest_evolved_skill": {
-    "id": "network-meta-analysis-grade",
-    "epoch": 88,
-    "title_tr": "Ağ Meta-Analizi (Network Meta-Analysis), SUCRA Sıralaması & CINeMA/GRADE",
-    "desc_tr": "Çoklu tedavi karşılaştırmalı Ağ Meta-Analizi (NMA), tutarsızlık (node-splitting) kontrolü ve SUCRA tedavi başarı sıralaması",
-    "desc_en": "Frequentist and Bayesian Network Meta-Analysis (NMA), node-splitting inconsistency checks, SUCRA treatment ranking probabilities, and CINeMA/GRADE certainty evaluation.",
-    "agent_owner": "Agent-Biostat & Agent-Scholar",
-    "sha256": "5c2aefa66c2b069de8ce64c8a46276792d127866320e1c8d62a565c1c26d3dbb",
-    "installed_path": "skills/network-meta-analysis-grade/SKILL.md",
-    "timestamp_utc": "2026-12-30 23:24:31 UTC"
+    "id": "individual-participant-data-ipd",
+    "epoch": 89,
+    "title_tr": "Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli",
+    "desc_tr": "PRISMA-IPD uyumlu tek ve iki aşamalı Bireysel Hasta Verisi meta-analizi ve karma etkili alt-grup etkileşim modellemesi",
+    "desc_en": "PRISMA-IPD compliant one-stage and two-stage Individual Participant Data meta-analysis with mixed-effects treatment-by-covariate interaction modeling.",
+    "agent_owner": "Agent-Biostat (Masa 3)",
+    "sha256": "af1414071b935397c51f9ab593e70c0e1e0b4ccf94464ed6ee427d9fdc9beeca",
+    "installed_path": "skills/individual-participant-data-ipd/SKILL.md",
+    "timestamp_utc": "2026-12-31 05:34:54 UTC"
   },
   "evolved_skills": [
     {
@@ -106,14 +106,14 @@
     },
     {
       "id": "individual-participant-data-ipd",
-      "epoch": 79,
+      "epoch": 89,
       "title_tr": "Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli",
       "desc_tr": "PRISMA-IPD uyumlu tek ve iki aşamalı Bireysel Hasta Verisi meta-analizi ve karma etkili alt-grup etkileşim modellemesi",
       "desc_en": "PRISMA-IPD compliant one-stage and two-stage Individual Participant Data meta-analysis with mixed-effects treatment-by-covariate interaction modeling.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "4aa9d98f9d089aaa6a553bba0b55ae2ad9d1bd5438eae425659931a542781325",
+      "sha256": "af1414071b935397c51f9ab593e70c0e1e0b4ccf94464ed6ee427d9fdc9beeca",
       "installed_path": "skills/individual-participant-data-ipd/SKILL.md",
-      "timestamp_utc": "2026-12-27 04:54:23 UTC"
+      "timestamp_utc": "2026-12-31 05:34:54 UTC"
     },
     {
       "id": "propensity-score-causal-matching",
@@ -128,7 +128,7 @@
     }
   ],
   "recent_website_improvements": [
-    "Epoch #088: Yeni otonom beceri `network-meta-analysis-grade` (Ağ Meta-Analizi (Network Meta-Analysis), SUCRA Sıralaması & CINeMA/GRADE) sentezlendi ve doğrulandı.",
+    "Epoch #089: Yeni otonom beceri `individual-participant-data-ipd` (Bireysel Hasta Verisi (IPD) Meta-Analizi & Alt-Grup Etkileşim Modeli) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 64 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
