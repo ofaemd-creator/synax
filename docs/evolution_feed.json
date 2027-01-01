@@ -1,19 +1,19 @@
 {
   "status": "AUTONOMOUS_EVOLUTION_ACTIVE",
   "engine_version": "6.4.0",
-  "evolution_epoch": 91,
+  "evolution_epoch": 92,
   "total_installed_skills": 64,
-  "last_updated_utc": "2026-12-31 23:16:29 UTC",
+  "last_updated_utc": "2027-01-01 05:54:54 UTC",
   "latest_evolved_skill": {
-    "id": "bayesian-meta-regression",
-    "epoch": 91,
-    "title_tr": "Hiyerarşik Bayesyen Meta-Regresyon & Önsel Duyarlılık Analizi",
-    "desc_tr": "Hiyerarşik Bayesyen rastgele etkiler meta-analizi, yarı-Cauchy önsel dağılım duyarlılığı ve ortak değişken meta-regresyonu",
-    "desc_en": "Hierarchical Bayesian random-effects meta-analysis, weakly informative half-Cauchy priors for tau, and meta-regression covariate modeling.",
+    "id": "survival-kaplan-meier-cox",
+    "epoch": 92,
+    "title_tr": "Sağkalım Analizi (Kaplan-Meier, Log-Rank & Cox Orantılı Tehlikeler)",
+    "desc_tr": "Kaplan-Meier sağkalım eğrileri, Log-Rank testi, Cox Hazard Ratio (%95 GA) ve orantılı tehlikeler varsayımı denetimi",
+    "desc_en": "Time-to-event survival analysis, Kaplan-Meier curves, log-rank hypothesis testing, Hazard Ratios (HR with 95% CI), andSchoenfeld residuals proportional hazards audit.",
     "agent_owner": "Agent-Biostat (Masa 3)",
-    "sha256": "5d2ee1b85187f18434bad66053bcf3a6d0f48fd14612d27e6740d4048efabf95",
-    "installed_path": "skills/bayesian-meta-regression/SKILL.md",
-    "timestamp_utc": "2026-12-31 23:16:29 UTC"
+    "sha256": "1db809259d48eb35cadbefdfeb862fce6ea6a6231b41e1c978772329deb27589",
+    "installed_path": "skills/survival-kaplan-meier-cox/SKILL.md",
+    "timestamp_utc": "2027-01-01 05:54:54 UTC"
   },
   "evolved_skills": [
     {
@@ -29,14 +29,14 @@
     },
     {
       "id": "survival-kaplan-meier-cox",
-      "epoch": 82,
+      "epoch": 92,
       "title_tr": "Sağkalım Analizi (Kaplan-Meier, Log-Rank & Cox Orantılı Tehlikeler)",
       "desc_tr": "Kaplan-Meier sağkalım eğrileri, Log-Rank testi, Cox Hazard Ratio (%95 GA) ve orantılı tehlikeler varsayımı denetimi",
       "desc_en": "Time-to-event survival analysis, Kaplan-Meier curves, log-rank hypothesis testing, Hazard Ratios (HR with 95% CI), andSchoenfeld residuals proportional hazards audit.",
       "agent_owner": "Agent-Biostat (Masa 3)",
-      "sha256": "6a10a4a12fa353d107e0bd6181440ff399f19be575d3f0f4f70c28ced32b470d",
+      "sha256": "1db809259d48eb35cadbefdfeb862fce6ea6a6231b41e1c978772329deb27589",
       "installed_path": "skills/survival-kaplan-meier-cox/SKILL.md",
-      "timestamp_utc": "2026-12-28 05:23:12 UTC"
+      "timestamp_utc": "2027-01-01 05:54:54 UTC"
     },
     {
       "id": "diagnostic-roc-delong-audit",
@@ -128,7 +128,7 @@
     }
   ],
   "recent_website_improvements": [
-    "Epoch #091: Yeni otonom beceri `bayesian-meta-regression` (Hiyerarşik Bayesyen Meta-Regresyon & Önsel Duyarlılık Analizi) sentezlendi ve doğrulandı.",
+    "Epoch #092: Yeni otonom beceri `survival-kaplan-meier-cox` (Sağkalım Analizi (Kaplan-Meier, Log-Rank & Cox Orantılı Tehlikeler)) sentezlendi ve doğrulandı.",
     "Aktif toplam beceri kapasitesi 64 beceriye yükseltildi.",
     "8 Ajanlı 3D Ofis telemetri önbelleği, Lyapunov sıfır-sapma (V_{k+1} < V_k) ve PRISMA 2020 kanıt indeksleri güncellendi."
   ],
